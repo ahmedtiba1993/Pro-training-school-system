@@ -10,8 +10,11 @@
 
 
 export interface RoomStatusStatsResponse { 
+    draftCount?: number;
     activeCount?: number;
     maintenanceCount?: number;
+    archivedCount?: number;
+    totalCount?: number;
     totalOperationalCount?: number;
 }
 

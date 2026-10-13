@@ -10,10 +10,11 @@
 
 
 export interface RoomRequest { 
+    code: string;
     name: string;
+    emplacement: string;
     capacity: number;
     type: RoomRequest.TypeEnum;
-    emplacement: string;
 }
 export namespace RoomRequest {
     export const TypeEnum = {

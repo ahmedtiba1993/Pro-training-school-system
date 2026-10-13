@@ -10,6 +10,7 @@ import java.util.List;
 import lombok.experimental.SuperBuilder;
 
 @Entity
+@Table(name = "academic_years")
 @Getter
 @Setter
 @NoArgsConstructor

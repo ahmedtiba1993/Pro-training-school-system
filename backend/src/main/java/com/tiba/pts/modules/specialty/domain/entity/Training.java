@@ -14,7 +14,7 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 @NoArgsConstructor
 @Table(
-    name = "training",
+    name = "trainings",
     uniqueConstraints = {
       @UniqueConstraint(
           name = "uk_training_type_level_specialty",

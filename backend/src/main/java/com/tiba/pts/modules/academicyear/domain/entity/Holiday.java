@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
 @Entity
+@Table(name = "holidays")
 @Getter
 @Setter
 @NoArgsConstructor

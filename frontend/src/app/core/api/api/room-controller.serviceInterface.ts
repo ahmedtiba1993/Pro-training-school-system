@@ -12,9 +12,13 @@ import { HttpHeaders }                                       from '@angular/comm
 import { Observable }                                        from 'rxjs';
 
 import { ApiResponseListRoomResponse } from '../model/models';
+import { ApiResponseListRoomSimpleResponse } from '../model/models';
 import { ApiResponseLong } from '../model/models';
+import { ApiResponsePageResponseRoomResponse } from '../model/models';
+import { ApiResponseRoomResponse } from '../model/models';
 import { ApiResponseRoomStatusStatsResponse } from '../model/models';
 import { ApiResponseVoid } from '../model/models';
+import { Pageable } from '../model/models';
 import { RoomRequest } from '../model/models';
 import { RoomUpdateRequest } from '../model/models';
 
@@ -54,9 +58,25 @@ export interface RoomControllerServiceInterface {
     /**
      * 
      * 
-     * @endpoint get /api/v1/rooms
+     * @endpoint get /api/v1/rooms/simple
      */
-    getAllRooms(extraHttpRequestParams?: any): Observable<ApiResponseListRoomResponse>;
+    getActiveRoomsSimple(extraHttpRequestParams?: any): Observable<ApiResponseListRoomSimpleResponse>;
+
+    /**
+     * 
+     * 
+     * @endpoint get /api/v1/rooms
+     * @param pageable 
+     */
+    getAllRooms(pageable: Pageable, extraHttpRequestParams?: any): Observable<ApiResponsePageResponseRoomResponse>;
+
+    /**
+     * 
+     * 
+     * @endpoint get /api/v1/rooms/{id}
+     * @param id 
+     */
+    getRoomById(id: number, extraHttpRequestParams?: any): Observable<ApiResponseRoomResponse>;
 
     /**
      * 

@@ -2,12 +2,14 @@ package com.tiba.pts.modules.room.dto.response;
 
 import com.tiba.pts.modules.room.domain.enums.RoomStatus;
 import com.tiba.pts.modules.room.domain.enums.RoomType;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
-@Getter
-@Setter
+@Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
@@ -19,4 +21,6 @@ public class RoomResponse {
   private Integer capacity;
   private RoomType type;
   private RoomStatus status;
+  private LocalDateTime createdAt;
+  private LocalDateTime updatedAt;
 }

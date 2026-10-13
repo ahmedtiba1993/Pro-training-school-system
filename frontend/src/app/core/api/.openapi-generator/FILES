@@ -149,6 +149,7 @@ model/api-response-list-promotion-subject-response.ts
 model/api-response-list-ref-teacher-specialty-response.ts
 model/api-response-list-ref-teacher-specialty-simple-response.ts
 model/api-response-list-room-response.ts
+model/api-response-list-room-simple-response.ts
 model/api-response-list-schedule-response.ts
 model/api-response-list-specialty-response.ts
 model/api-response-list-student-attendance-response.ts
@@ -170,6 +171,7 @@ model/api-response-page-response-continuous-promotion-response.ts
 model/api-response-page-response-course-session-response.ts
 model/api-response-page-response-financial-contract-list-response.ts
 model/api-response-page-response-payment-transaction-response.ts
+model/api-response-page-response-room-response.ts
 model/api-response-page-response-student-attendance-record-response.ts
 model/api-response-page-response-student-list-response.ts
 model/api-response-page-response-teacher-response.ts
@@ -180,6 +182,7 @@ model/api-response-promotion-statistics-response.ts
 model/api-response-promotion-stats-response.ts
 model/api-response-public-academic-year-response.ts
 model/api-response-ref-teacher-specialty-response.ts
+model/api-response-room-response.ts
 model/api-response-room-status-stats-response.ts
 model/api-response-schedule-response.ts
 model/api-response-specialty-response.ts
@@ -261,6 +264,7 @@ model/page-response-course-session-response.ts
 model/page-response-enrollment-list-response.ts
 model/page-response-financial-contract-list-response.ts
 model/page-response-payment-transaction-response.ts
+model/page-response-room-response.ts
 model/page-response-student-attendance-record-response.ts
 model/page-response-student-list-response.ts
 model/page-response-teacher-response.ts
@@ -288,6 +292,7 @@ model/ref-teacher-specialty-simple-response.ts
 model/room-info.ts
 model/room-request.ts
 model/room-response.ts
+model/room-simple-response.ts
 model/room-status-stats-response.ts
 model/room-update-request.ts
 model/schedule-info-response.ts

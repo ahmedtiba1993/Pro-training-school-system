@@ -10,7 +10,10 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @Builder
 public class RoomStatusStatsResponse {
+  private long draftCount;
   private long activeCount;
   private long maintenanceCount;
+  private long archivedCount;
+  private long totalCount;
   private long totalOperationalCount;
 }

@@ -1,5 +1,7 @@
 package com.tiba.pts.modules.room.service;
 
+import com.tiba.pts.core.dto.PageResponse;
+import com.tiba.pts.core.exception.BusinessValidationException;
 import com.tiba.pts.core.exception.EntityAlreadyExistsException;
 import com.tiba.pts.core.exception.ResourceNotFoundException;
 import com.tiba.pts.modules.room.domain.entity.Room;
@@ -7,14 +9,19 @@ import com.tiba.pts.modules.room.domain.enums.RoomStatus;
 import com.tiba.pts.modules.room.dto.request.RoomRequest;
 import com.tiba.pts.modules.room.dto.request.RoomUpdateRequest;
 import com.tiba.pts.modules.room.dto.response.RoomResponse;
+import com.tiba.pts.modules.room.dto.response.RoomSimpleResponse;
 import com.tiba.pts.modules.room.dto.response.RoomStatusStatsResponse;
 import com.tiba.pts.modules.room.mapper.RoomMapper;
 import com.tiba.pts.modules.room.repository.RoomRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import java.text.Normalizer;
+
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -24,23 +31,48 @@ public class RoomService {
   private final RoomMapper roomMapper;
 
   @Transactional
-  public long createRoom(RoomRequest request) {
+  public Long createRoom(RoomRequest request) {
+    if (roomRepository.existsByCode(request.code())) {
+      throw new EntityAlreadyExistsException("ROOM_CODE_ALREADY_EXISTS");
+    }
+
     if (roomRepository.existsByNameIgnoreCase(request.name())) {
       throw new EntityAlreadyExistsException("ROOM_NAME_ALREADY_EXISTS");
     }
 
     Room room = roomMapper.toEntity(request);
-    String generatedCode = this.generateSlugCode(room.getName());
-    room.setCode(generatedCode);
-
     room.setStatus(RoomStatus.DRAFT);
 
     return roomRepository.save(room).getId();
   }
 
   @Transactional(readOnly = true)
-  public List<RoomResponse> getAllRooms() {
-    return roomRepository.findAll().stream().map(roomMapper::toResponse).toList();
+  public RoomResponse getRoomById(Long id) {
+    Room room =
+        roomRepository
+            .findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("ROOM_NOT_FOUND"));
+    return roomMapper.toResponse(room);
+  }
+
+  @Transactional(readOnly = true)
+  public PageResponse<RoomResponse> getAllRooms(Pageable pageable) {
+    Page<Room> page = roomRepository.findAll(pageable);
+    return PageResponse.of(page, roomMapper::toResponse);
+  }
+
+  @Transactional(readOnly = true)
+  public List<RoomResponse> getActiveRooms() {
+    return roomRepository.findAllByStatus(RoomStatus.ACTIVE).stream()
+        .map(roomMapper::toResponse)
+        .toList();
+  }
+
+  @Transactional(readOnly = true)
+  public List<RoomSimpleResponse> getActiveRoomsSimple() {
+    return roomRepository.findAllByStatus(RoomStatus.ACTIVE).stream()
+        .map(roomMapper::toSimpleResponse)
+        .toList();
   }
 
   @Transactional
@@ -50,14 +82,15 @@ public class RoomService {
             .findById(id)
             .orElseThrow(() -> new ResourceNotFoundException("ROOM_NOT_FOUND"));
 
-    // Name uniqueness validation (outside this entity)
+    if (room.getStatus() == RoomStatus.ARCHIVED) {
+      throw new BusinessValidationException("ROOM_CANNOT_MODIFY_ARCHIVED");
+    }
+
     if (roomRepository.existsByNameIgnoreCaseAndIdNot(request.name(), id)) {
       throw new EntityAlreadyExistsException("ROOM_NAME_ALREADY_EXISTS");
     }
 
-    // Mapping of modifications (Name, Capacity, Type)
     roomMapper.updateEntityFromRequest(request, room);
-
     return roomRepository.save(room).getId();
   }
 
@@ -72,35 +105,31 @@ public class RoomService {
     roomRepository.save(room);
   }
 
-  private String generateSlugCode(String name) {
-    if (name == null) {
-      return null;
-    }
-    String normalized = Normalizer.normalize(name, Normalizer.Form.NFD);
-    String withoutAccents = normalized.replaceAll("\\p{M}", "");
-    String withUnderscores = withoutAccents.replaceAll("[\\s-]+", "_");
-    String cleanString = withUnderscores.replaceAll("[^a-zA-Z0-9_]", "");
-    return cleanString.toUpperCase();
-  }
-
   @Transactional(readOnly = true)
   public RoomStatusStatsResponse getRoomStatusStats() {
-    // Retrieval of specific counts
-    long active = roomRepository.countByStatus(RoomStatus.ACTIVE);
-    long maintenance = roomRepository.countByStatus(RoomStatus.MAINTENANCE);
+    List<Object[]> rows = roomRepository.countGroupByStatus();
+    Map<RoomStatus, Long> counts = new EnumMap<>(RoomStatus.class);
 
-    // Construction of the consolidated response
+    for (Object[] row : rows) {
+      if (row[0] instanceof RoomStatus status && row[1] instanceof Number count) {
+        counts.put(status, count.longValue());
+      }
+    }
+
+    long draft = counts.getOrDefault(RoomStatus.DRAFT, 0L);
+    long active = counts.getOrDefault(RoomStatus.ACTIVE, 0L);
+    long maintenance = counts.getOrDefault(RoomStatus.MAINTENANCE, 0L);
+    long archived = counts.getOrDefault(RoomStatus.ARCHIVED, 0L);
+    long total = draft + active + maintenance + archived;
+    long totalOperational = active + maintenance;
+
     return RoomStatusStatsResponse.builder()
+        .draftCount(draft)
         .activeCount(active)
         .maintenanceCount(maintenance)
-        .totalOperationalCount(active + maintenance)
+        .archivedCount(archived)
+        .totalCount(total)
+        .totalOperationalCount(totalOperational)
         .build();
-  }
-
-  @Transactional(readOnly = true)
-  public List<RoomResponse> getActiveRooms() {
-    return roomRepository.findAllByStatus(RoomStatus.ACTIVE).stream()
-        .map(roomMapper::toResponse)
-        .toList();
   }
 }

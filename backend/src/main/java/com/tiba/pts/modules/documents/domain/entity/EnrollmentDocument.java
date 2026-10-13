@@ -11,6 +11,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 @Entity
+@Table(name = "enrollment_documents")
 @Getter
 @Setter
 @NoArgsConstructor

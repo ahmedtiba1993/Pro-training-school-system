@@ -4,7 +4,8 @@ import {
   RoomControllerService,
   RoomStatusStatsResponse,
   RoomResponse,
-  RoomRequest
+  RoomRequest,
+  RoomUpdateRequest
 } from '../../../../core/api';
 import { ToastService } from '../../../../shared/services/toast.service';
 
@@ -34,7 +35,26 @@ export class Room implements OnInit {
   private fb = inject(FormBuilder);
   private toastService = inject(ToastService);
 
-  // --- SIGNALS D'ÉTAT PRINCIPAUX ---
+  readonly successMessages: Record<string, string> = {
+    ROOM_ROOM_CREATED_SUCCESSFULLY: 'La salle a été créée avec succès.',
+    ROOM_ROOM_UPDATED_SUCCESSFULLY: 'La salle a été modifiée avec succès.',
+    ROOM_ROOM_STATUS_CHANGED_SUCCESSFULLY: 'Le statut de la salle a été modifié avec succès.',
+    ROOM_ROOM_ACTIVE_LIST_RETRIEVED_SUCCESSFULLY: 'Liste des salles récupérée avec succès.',
+    // Backward compatibility
+    ROOM_CREATED_SUCCESSFULLY: 'La salle a été créée avec succès.',
+    ROOM_UPDATED_SUCCESSFULLY: 'La salle a été modifiée avec succès.',
+    ROOM_STATUS_CHANGED: 'Le statut de la salle a été modifié avec succès.',
+    ACTIVE_ROOM_LIST_RETRIEVED: 'Liste des salles récupérée avec succès.'
+  };
+
+  readonly errorMessages: Record<string, string> = {
+    ROOM_NAME_ALREADY_EXISTS: 'Une salle avec ce nom existe déjà.',
+    ROOM_CODE_ALREADY_EXISTS: 'Une salle avec ce code existe déjà.',
+    ROOM_NOT_FOUND: 'Salle introuvable.',
+    ROOM_ROOM_NOT_FOUND: 'Salle introuvable.'
+  };
+
+  // --- MAIN STATE SIGNALS ---
   roomStats = signal<RoomStatusStatsResponse | null>(null);
   rooms = signal<RoomResponse[]>([]);
 
@@ -66,6 +86,7 @@ export class Room implements OnInit {
   ];
 
   roomForm = this.fb.nonNullable.group({
+    code: ['', [Validators.required]],
     name: ['', [Validators.required]],
     emplacement: ['', [Validators.required]],
     capacity: [30, [Validators.required, Validators.min(1)]],
@@ -112,9 +133,15 @@ export class Room implements OnInit {
       error: err => console.error('Erreur stats:', err)
     });
 
-    this.roomsService.getAllRooms().subscribe({
+    this.roomsService.getAllRooms({ page: 0, size: 1000 }).subscribe({
       next: response => {
-        if (response?.data) this.rooms.set(response.data);
+        if (response?.data?.content) {
+          this.rooms.set(response.data.content);
+        } else if (Array.isArray(response?.data)) {
+          this.rooms.set(response.data as any);
+        } else {
+          this.rooms.set([]);
+        }
       },
       error: err => console.error('Erreur liste salles:', err)
     });
@@ -139,12 +166,13 @@ export class Room implements OnInit {
     if (id === null || !newStatus) return;
 
     this.roomsService.changeRoomStatus(id, newStatus as any).subscribe({
-      next: () => {
+      next: (res) => {
         this.isConfirmModalOpen.set(false);
         this.pendingRoomId.set(null);
         this.pendingStatus.set(null);
         this.refreshDashboard();
-        this.toastService.success('Le statut de la salle a été modifié.');
+        const msg = (res?.message && this.successMessages[res.message]) || 'Le statut de la salle a été modifié avec succès.';
+        this.toastService.success(msg);
       },
       error: err => {
         this.isConfirmModalOpen.set(false);
@@ -155,6 +183,7 @@ export class Room implements OnInit {
 
   openModal(): void {
     this.roomForm.reset({
+      code: '',
       name: '',
       emplacement: '',
       capacity: 30,
@@ -171,14 +200,22 @@ export class Room implements OnInit {
   handleFormSubmit(): void {
     if (this.roomForm.invalid || this.isSubmitting()) return;
     this.isSubmitting.set(true);
-    const requestPayload = (this.roomForm.getRawValue() as unknown) as RoomRequest;
+    const formVal = this.roomForm.getRawValue();
+    const requestPayload: RoomRequest = {
+      code: formVal.code.trim(),
+      name: formVal.name.trim(),
+      emplacement: formVal.emplacement.trim(),
+      capacity: formVal.capacity,
+      type: formVal.type as unknown as RoomRequest.TypeEnum
+    };
 
     this.roomsService.createRoom(requestPayload).subscribe({
-      next: () => {
+      next: (res) => {
         this.isSubmitting.set(false);
         this.closeModal();
         this.refreshDashboard();
-        this.toastService.success('La salle a été créée avec succès.');
+        const msg = (res?.message && this.successMessages[res.message]) || 'La salle a été créée avec succès.';
+        this.toastService.success(msg);
       },
       error: err => {
         this.isSubmitting.set(false);
@@ -190,6 +227,7 @@ export class Room implements OnInit {
   openEditModal(room: RoomResponse): void {
     this.editingRoomId.set(room.id ?? null);
     this.roomForm.patchValue({
+      code: room.code ?? '',
       name: room.name ?? '',
       emplacement: room.emplacement ?? '',
       capacity: room.capacity ?? 30,
@@ -209,14 +247,21 @@ export class Room implements OnInit {
     if (this.roomForm.invalid || this.isSubmitting() || roomId === null) return;
 
     this.isSubmitting.set(true);
-    const requestPayload = (this.roomForm.getRawValue() as unknown) as RoomRequest;
+    const formVal = this.roomForm.getRawValue();
+    const requestPayload: RoomUpdateRequest = {
+      name: formVal.name.trim(),
+      emplacement: formVal.emplacement.trim(),
+      capacity: formVal.capacity,
+      type: formVal.type as unknown as RoomUpdateRequest.TypeEnum
+    };
 
     this.roomsService.updateRoom(roomId, requestPayload).subscribe({
-      next: () => {
+      next: (res) => {
         this.isSubmitting.set(false);
         this.closeEditModal();
         this.refreshDashboard();
-        this.toastService.success('La salle a été modifiée avec succès.');
+        const msg = (res?.message && this.successMessages[res.message]) || 'La salle a été modifiée avec succès.';
+        this.toastService.success(msg);
       },
       error: err => {
         this.isSubmitting.set(false);
@@ -230,15 +275,20 @@ export class Room implements OnInit {
   }
 
   /**
-   * Centralise et traduit les messages d'erreurs techniques en français pour l'utilisateur
+   * Centralizes and translates backend technical error messages for the user
    */
   private handleBackendError(err: any, fallbackMessage: string): void {
-    const backendMessage = err.error?.message;
+    const backendMessage = err?.error?.message;
 
-    if (backendMessage === 'ROOM_NAME_ALREADY_EXISTS') {
-      this.toastService.error('Une salle avec ce nom existe déjà.');
+    if (backendMessage && this.errorMessages[backendMessage]) {
+      this.toastService.error(this.errorMessages[backendMessage]);
+    } else if (err?.error?.errors && Array.isArray(err.error.errors) && err.error.errors.length > 0) {
+      err.error.errors.forEach((e: { field?: string; message?: string }) => {
+        const msg = (e.message && this.errorMessages[e.message]) || e.message || fallbackMessage;
+        this.toastService.error(msg);
+      });
     } else {
-      this.toastService.error(fallbackMessage);
+      this.toastService.error(backendMessage || fallbackMessage);
     }
   }
 }

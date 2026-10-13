@@ -7,6 +7,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
+@Table(name = "rooms")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -19,13 +20,13 @@ public class Room extends BaseEntity {
   @SequenceGenerator(name = "room_seq", sequenceName = "room_seq", allocationSize = 1)
   private Long id;
 
-  @Column(nullable = false, unique = true)
+  @Column(nullable = false, unique = true, length = 50)
   private String code;
 
-  @Column(nullable = false)
+  @Column(nullable = false, length = 100)
   private String name;
 
-  @Column(nullable = false)
+  @Column(nullable = false, length = 255)
   private String emplacement;
 
   @Column(nullable = false)
