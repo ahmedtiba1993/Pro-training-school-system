@@ -1,7 +1,7 @@
 package com.tiba.pts.modules.specialty.domain.entity;
 
 import com.tiba.pts.core.domain.BaseEntity;
-import com.tiba.pts.modules.specialty.domain.enums.DurationUnit;
+import com.tiba.pts.core.domain.enums.DurationUnit;
 import com.tiba.pts.modules.specialty.domain.enums.TrainingStatus;
 import com.tiba.pts.modules.specialty.domain.enums.TrainingType;
 import jakarta.persistence.*;

@@ -1,6 +1,6 @@
 package com.tiba.pts.modules.specialty.dto.response;
 
-import com.tiba.pts.modules.specialty.domain.enums.DurationUnit;
+import com.tiba.pts.core.domain.enums.DurationUnit;
 import com.tiba.pts.modules.specialty.domain.enums.TrainingStatus;
 import com.tiba.pts.modules.specialty.domain.enums.TrainingType;
 import lombok.AllArgsConstructor;

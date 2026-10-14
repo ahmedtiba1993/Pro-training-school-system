@@ -1,6 +1,6 @@
 package com.tiba.pts.modules.trainingsession.domain.entity;
 
-import com.tiba.pts.modules.trainingsession.domain.enums.DurationUnit;
+import com.tiba.pts.core.domain.enums.DurationUnit;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

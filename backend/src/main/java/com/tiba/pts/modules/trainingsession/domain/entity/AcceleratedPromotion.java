@@ -1,6 +1,6 @@
 package com.tiba.pts.modules.trainingsession.domain.entity;
 
-import com.tiba.pts.modules.trainingsession.domain.enums.DurationUnit;
+import com.tiba.pts.core.domain.enums.DurationUnit;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;

@@ -1,7 +1,6 @@
 package com.tiba.pts.modules.trainingsession.dto.request;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.tiba.pts.modules.trainingsession.domain.enums.DurationUnit;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotNull;

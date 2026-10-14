@@ -8,7 +8,7 @@ import com.tiba.pts.modules.specialty.domain.entity.Training;
 import com.tiba.pts.modules.specialty.domain.enums.TrainingType;
 import com.tiba.pts.modules.specialty.repository.TrainingRepository;
 import com.tiba.pts.modules.trainingsession.domain.entity.ContinuousPromotion;
-import com.tiba.pts.modules.trainingsession.domain.enums.DurationUnit;
+import com.tiba.pts.core.domain.enums.DurationUnit;
 import com.tiba.pts.modules.trainingsession.domain.enums.PromotionStatus;
 import com.tiba.pts.modules.trainingsession.dto.request.ContinuousPromotionRequest;
 import com.tiba.pts.modules.trainingsession.dto.response.ContinuousPromotionResponse;
@@ -67,8 +67,8 @@ public class ContinuousPromotionService {
     promotion.setCode(uniqueCode);
     promotion.setStatus(PromotionStatus.DRAFT);
     promotion.setEnrollmentCount(0);
-    promotion.setDurationUnit(DurationUnit.valueOf(training.getDurationUnit().name()));
     promotion.setDurationValue(training.getDurationValue());
+    promotion.setDurationUnit(training.getDurationUnit());
 
     return continuousPromotionRepository.save(promotion).getId();
   }

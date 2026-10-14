@@ -7,7 +7,7 @@ import com.tiba.pts.core.exception.ResourceNotFoundException;
 import com.tiba.pts.modules.specialty.domain.entity.Level;
 import com.tiba.pts.modules.specialty.domain.entity.Specialty;
 import com.tiba.pts.modules.specialty.domain.entity.Training;
-import com.tiba.pts.modules.specialty.domain.enums.DurationUnit;
+import com.tiba.pts.core.domain.enums.DurationUnit;
 import com.tiba.pts.modules.specialty.domain.enums.TrainingStatus;
 import com.tiba.pts.modules.specialty.domain.enums.TrainingType;
 import com.tiba.pts.modules.specialty.dto.request.TrainingRequest;

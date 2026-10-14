@@ -1,4 +1,4 @@
-package com.tiba.pts.modules.specialty.domain.enums;
+package com.tiba.pts.core.domain.enums;
 
 public enum DurationUnit {
   YEARS,

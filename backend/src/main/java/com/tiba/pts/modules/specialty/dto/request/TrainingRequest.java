@@ -1,6 +1,6 @@
 package com.tiba.pts.modules.specialty.dto.request;
 
-import com.tiba.pts.modules.specialty.domain.enums.DurationUnit;
+import com.tiba.pts.core.domain.enums.DurationUnit;
 import com.tiba.pts.modules.specialty.domain.enums.TrainingType;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;

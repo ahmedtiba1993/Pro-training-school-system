@@ -1,6 +1,6 @@
 package com.tiba.pts.modules.trainingsession.dto.response;
 
-import com.tiba.pts.modules.trainingsession.domain.enums.DurationUnit;
+import com.tiba.pts.core.domain.enums.DurationUnit;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
