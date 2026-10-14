@@ -62,10 +62,10 @@ export class AccreditedPromotionControllerService extends BaseService implements
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public changePromotionStatus(id: number, status: 'DRAFT' | 'ENROLLMENT' | 'IN_PROGRESS' | 'EVALUATION' | 'COMPLETED' | 'CANCELLED', observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<ApiResponseVoid>;
-    public changePromotionStatus(id: number, status: 'DRAFT' | 'ENROLLMENT' | 'IN_PROGRESS' | 'EVALUATION' | 'COMPLETED' | 'CANCELLED', observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ApiResponseVoid>>;
-    public changePromotionStatus(id: number, status: 'DRAFT' | 'ENROLLMENT' | 'IN_PROGRESS' | 'EVALUATION' | 'COMPLETED' | 'CANCELLED', observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ApiResponseVoid>>;
-    public changePromotionStatus(id: number, status: 'DRAFT' | 'ENROLLMENT' | 'IN_PROGRESS' | 'EVALUATION' | 'COMPLETED' | 'CANCELLED', observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public changePromotionStatus(id: number, status: 'PLANNED' | 'ENROLLMENT' | 'IN_PROGRESS' | 'CLOSING' | 'COMPLETED' | 'CANCELLED', observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<ApiResponseVoid>;
+    public changePromotionStatus(id: number, status: 'PLANNED' | 'ENROLLMENT' | 'IN_PROGRESS' | 'CLOSING' | 'COMPLETED' | 'CANCELLED', observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ApiResponseVoid>>;
+    public changePromotionStatus(id: number, status: 'PLANNED' | 'ENROLLMENT' | 'IN_PROGRESS' | 'CLOSING' | 'COMPLETED' | 'CANCELLED', observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ApiResponseVoid>>;
+    public changePromotionStatus(id: number, status: 'PLANNED' | 'ENROLLMENT' | 'IN_PROGRESS' | 'CLOSING' | 'COMPLETED' | 'CANCELLED', observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         if (id === null || id === undefined) {
             throw new Error('Required parameter id was null or undefined when calling changePromotionStatus.');
         }
@@ -460,10 +460,10 @@ export class AccreditedPromotionControllerService extends BaseService implements
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public getPromotionsByStatus(status: 'DRAFT' | 'ENROLLMENT' | 'IN_PROGRESS' | 'EVALUATION' | 'COMPLETED' | 'CANCELLED', limit?: number, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<ApiResponseListAccreditedPromotionResponse>;
-    public getPromotionsByStatus(status: 'DRAFT' | 'ENROLLMENT' | 'IN_PROGRESS' | 'EVALUATION' | 'COMPLETED' | 'CANCELLED', limit?: number, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ApiResponseListAccreditedPromotionResponse>>;
-    public getPromotionsByStatus(status: 'DRAFT' | 'ENROLLMENT' | 'IN_PROGRESS' | 'EVALUATION' | 'COMPLETED' | 'CANCELLED', limit?: number, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ApiResponseListAccreditedPromotionResponse>>;
-    public getPromotionsByStatus(status: 'DRAFT' | 'ENROLLMENT' | 'IN_PROGRESS' | 'EVALUATION' | 'COMPLETED' | 'CANCELLED', limit?: number, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public getPromotionsByStatus(status: 'PLANNED' | 'ENROLLMENT' | 'IN_PROGRESS' | 'CLOSING' | 'COMPLETED' | 'CANCELLED', limit?: number, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<ApiResponseListAccreditedPromotionResponse>;
+    public getPromotionsByStatus(status: 'PLANNED' | 'ENROLLMENT' | 'IN_PROGRESS' | 'CLOSING' | 'COMPLETED' | 'CANCELLED', limit?: number, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ApiResponseListAccreditedPromotionResponse>>;
+    public getPromotionsByStatus(status: 'PLANNED' | 'ENROLLMENT' | 'IN_PROGRESS' | 'CLOSING' | 'COMPLETED' | 'CANCELLED', limit?: number, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ApiResponseListAccreditedPromotionResponse>>;
+    public getPromotionsByStatus(status: 'PLANNED' | 'ENROLLMENT' | 'IN_PROGRESS' | 'CLOSING' | 'COMPLETED' | 'CANCELLED', limit?: number, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         if (status === null || status === undefined) {
             throw new Error('Required parameter status was null or undefined when calling getPromotionsByStatus.');
         }
@@ -507,7 +507,7 @@ export class AccreditedPromotionControllerService extends BaseService implements
             }
         }
 
-        let localVarPath = `/api/v1/promotions/accredited/status/${this.configuration.encodeParam({name: "status", value: status, in: "path", style: "simple", explode: false, dataType: "'DRAFT' | 'ENROLLMENT' | 'IN_PROGRESS' | 'EVALUATION' | 'COMPLETED' | 'CANCELLED'", dataFormat: undefined})}`;
+        let localVarPath = `/api/v1/promotions/accredited/status/${this.configuration.encodeParam({name: "status", value: status, in: "path", style: "simple", explode: false, dataType: "'PLANNED' | 'ENROLLMENT' | 'IN_PROGRESS' | 'CLOSING' | 'COMPLETED' | 'CANCELLED'", dataFormat: undefined})}`;
         const { basePath, withCredentials } = this.configuration;
         return this.httpClient.request<ApiResponseListAccreditedPromotionResponse>('get', `${basePath}${localVarPath}`,
             {

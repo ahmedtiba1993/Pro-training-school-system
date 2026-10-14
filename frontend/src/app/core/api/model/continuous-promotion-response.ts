@@ -30,20 +30,20 @@ export interface ContinuousPromotionResponse {
 }
 export namespace ContinuousPromotionResponse {
     export const StatusEnum = {
-        Draft: 'DRAFT',
+        Planned: 'PLANNED',
         Enrollment: 'ENROLLMENT',
         InProgress: 'IN_PROGRESS',
-        Evaluation: 'EVALUATION',
+        Closing: 'CLOSING',
         Completed: 'COMPLETED',
         Cancelled: 'CANCELLED'
     } as const;
     export type StatusEnum = typeof StatusEnum[keyof typeof StatusEnum];
     export const DurationUnitEnum = {
-        Hours: 'HOURS',
-        Days: 'DAYS',
-        Weeks: 'WEEKS',
+        Years: 'YEARS',
         Months: 'MONTHS',
-        Years: 'YEARS'
+        Weeks: 'WEEKS',
+        Days: 'DAYS',
+        Hours: 'HOURS'
     } as const;
     export type DurationUnitEnum = typeof DurationUnitEnum[keyof typeof DurationUnitEnum];
 }

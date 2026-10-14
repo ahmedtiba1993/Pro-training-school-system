@@ -86,9 +86,11 @@ public class AccreditedPromotionService {
     // Mapping (Using MapStruct)
     AccreditedPromotion promotion = mapper.toEntity(request);
 
-    // Attaching relationships
+    // Attaching relationships & dates
     promotion.setTraining(training);
-    promotion.assignAcademicYearAndSyncDates(academicYear);
+    promotion.setAcademicYear(academicYear);
+    promotion.setStartDate(academicYear.getStartDate());
+    promotion.setEndDate(academicYear.getEndDate());
 
     // Dynamic Code generation
     String yearSuffix = generateYearSuffix(academicYear.getLabel());
@@ -103,8 +105,8 @@ public class AccreditedPromotionService {
     String generatedCode = String.format("%s-%02d", baseCode, existingCount + 1);
     promotion.setCode(generatedCode);
 
-    // Force default business values
-    promotion.setStatus(PromotionStatus.DRAFT);
+    // Force default business values (Same status as AcademicYear)
+    promotion.setStatus(PromotionStatus.valueOf(academicYear.getStatus().name()));
     promotion.setEnrollmentCount(0);
 
     // Save
@@ -195,12 +197,13 @@ public class AccreditedPromotionService {
 
     switch (newStatus) {
       case ENROLLMENT:
-        if (currentStatus != PromotionStatus.DRAFT) {
+        if (currentStatus != PromotionStatus.PLANNED) {
           throw new BusinessValidationException("INVALID_TRANSITION_TO_ENROLLMENT");
         }
         break;
       case CANCELLED:
-        if (currentStatus != PromotionStatus.DRAFT && currentStatus != PromotionStatus.ENROLLMENT) {
+        if (currentStatus != PromotionStatus.PLANNED
+            && currentStatus != PromotionStatus.ENROLLMENT) {
           throw new BusinessValidationException("INVALID_TRANSITION_TO_CANCELLED");
         }
         break;
@@ -213,29 +216,12 @@ public class AccreditedPromotionService {
 
   @Transactional
   public void syncStatusWithAcademicYear(Long yearId, YearStatus newYearStatus) {
-    PromotionStatus targetStatus;
-    switch (newYearStatus) {
-      case ENROLLMENT:
-        targetStatus = PromotionStatus.ENROLLMENT;
-        break;
-      case IN_PROGRESS:
-        targetStatus = PromotionStatus.IN_PROGRESS;
-        break;
-      case CLOSING:
-        targetStatus = PromotionStatus.EVALUATION;
-        break;
-      case COMPLETED:
-        targetStatus = PromotionStatus.COMPLETED;
-        break;
-      default:
-        return;
-    }
+    PromotionStatus targetStatus = PromotionStatus.valueOf(newYearStatus.name());
     accreditedPromotionRepository.updateStatusByAcademicYearId(targetStatus, yearId);
   }
 
   @Transactional
-  public void syncDatesWithAcademicYear(
-      Long yearId, LocalDate newStartDate, LocalDate newEndDate) {
+  public void syncDatesWithAcademicYear(Long yearId, LocalDate newStartDate, LocalDate newEndDate) {
 
     // Safeguard: verify that the new end date does not precede a registration deadline
     accreditedPromotionRepository
@@ -256,10 +242,10 @@ public class AccreditedPromotionService {
 
     List<PromotionStatus> targetStatuses =
         List.of(
-            PromotionStatus.DRAFT,
+            PromotionStatus.PLANNED,
             PromotionStatus.ENROLLMENT,
             PromotionStatus.IN_PROGRESS,
-            PromotionStatus.EVALUATION);
+            PromotionStatus.CLOSING);
 
     // Optimized retrieval in a single query
     List<PromotionStatusStatsProjection> projections =

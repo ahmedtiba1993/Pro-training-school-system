@@ -37,7 +37,7 @@ export interface AccreditedPromotionControllerServiceInterface {
      * @param id 
      * @param status 
      */
-    changePromotionStatus(id: number, status: 'DRAFT' | 'ENROLLMENT' | 'IN_PROGRESS' | 'EVALUATION' | 'COMPLETED' | 'CANCELLED', extraHttpRequestParams?: any): Observable<ApiResponseVoid>;
+    changePromotionStatus(id: number, status: 'PLANNED' | 'ENROLLMENT' | 'IN_PROGRESS' | 'CLOSING' | 'COMPLETED' | 'CANCELLED', extraHttpRequestParams?: any): Observable<ApiResponseVoid>;
 
     /**
      * 
@@ -86,7 +86,7 @@ export interface AccreditedPromotionControllerServiceInterface {
      * @param status 
      * @param limit 
      */
-    getPromotionsByStatus(status: 'DRAFT' | 'ENROLLMENT' | 'IN_PROGRESS' | 'EVALUATION' | 'COMPLETED' | 'CANCELLED', limit?: number, extraHttpRequestParams?: any): Observable<ApiResponseListAccreditedPromotionResponse>;
+    getPromotionsByStatus(status: 'PLANNED' | 'ENROLLMENT' | 'IN_PROGRESS' | 'CLOSING' | 'COMPLETED' | 'CANCELLED', limit?: number, extraHttpRequestParams?: any): Observable<ApiResponseListAccreditedPromotionResponse>;
 
     /**
      * 

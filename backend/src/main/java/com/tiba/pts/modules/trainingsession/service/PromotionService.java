@@ -59,7 +59,7 @@ public class PromotionService {
         List.of(
             PromotionStatus.ENROLLMENT,
             PromotionStatus.IN_PROGRESS,
-            PromotionStatus.EVALUATION,
+            PromotionStatus.CLOSING,
             PromotionStatus.COMPLETED);
 
     List<Promotion> promotions = promotionRepository.findByStatusIn(targetStatuses);

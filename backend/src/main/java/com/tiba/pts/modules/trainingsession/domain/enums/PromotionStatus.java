@@ -1,10 +1,10 @@
 package com.tiba.pts.modules.trainingsession.domain.enums;
 
 public enum PromotionStatus {
-  DRAFT,
+  PLANNED,
   ENROLLMENT,
   IN_PROGRESS,
-  EVALUATION,
+  CLOSING,
   COMPLETED,
   CANCELLED
 }

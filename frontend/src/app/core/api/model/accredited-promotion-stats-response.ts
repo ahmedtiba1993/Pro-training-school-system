@@ -16,10 +16,10 @@ export interface AccreditedPromotionStatsResponse {
 }
 export namespace AccreditedPromotionStatsResponse {
     export const StatusEnum = {
-        Draft: 'DRAFT',
+        Planned: 'PLANNED',
         Enrollment: 'ENROLLMENT',
         InProgress: 'IN_PROGRESS',
-        Evaluation: 'EVALUATION',
+        Closing: 'CLOSING',
         Completed: 'COMPLETED',
         Cancelled: 'CANCELLED'
     } as const;

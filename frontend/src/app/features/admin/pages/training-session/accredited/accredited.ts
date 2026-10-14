@@ -45,10 +45,10 @@ export class Accredited implements OnInit {
   public readonly promotionStats = signal<{
     [key: string]: { count: number; enrollments: number };
   }>({
-    DRAFT: {count: 0, enrollments: 0},
+    PLANNED: {count: 0, enrollments: 0},
     ENROLLMENT: {count: 0, enrollments: 0},
     IN_PROGRESS: {count: 0, enrollments: 0},
-    EVALUATION: {count: 0, enrollments: 0}
+    CLOSING: {count: 0, enrollments: 0}
   });
 
   // CURRENT PROMOTIONS (ONGOING)
@@ -168,10 +168,10 @@ export class Accredited implements OnInit {
         next: (response: any) => {
           if (response.success && response.data) {
             const newStats = {
-              DRAFT: {count: 0, enrollments: 0},
+              PLANNED: {count: 0, enrollments: 0},
               ENROLLMENT: {count: 0, enrollments: 0},
               IN_PROGRESS: {count: 0, enrollments: 0},
-              EVALUATION: {count: 0, enrollments: 0}
+              CLOSING: {count: 0, enrollments: 0}
             };
             response.data.forEach((stat: any) => {
               const statusKey = stat.status.toUpperCase();
@@ -496,6 +496,7 @@ export class Accredited implements OnInit {
   public getStatusStyle(status: string | null | undefined): string {
     if (!status) return 'bg-gray-100 text-gray-500 border-gray-200';
     switch (status.toUpperCase()) {
+      case 'PLANNED':
       case 'DRAFT':
         return 'bg-slate-100 text-slate-600 border-slate-200';
       case 'OPEN':
@@ -503,8 +504,10 @@ export class Accredited implements OnInit {
         return 'bg-emerald-50 text-emerald-700 border-emerald-200';
       case 'IN_PROGRESS':
         return 'bg-indigo-50 text-indigo-700 border-indigo-100';
+      case 'CLOSING':
       case 'EVALUATION':
         return 'bg-purple-50 text-purple-700 border-purple-200';
+      case 'COMPLETED':
       case 'CLOSED':
         return 'bg-slate-100 text-slate-700 border-slate-200';
       case 'CANCELLED':
@@ -517,6 +520,8 @@ export class Accredited implements OnInit {
   public getStatusLabel(status: string | null | undefined): string {
     if (!status) return 'Non défini';
     switch (status.toUpperCase()) {
+      case 'PLANNED':
+        return 'Planifiée';
       case 'DRAFT':
         return 'Brouillon';
       case 'OPEN':
@@ -524,8 +529,11 @@ export class Accredited implements OnInit {
         return 'Inscriptions Ouvertes';
       case 'IN_PROGRESS':
         return 'En Cours';
+      case 'CLOSING':
+        return 'En Clôture';
       case 'EVALUATION':
         return 'En Évaluation';
+      case 'COMPLETED':
       case 'CLOSED':
         return 'Clôturée';
       case 'CANCELLED':

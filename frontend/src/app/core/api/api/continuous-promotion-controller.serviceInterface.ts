@@ -35,7 +35,7 @@ export interface ContinuousPromotionControllerServiceInterface {
      * @param id 
      * @param status 
      */
-    changeContinuousStatus(id: number, status: 'DRAFT' | 'ENROLLMENT' | 'IN_PROGRESS' | 'EVALUATION' | 'COMPLETED' | 'CANCELLED', extraHttpRequestParams?: any): Observable<ApiResponseVoid>;
+    changeContinuousStatus(id: number, status: 'PLANNED' | 'ENROLLMENT' | 'IN_PROGRESS' | 'CLOSING' | 'COMPLETED' | 'CANCELLED', extraHttpRequestParams?: any): Observable<ApiResponseVoid>;
 
     /**
      * 
@@ -69,7 +69,7 @@ export interface ContinuousPromotionControllerServiceInterface {
      * @param status 
      * @param limit 
      */
-    getContinuousPromotionByStatus(status: 'DRAFT' | 'ENROLLMENT' | 'IN_PROGRESS' | 'EVALUATION' | 'COMPLETED' | 'CANCELLED', limit?: number, extraHttpRequestParams?: any): Observable<ApiResponseListContinuousPromotionResponse>;
+    getContinuousPromotionByStatus(status: 'PLANNED' | 'ENROLLMENT' | 'IN_PROGRESS' | 'CLOSING' | 'COMPLETED' | 'CANCELLED', limit?: number, extraHttpRequestParams?: any): Observable<ApiResponseListContinuousPromotionResponse>;
 
     /**
      * 

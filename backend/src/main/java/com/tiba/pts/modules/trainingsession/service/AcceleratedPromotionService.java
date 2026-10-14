@@ -67,7 +67,7 @@ public class AcceleratedPromotionService {
     AcceleratedPromotion promotion = mapper.toEntity(request);
     promotion.setTraining(training);
     promotion.setCode(uniqueCode);
-    promotion.setStatus(PromotionStatus.DRAFT);
+    promotion.setStatus(PromotionStatus.PLANNED);
     promotion.setEnrollmentCount(0);
     promotion.setDurationValue(training.getDurationValue());
     promotion.setDurationUnit(training.getDurationUnit());
@@ -154,10 +154,10 @@ public class AcceleratedPromotionService {
   public Map<PromotionStatus, Long> getSpecificStatusCounts() {
     List<PromotionStatus> targetStatuses =
         List.of(
-            PromotionStatus.DRAFT,
+            PromotionStatus.PLANNED,
             PromotionStatus.ENROLLMENT,
             PromotionStatus.IN_PROGRESS,
-            PromotionStatus.EVALUATION);
+            PromotionStatus.CLOSING);
 
     Map<PromotionStatus, Long> statusCounts = new EnumMap<>(PromotionStatus.class);
 
@@ -194,18 +194,18 @@ public class AcceleratedPromotionService {
 
   /**
    * Simplified state machine for promotion status transitions. Expected workflow:
-   * DRAFT -> ENROLLMENT -> IN_PROGRESS -> EVALUATION -> COMPLETED
+   * PLANNED -> ENROLLMENT -> IN_PROGRESS -> CLOSING -> COMPLETED
    */
   private boolean isValidStatusTransition(PromotionStatus current, PromotionStatus target) {
     if (current == null || target == null) return false;
 
     return switch (current) {
-      case DRAFT -> target == PromotionStatus.ENROLLMENT || target == PromotionStatus.CANCELLED;
+      case PLANNED -> target == PromotionStatus.ENROLLMENT || target == PromotionStatus.CANCELLED;
       case ENROLLMENT ->
           target == PromotionStatus.IN_PROGRESS || target == PromotionStatus.CANCELLED;
       case IN_PROGRESS ->
-          target == PromotionStatus.EVALUATION || target == PromotionStatus.CANCELLED;
-      case EVALUATION -> target == PromotionStatus.COMPLETED;
+          target == PromotionStatus.CLOSING || target == PromotionStatus.CANCELLED;
+      case CLOSING -> target == PromotionStatus.COMPLETED;
       case COMPLETED, CANCELLED -> false;
       default -> false;
     };

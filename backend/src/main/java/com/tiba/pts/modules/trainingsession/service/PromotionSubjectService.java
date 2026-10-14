@@ -47,7 +47,7 @@ public class PromotionSubjectService {
 
     // Promotion status verification (Safeguard)
     if (promotion.getStatus() == PromotionStatus.IN_PROGRESS
-        || promotion.getStatus() == PromotionStatus.EVALUATION
+        || promotion.getStatus() == PromotionStatus.CLOSING
         || promotion.getStatus() == PromotionStatus.COMPLETED) {
       throw new BusinessValidationException("PROMOTION_STATUS_FORBIDS_SUBJECT_ADDITION");
     }
@@ -218,7 +218,7 @@ public class PromotionSubjectService {
 
   /**
    * Deletes the assignment of a subject to a promotion. The action is STRICTLY forbidden if the
-   * promotion's status is not DRAFT.
+   * promotion's status is not PLANNED.
    */
   @Transactional
   public void delete(Long id) {
@@ -231,8 +231,8 @@ public class PromotionSubjectService {
     // Retrieval of the parent promotion
     Promotion promotion = promotionSubject.getPromotion();
 
-    // Regulatory safeguard: Only allowed if the status is DRAFT
-    if (promotion.getStatus() != PromotionStatus.DRAFT) {
+    // Regulatory safeguard: Only allowed if the status is PLANNED
+    if (promotion.getStatus() != PromotionStatus.PLANNED) {
       throw new BusinessValidationException("PROMOTION_STATUS_FORBIDS_SUBJECT_DELETION");
     }
 

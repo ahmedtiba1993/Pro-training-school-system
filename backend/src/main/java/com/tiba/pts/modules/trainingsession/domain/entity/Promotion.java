@@ -47,7 +47,7 @@ public abstract class Promotion extends BaseEntity {
 
   @Enumerated(EnumType.STRING)
   @Column(nullable = false)
-  private PromotionStatus status = PromotionStatus.DRAFT;
+  private PromotionStatus status = PromotionStatus.PLANNED;
 
   @Column(precision = 10, scale = 2, nullable = false)
   private BigDecimal registrationFee;

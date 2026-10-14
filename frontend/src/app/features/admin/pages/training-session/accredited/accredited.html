@@ -47,7 +47,7 @@
         </div>
       </div>
       } } @else {
-      <!-- Card 1 : Draft -->
+      <!-- Card 1 : Planned -->
       <div
         class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex items-center gap-4"
       >
@@ -71,10 +71,10 @@
         </div>
         <div>
           <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-0.5">
-            Brouillons
+            Planifiées
           </p>
           <p class="text-2xl font-black text-slate-800 leading-none">
-            {{ promotionStats()['DRAFT']?.count || 0 }}
+            {{ promotionStats()['PLANNED']?.count || 0 }}
           </p>
         </div>
       </div>
@@ -143,7 +143,7 @@
         </div>
       </div>
 
-      <!-- Card 4 : Evaluation -->
+      <!-- Card 4 : Closing -->
       <div
         class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex items-center gap-4"
       >
@@ -167,10 +167,10 @@
         </div>
         <div>
           <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-0.5">
-            En Évaluation
+            En Clôture
           </p>
           <p class="text-2xl font-black text-slate-800 leading-none">
-            {{ promotionStats()['EVALUATION']?.count || 0 }}
+            {{ promotionStats()['CLOSING']?.count || 0 }}
           </p>
         </div>
       </div>
@@ -1168,7 +1168,7 @@
                   <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
                   {{ getStatusLabel(data.status) }}
                 </span>
-                @if(data.status === 'DRAFT') {
+                @if(data.status === 'PLANNED') {
                 <div class="flex items-center gap-2 mt-1">
                   <button
                     (click)="requestStatusChange(data.id, 'ENROLLMENT')"

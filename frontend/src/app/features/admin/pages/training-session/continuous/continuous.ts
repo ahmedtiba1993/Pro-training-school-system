@@ -30,10 +30,10 @@ export class Continuous implements OnInit {
 
   // --- STATE : STATISTICS ---
   statusCounts = signal<Record<string, number>>({});
-  draftCount = computed(() => this.statusCounts()['DRAFT'] || 0);
+  plannedCount = computed(() => this.statusCounts()['PLANNED'] || 0);
   enrollmentCount = computed(() => this.statusCounts()['ENROLLMENT'] || 0);
   inProgressCount = computed(() => this.statusCounts()['IN_PROGRESS'] || 0);
-  evaluationCount = computed(() => this.statusCounts()['EVALUATION'] || 0);
+  closingCount = computed(() => this.statusCounts()['CLOSING'] || 0);
 
   // --- PAGINATION ---
   currentPage = signal<number>(0);
@@ -218,7 +218,7 @@ export class Continuous implements OnInit {
       this.sessionForm.get('registrationFee')?.disable();
       this.sessionForm.get('tuitionFee')?.disable();
     }
-    if (session.status !== 'DRAFT' && session.status !== 'ENROLLMENT') {
+    if (session.status !== 'PLANNED' && session.status !== 'ENROLLMENT') {
       this.sessionForm.get('startDate')?.disable();
     }
 
@@ -301,12 +301,14 @@ export class Continuous implements OnInit {
 
   getAvailableNextStatuses(currentStatus: string): string[] {
     switch (currentStatus) {
+      case 'PLANNED':
       case 'DRAFT':
         return ['ENROLLMENT', 'CANCELLED'];
       case 'ENROLLMENT':
         return ['IN_PROGRESS', 'CANCELLED'];
       case 'IN_PROGRESS':
-        return ['EVALUATION', 'CANCELLED'];
+        return ['CLOSING', 'CANCELLED'];
+      case 'CLOSING':
       case 'EVALUATION':
         return ['COMPLETED'];
       default:
@@ -320,8 +322,9 @@ export class Continuous implements OnInit {
         return 'Ouvrir les inscriptions';
       case 'IN_PROGRESS':
         return 'Démarrer la session';
+      case 'CLOSING':
       case 'EVALUATION':
-        return 'Passer en évaluation';
+        return 'Passer en clôture';
       case 'COMPLETED':
         return 'Clôturer la session';
       case 'CANCELLED':
@@ -399,14 +402,16 @@ export class Continuous implements OnInit {
 
   getStatusConfig(status: string) {
     switch (status) {
+      case 'PLANNED':
       case 'DRAFT':
-        return {label: 'Brouillon', classes: 'bg-slate-100 text-slate-700 border-slate-200'};
+        return {label: 'Planifiée', classes: 'bg-slate-100 text-slate-700 border-slate-200'};
       case 'ENROLLMENT':
         return {label: 'Inscriptions', classes: 'bg-sky-50 text-sky-700 border-sky-200'};
       case 'IN_PROGRESS':
         return {label: 'En cours', classes: 'bg-indigo-50 text-indigo-700 border-indigo-200'};
+      case 'CLOSING':
       case 'EVALUATION':
-        return {label: 'Évaluation', classes: 'bg-amber-50 text-amber-700 border-amber-200'};
+        return {label: 'En clôture', classes: 'bg-amber-50 text-amber-700 border-amber-200'};
       case 'COMPLETED':
         return {label: 'Terminée', classes: 'bg-emerald-50 text-emerald-700 border-emerald-200'};
       case 'CANCELLED':
