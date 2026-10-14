@@ -20,8 +20,11 @@ public class AccreditedPromotion extends Promotion {
   @JoinColumn(name = "academic_year_id", nullable = false)
   private AcademicYear academicYear;
 
-  @PrePersist
-  @PreUpdate
+  public void assignAcademicYearAndSyncDates(AcademicYear academicYear) {
+    this.academicYear = academicYear;
+    syncDatesWithAcademicYear();
+  }
+
   public void syncDatesWithAcademicYear() {
     if (this.academicYear != null) {
       this.setStartDate(this.academicYear.getStartDate());

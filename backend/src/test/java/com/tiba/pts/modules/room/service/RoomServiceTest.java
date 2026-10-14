@@ -156,8 +156,8 @@ class RoomServiceTest {
     PageResponse<RoomResponse> result = roomService.getAllRooms(pageable);
 
     assertNotNull(result);
-    assertEquals(1, result.getTotalElements());
-    assertEquals(1, result.getContent().size());
+    assertEquals(1, result.totalElements());
+    assertEquals(1, result.content().size());
   }
 
   @Test

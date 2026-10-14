@@ -87,10 +87,23 @@ public class AcademicYearService {
     // Classic validation (Uniqueness & Overlapping)
     validateAcademicYear(request, id);
 
+    // Check if dates have been modified
+    boolean datesChanged =
+        !existingYear.getStartDate().equals(request.startDate())
+            || !existingYear.getEndDate().equals(request.endDate());
+
     // Mapping and Saving
     academicYearMapper.updateEntityFromRequest(request, existingYear);
 
-    return academicYearRepository.save(existingYear).getId();
+    AcademicYear savedYear = academicYearRepository.save(existingYear);
+
+    // Immediate synchronization of attached AccreditedPromotions dates
+    if (datesChanged) {
+      accreditedPromotionService.syncDatesWithAcademicYear(
+          savedYear.getId(), savedYear.getStartDate(), savedYear.getEndDate());
+    }
+
+    return savedYear.getId();
   }
 
   @Transactional(readOnly = true)

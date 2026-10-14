@@ -11,7 +11,9 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 public interface AccreditedPromotionRepository extends JpaRepository<AccreditedPromotion, Long> {
   // To retrieve with a limit
@@ -35,6 +37,31 @@ public interface AccreditedPromotionRepository extends JpaRepository<AccreditedP
     """)
   void updateStatusByAcademicYearId(
       @Param("newStatus") PromotionStatus newStatus, @Param("yearId") Long yearId);
+
+  @Modifying
+  @Query(
+      """
+        UPDATE AccreditedPromotion p
+        SET p.startDate = :startDate,
+            p.endDate = :endDate
+        WHERE p.academicYear.id = :yearId
+        AND p.status != 'CANCELLED'
+        AND p.status != 'COMPLETED'
+    """)
+  void updateDatesByAcademicYearId(
+      @Param("startDate") LocalDate startDate,
+      @Param("endDate") LocalDate endDate,
+      @Param("yearId") Long yearId);
+
+  @Query(
+      """
+        SELECT MAX(p.registrationDeadline)
+        FROM AccreditedPromotion p
+        WHERE p.academicYear.id = :yearId
+        AND p.status != 'CANCELLED'
+    """)
+  Optional<LocalDate> findMaxRegistrationDeadlineByAcademicYearId(
+      @Param("yearId") Long yearId);
 
   @Query(
       """

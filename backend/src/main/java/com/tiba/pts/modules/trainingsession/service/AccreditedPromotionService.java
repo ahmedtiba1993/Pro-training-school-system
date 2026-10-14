@@ -30,6 +30,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -87,7 +88,7 @@ public class AccreditedPromotionService {
 
     // Attaching relationships
     promotion.setTraining(training);
-    promotion.setAcademicYear(academicYear);
+    promotion.assignAcademicYearAndSyncDates(academicYear);
 
     // Dynamic Code generation
     String yearSuffix = generateYearSuffix(academicYear.getLabel());
@@ -222,6 +223,7 @@ public class AccreditedPromotionService {
         break;
       case CLOSING:
         targetStatus = PromotionStatus.EVALUATION;
+        break;
       case COMPLETED:
         targetStatus = PromotionStatus.COMPLETED;
         break;
@@ -229,6 +231,24 @@ public class AccreditedPromotionService {
         return;
     }
     accreditedPromotionRepository.updateStatusByAcademicYearId(targetStatus, yearId);
+  }
+
+  @Transactional
+  public void syncDatesWithAcademicYear(
+      Long yearId, LocalDate newStartDate, LocalDate newEndDate) {
+
+    // Safeguard: verify that the new end date does not precede a registration deadline
+    accreditedPromotionRepository
+        .findMaxRegistrationDeadlineByAcademicYearId(yearId)
+        .ifPresent(
+            maxDeadline -> {
+              if (newEndDate.isBefore(maxDeadline)) {
+                throw new BusinessValidationException(
+                    "CANNOT_SHRINK_YEAR_BEFORE_PROMOTION_REGISTRATION_DEADLINE");
+              }
+            });
+
+    accreditedPromotionRepository.updateDatesByAcademicYearId(newStartDate, newEndDate, yearId);
   }
 
   @Transactional(readOnly = true)
