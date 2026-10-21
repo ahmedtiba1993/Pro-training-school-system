@@ -40,6 +40,9 @@ public class ExamSession {
   private Boolean isLocked;
 
   @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "period_id", nullable = false)
+  @JoinColumn(
+      name = "period_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_exam_sessions_period"))
   private Period period;
 }

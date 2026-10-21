@@ -7,6 +7,7 @@ import lombok.*;
 import java.time.LocalTime;
 
 @Entity
+@Table(name = "time_slot_definitions")
 @Getter
 @Setter
 @NoArgsConstructor

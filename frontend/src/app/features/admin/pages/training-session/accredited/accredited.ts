@@ -9,7 +9,9 @@ import {
   AccreditedPromotionControllerService,
   AcademicYearControllerService,
   LevelControllerService,
-  TrainingControllerService
+  TrainingControllerService,
+  PromotionControllerService,
+  PromotionStatisticsResponse
 } from '../../../../../core/api';
 import {PaginationComponent} from '../../../../../shared/components/pagination/pagination';
 import {ToastService} from '../../../../../shared/services/toast.service';
@@ -22,6 +24,7 @@ import {ToastService} from '../../../../../shared/services/toast.service';
 })
 export class Accredited implements OnInit {
   private readonly promotionService = inject(AccreditedPromotionControllerService);
+  private readonly promotionControllerService = inject(PromotionControllerService);
   private readonly academicYearService = inject(AcademicYearControllerService);
   private readonly levelService = inject(LevelControllerService);
   private readonly trainingService = inject(TrainingControllerService);
@@ -42,14 +45,12 @@ export class Accredited implements OnInit {
 
   // STATISTICS
   public readonly isStatsLoading = signal<boolean>(false);
-  public readonly promotionStats = signal<{
-    [key: string]: { count: number; enrollments: number };
-  }>({
-    PLANNED: {count: 0, enrollments: 0},
-    ENROLLMENT: {count: 0, enrollments: 0},
-    IN_PROGRESS: {count: 0, enrollments: 0},
-    CLOSING: {count: 0, enrollments: 0}
-  });
+  public readonly promotionStats = signal<PromotionStatisticsResponse | null>(null);
+  public readonly plannedCount = computed(() => this.promotionStats()?.planned ?? 0);
+  public readonly enrollmentCount = computed(() => this.promotionStats()?.enrollment ?? 0);
+  public readonly inProgressCount = computed(() => this.promotionStats()?.inProgress ?? 0);
+  public readonly closingCount = computed(() => this.promotionStats()?.closing ?? 0);
+  public readonly totalEnrollmentsCount = computed(() => this.promotionStats()?.totalEnrollments ?? 0);
 
   // CURRENT PROMOTIONS (ONGOING)
   public readonly ongoingPromotions = signal<any[]>([]);
@@ -161,26 +162,13 @@ export class Accredited implements OnInit {
 
   public loadStatistics(): void {
     this.isStatsLoading.set(true);
-    this.promotionService
-      .getAccreditedPromotionStatistics()
+    this.promotionControllerService
+      .getPromotionStatistics('ACCREDITED')
       .pipe(finalize(() => this.isStatsLoading.set(false)))
       .subscribe({
-        next: (response: any) => {
+        next: (response) => {
           if (response.success && response.data) {
-            const newStats = {
-              PLANNED: {count: 0, enrollments: 0},
-              ENROLLMENT: {count: 0, enrollments: 0},
-              IN_PROGRESS: {count: 0, enrollments: 0},
-              CLOSING: {count: 0, enrollments: 0}
-            };
-            response.data.forEach((stat: any) => {
-              const statusKey = stat.status.toUpperCase();
-              if (newStats[statusKey as keyof typeof newStats]) {
-                newStats[statusKey as keyof typeof newStats].count = stat.promotionCount;
-                newStats[statusKey as keyof typeof newStats].enrollments = stat.totalEnrollments;
-              }
-            });
-            this.promotionStats.set(newStats);
+            this.promotionStats.set(response.data);
           }
         },
         error: (err: any) => console.error('Error stats', err)

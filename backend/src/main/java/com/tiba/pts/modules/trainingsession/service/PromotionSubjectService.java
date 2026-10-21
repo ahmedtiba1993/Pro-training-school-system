@@ -18,7 +18,6 @@ import com.tiba.pts.modules.trainingsession.repository.PromotionSubjectRepositor
 import com.tiba.pts.core.exception.ResourceNotFoundException;
 import com.tiba.pts.modules.examscheduling.domain.entity.ExamTimetable;
 import com.tiba.pts.modules.examscheduling.repository.ExamTimetableRepository;
-import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,12 +42,13 @@ public class PromotionSubjectService {
     Promotion promotion =
         promotionRepository
             .findById(request.getPromotionId())
-            .orElseThrow(() -> new EntityNotFoundException("PROMOTION_NOT_FOUND"));
+            .orElseThrow(() -> new ResourceNotFoundException("PROMOTION_NOT_FOUND"));
 
     // Promotion status verification (Safeguard)
     if (promotion.getStatus() == PromotionStatus.IN_PROGRESS
         || promotion.getStatus() == PromotionStatus.CLOSING
-        || promotion.getStatus() == PromotionStatus.COMPLETED) {
+        || promotion.getStatus() == PromotionStatus.COMPLETED
+        || promotion.getStatus() == PromotionStatus.CANCELLED) {
       throw new BusinessValidationException("PROMOTION_STATUS_FORBIDS_SUBJECT_ADDITION");
     }
 
@@ -56,7 +56,7 @@ public class PromotionSubjectService {
     Subject subject =
         subjectRepository
             .findById(request.getSubjectId())
-            .orElseThrow(() -> new EntityNotFoundException("SUBJECT_NOT_FOUND"));
+            .orElseThrow(() -> new ResourceNotFoundException("SUBJECT_NOT_FOUND"));
 
     // The Subject must strictly be ACTIVE
     if (subject.getStatus() != SubjectStatus.ACTIVE) {
@@ -83,7 +83,7 @@ public class PromotionSubjectService {
       academicPeriod =
           periodRepository
               .findById(request.getAcademicPeriodId())
-              .orElseThrow(() -> new EntityNotFoundException("ACADEMIC_PERIOD_NOT_FOUND"));
+              .orElseThrow(() -> new ResourceNotFoundException("ACADEMIC_PERIOD_NOT_FOUND"));
 
       // The chosen period must belong to the academic year of this promotion
       if (!academicPeriod
@@ -134,10 +134,11 @@ public class PromotionSubjectService {
   }
 
   /** Retrieves the refined list of subjects assigned to a specific promotion. */
+  @Transactional(readOnly = true)
   public List<PromotionSubjectResponse> getSubjectsByPromotion(Long promotionId) {
     // Check if promotion exists (Exception handling)
     if (!promotionRepository.existsById(promotionId)) {
-      throw new EntityNotFoundException("PROMOTION_NOT_FOUND");
+      throw new ResourceNotFoundException("PROMOTION_NOT_FOUND");
     }
 
     // Retrieval and automatic mapping via MapStruct
@@ -146,12 +147,13 @@ public class PromotionSubjectService {
   }
 
   /** Calculates and returns the overall statistical summary for all types of promotions. */
+  @Transactional(readOnly = true)
   public PromotionStatsResponse getPromotionStats(Long promotionId) {
     // Retrieval and verification of the promotion
     Promotion promotion =
         promotionRepository
             .findById(promotionId)
-            .orElseThrow(() -> new EntityNotFoundException("PROMOTION_NOT_FOUND"));
+            .orElseThrow(() -> new ResourceNotFoundException("PROMOTION_NOT_FOUND"));
 
     // Retrieval of assigned subject relations
     List<PromotionSubject> promotionSubjects =
@@ -195,17 +197,18 @@ public class PromotionSubjectService {
   }
 
   /** Retrieves the list of subjects of a promotion filtered by a specific academic period. */
+  @Transactional(readOnly = true)
   public List<PromotionSubjectResponse> getSubjectsByPromotionAndPeriod(
       Long promotionId, Long periodId) {
 
     // Verify if the promotion exists
     if (!promotionRepository.existsById(promotionId)) {
-      throw new EntityNotFoundException("PROMOTION_NOT_FOUND");
+      throw new ResourceNotFoundException("PROMOTION_NOT_FOUND");
     }
 
     // Verify if the period exists
     if (!periodRepository.existsById(periodId)) {
-      throw new EntityNotFoundException("ACADEMIC_PERIOD_NOT_FOUND");
+      throw new ResourceNotFoundException("ACADEMIC_PERIOD_NOT_FOUND");
     }
 
     // Retrieval of filtered data
@@ -226,7 +229,7 @@ public class PromotionSubjectService {
     PromotionSubject promotionSubject =
         promotionSubjectRepository
             .findById(id)
-            .orElseThrow(() -> new EntityNotFoundException("PROMOTION_SUBJECT_NOT_FOUND"));
+            .orElseThrow(() -> new ResourceNotFoundException("PROMOTION_SUBJECT_NOT_FOUND"));
 
     // Retrieval of the parent promotion
     Promotion promotion = promotionSubject.getPromotion();

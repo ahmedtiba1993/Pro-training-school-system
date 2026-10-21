@@ -2,9 +2,7 @@ package com.tiba.pts.modules.trainingsession.dto.request;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.AssertTrue;
-import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -27,5 +25,14 @@ public class AcceleratedPromotionRequest extends BasePromotionRequest {
       return true;
     }
     return endDate.isAfter(startDate);
+  }
+
+  @JsonIgnore
+  @AssertTrue(message = "REGISTRATION_DEADLINE_MUST_BE_BEFORE_OR_EQUAL_START_DATE")
+  public boolean isRegistrationDeadlineBeforeStartDate() {
+    if (getRegistrationDeadline() == null || startDate == null) {
+      return true;
+    }
+    return !getRegistrationDeadline().isAfter(startDate);
   }
 }

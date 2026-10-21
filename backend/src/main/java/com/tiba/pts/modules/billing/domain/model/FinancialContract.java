@@ -26,7 +26,11 @@ public class FinancialContract extends BaseEntity {
   private String contractNumber;
 
   @OneToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "enrollment_id", nullable = false, unique = true)
+  @JoinColumn(
+      name = "enrollment_id",
+      nullable = false,
+      unique = true,
+      foreignKey = @ForeignKey(name = "fk_financial_contracts_enrollment"))
   private Enrollment enrollment;
 
   @Column(name = "total_amount", nullable = false, precision = 12, scale = 2)

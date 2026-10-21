@@ -27,11 +27,17 @@ public class GradeRecord extends BaseEntity {
   private Long id;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "assessment_id", nullable = false)
+  @JoinColumn(
+      name = "assessment_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_grade_records_assessment"))
   private Assessment assessment;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "enrollment_id", nullable = false)
+  @JoinColumn(
+      name = "enrollment_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_grade_records_enrollment"))
   private Enrollment enrollment;
 
   @Column(name = "score", precision = 5, scale = 2)

@@ -2,20 +2,18 @@ package com.tiba.pts.modules.trainingsession.service;
 
 import com.tiba.pts.core.dto.PageResponse;
 import com.tiba.pts.core.exception.BusinessValidationException;
-import com.tiba.pts.core.exception.EntityAlreadyExistsException;
 import com.tiba.pts.core.exception.ResourceNotFoundException;
 import com.tiba.pts.modules.specialty.domain.entity.Training;
+import com.tiba.pts.modules.specialty.domain.enums.TrainingStatus;
 import com.tiba.pts.modules.specialty.domain.enums.TrainingType;
 import com.tiba.pts.modules.specialty.repository.TrainingRepository;
 import com.tiba.pts.modules.trainingsession.domain.entity.AcceleratedPromotion;
-import com.tiba.pts.core.domain.enums.DurationUnit;
 import com.tiba.pts.modules.trainingsession.domain.enums.PromotionStatus;
 import com.tiba.pts.modules.trainingsession.dto.request.AcceleratedPromotionRequest;
 import com.tiba.pts.modules.trainingsession.dto.response.AcceleratedPromotionResponse;
 import com.tiba.pts.modules.trainingsession.mapper.AcceleratedPromotionMapper;
 import com.tiba.pts.modules.trainingsession.repository.AcceleratedPromotionRepository;
 import com.tiba.pts.modules.trainingsession.repository.PromotionRepository;
-import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -24,10 +22,9 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -48,7 +45,7 @@ public class AcceleratedPromotionService {
             .orElseThrow(() -> new ResourceNotFoundException("TRAINING_NOT_FOUND"));
 
     // Training must be active
-    if (training.getStatus() == null || !training.getStatus().name().equals("ACTIVE")) {
+    if (training.getStatus() != TrainingStatus.ACTIVE) {
       throw new BusinessValidationException("TRAINING_MUST_BE_ACTIVE");
     }
 
@@ -57,11 +54,8 @@ public class AcceleratedPromotionService {
       throw new BusinessValidationException("TRAINING_TYPE_MUST_BE_ACCELERATED");
     }
 
-    // Automatic and intelligent SKU generation
-    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MM-yyyy");
-    String baseCode =
-        String.format("%s-%s", training.getCode(), request.getStartDate().format(formatter));
-    String uniqueCode = generateUniqueCode(baseCode);
+    // Dynamic SKU generation: {TRAINING_CODE}-{YY}{MM}-S{SEQ}
+    String uniqueCode = generatePromotionCode(training, request.getStartDate());
 
     // Mapping and forcing system rules
     AcceleratedPromotion promotion = mapper.toEntity(request);
@@ -98,7 +92,7 @@ public class AcceleratedPromotionService {
     AcceleratedPromotion promotion =
         acceleratedPromotionRepository
             .findById(id)
-            .orElseThrow(() -> new EntityNotFoundException("PROMOTION_NOT_FOUND"));
+            .orElseThrow(() -> new ResourceNotFoundException("PROMOTION_NOT_FOUND"));
 
     // Business rule: Cannot be modified if COMPLETED or CANCELLED
     if (promotion.getStatus() == PromotionStatus.COMPLETED
@@ -150,41 +144,23 @@ public class AcceleratedPromotionService {
     return promotions.stream().map(mapper::toResponse).toList();
   }
 
-  @Transactional(readOnly = true)
-  public Map<PromotionStatus, Long> getSpecificStatusCounts() {
-    List<PromotionStatus> targetStatuses =
-        List.of(
-            PromotionStatus.PLANNED,
-            PromotionStatus.ENROLLMENT,
-            PromotionStatus.IN_PROGRESS,
-            PromotionStatus.CLOSING);
-
-    Map<PromotionStatus, Long> statusCounts = new EnumMap<>(PromotionStatus.class);
-
-    for (PromotionStatus status : targetStatuses) {
-      statusCounts.put(status, acceleratedPromotionRepository.countByStatus(status));
-    }
-
-    return statusCounts;
-  }
-
   @Transactional
   public void changeStatus(Long id, PromotionStatus status) {
 
     AcceleratedPromotion promotion =
         acceleratedPromotionRepository
             .findById(id)
-            .orElseThrow(() -> new EntityNotFoundException("PROMOTION_NOT_FOUND"));
+            .orElseThrow(() -> new ResourceNotFoundException("PROMOTION_NOT_FOUND"));
 
     PromotionStatus currentStatus = promotion.getStatus();
 
-    // If status is identical, return directly
+    // If status is identical, return directly (idempotent)
     if (currentStatus == status) {
       return;
     }
 
-    // Check business transition rules
-    if (!isValidStatusTransition(currentStatus, status)) {
+    // Check business transition rules using Rich Enum
+    if (!currentStatus.canTransitionTo(status)) {
       throw new BusinessValidationException("INVALID_STATUS_TRANSITION");
     }
 
@@ -192,39 +168,20 @@ public class AcceleratedPromotionService {
     promotionRepository.save(promotion);
   }
 
-  /**
-   * Simplified state machine for promotion status transitions. Expected workflow:
-   * PLANNED -> ENROLLMENT -> IN_PROGRESS -> CLOSING -> COMPLETED
-   */
-  private boolean isValidStatusTransition(PromotionStatus current, PromotionStatus target) {
-    if (current == null || target == null) return false;
+  private String generatePromotionCode(Training training, LocalDate startDate) {
+    String trainingCode = training.getCode().trim().toUpperCase();
+    String dateSuffix = startDate.format(DateTimeFormatter.ofPattern("yyMM"));
+    String baseCodePrefix = String.format("%s-%s-S", trainingCode, dateSuffix);
 
-    return switch (current) {
-      case PLANNED -> target == PromotionStatus.ENROLLMENT || target == PromotionStatus.CANCELLED;
-      case ENROLLMENT ->
-          target == PromotionStatus.IN_PROGRESS || target == PromotionStatus.CANCELLED;
-      case IN_PROGRESS ->
-          target == PromotionStatus.CLOSING || target == PromotionStatus.CANCELLED;
-      case CLOSING -> target == PromotionStatus.COMPLETED;
-      case COMPLETED, CANCELLED -> false;
-      default -> false;
-    };
-  }
+    long existingCount = promotionRepository.countByCodeStartingWithIgnoreCase(baseCodePrefix);
+    long seq = existingCount + 1;
 
-  /**
-   * Business method to automatically resolve SKU collisions. If "DEV-10-2023" exists,
-   * returns "DEV-10-20231", etc.
-   */
-  private String generateUniqueCode(String baseCode) {
-    String finalCode = baseCode;
-    int counter = 0;
-
-    // While code exists in DB, increment the suffix
-    while (promotionRepository.existsByCodeIgnoreCase(finalCode)) {
-      finalCode = baseCode + counter;
-      counter++;
+    String generatedCode = String.format("%s%02d", baseCodePrefix, seq);
+    while (promotionRepository.existsByCodeIgnoreCase(generatedCode)) {
+      seq++;
+      generatedCode = String.format("%s%02d", baseCodePrefix, seq);
     }
 
-    return finalCode;
+    return generatedCode;
   }
 }

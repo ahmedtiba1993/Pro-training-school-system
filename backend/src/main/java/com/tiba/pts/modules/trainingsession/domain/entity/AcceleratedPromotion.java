@@ -8,6 +8,10 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
+@Table(name = "accelerated_promotions")
+@PrimaryKeyJoinColumn(
+    name = "id",
+    foreignKey = @ForeignKey(name = "fk_accelerated_promotions_promotion"))
 @Getter
 @Setter
 @NoArgsConstructor

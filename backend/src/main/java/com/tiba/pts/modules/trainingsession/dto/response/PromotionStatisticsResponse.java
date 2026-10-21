@@ -11,8 +11,9 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class PromotionStatisticsResponse {
 
-  private long activeSessionsCount;
-  private long plannedSessionsCount;
-  private long closedSessionsCount;
-  private long activeLearnersCount;
+  private long planned;
+  private long enrollment;
+  private long inProgress;
+  private long closing;
+  private long totalEnrollments;
 }

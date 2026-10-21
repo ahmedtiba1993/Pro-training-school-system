@@ -27,18 +27,27 @@ public class ExamSchedule extends BaseEntity {
   private Long id;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "exam_timetable_id", nullable = false)
+  @JoinColumn(
+      name = "exam_timetable_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_exam_schedules_exam_timetable"))
   private ExamTimetable examTimetable;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "assessment_id", nullable = false)
+  @JoinColumn(
+      name = "assessment_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_exam_schedules_assessment"))
   private Assessment assessment;
 
   @Column(name = "exam_date", nullable = false)
   private LocalDate examDate;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "exam_time_slot_id", nullable = false)
+  @JoinColumn(
+      name = "exam_time_slot_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_exam_schedules_exam_time_slot"))
   private ExamTimeSlot examTimeSlot;
 
   @OneToMany(mappedBy = "examSchedule", cascade = CascadeType.ALL, orphanRemoval = true)

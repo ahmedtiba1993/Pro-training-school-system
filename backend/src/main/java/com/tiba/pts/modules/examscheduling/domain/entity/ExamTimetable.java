@@ -32,15 +32,24 @@ public class ExamTimetable extends BaseEntity {
   private String name;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "class_group_id", nullable = false)
+  @JoinColumn(
+      name = "class_group_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_exam_timetables_class_group"))
   private ClassGroup classGroup;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "period_id", nullable = false)
+  @JoinColumn(
+      name = "period_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_exam_timetables_period"))
   private Period period;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "exam_session_id", nullable = false)
+  @JoinColumn(
+      name = "exam_session_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_exam_timetables_exam_session"))
   private ExamSession examSession;
 
   @Enumerated(EnumType.STRING)

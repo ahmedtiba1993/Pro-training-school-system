@@ -10,9 +10,10 @@
 
 
 export interface PromotionStatisticsResponse { 
-    activeSessionsCount?: number;
-    plannedSessionsCount?: number;
-    closedSessionsCount?: number;
-    activeLearnersCount?: number;
+    planned?: number;
+    enrollment?: number;
+    inProgress?: number;
+    closing?: number;
+    totalEnrollments?: number;
 }
 

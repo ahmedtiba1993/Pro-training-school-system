@@ -38,7 +38,10 @@ public class Period extends BaseEntity {
   private Boolean isLocked;
 
   @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "academic_year_id", nullable = false)
+  @JoinColumn(
+      name = "academic_year_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_periods_academic_year"))
   private AcademicYear academicYear;
 
   @OneToMany(mappedBy = "period", cascade = CascadeType.ALL, orphanRemoval = true)

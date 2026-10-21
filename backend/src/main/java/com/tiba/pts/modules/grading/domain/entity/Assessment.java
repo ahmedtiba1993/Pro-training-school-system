@@ -22,7 +22,10 @@ public class Assessment extends BaseEntity {
   private Long id;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "promotion_subject_id", nullable = false)
+  @JoinColumn(
+      name = "promotion_subject_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_assessments_promotion_subject"))
   private PromotionSubject promotionSubject;
 
   @Column(nullable = false)

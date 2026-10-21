@@ -28,11 +28,17 @@ public class SubjectResult extends BaseEntity {
   private Long id;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "transcript_id", nullable = false)
+  @JoinColumn(
+      name = "transcript_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_subject_results_transcript"))
   private Transcript transcript;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "promotion_subject_id", nullable = false)
+  @JoinColumn(
+      name = "promotion_subject_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_subject_results_promotion_subject"))
   private PromotionSubject promotionSubject;
 
   @Column(name = "subject_average", precision = 5, scale = 2)

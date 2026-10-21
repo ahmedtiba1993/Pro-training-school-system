@@ -13,6 +13,9 @@ import com.tiba.pts.modules.trainingsession.domain.entity.AcceleratedPromotion;
 import com.tiba.pts.modules.trainingsession.domain.entity.PromotionSubject;
 import com.tiba.pts.modules.trainingsession.dto.response.PromotionSubjectResponse;
 import com.tiba.pts.modules.trainingsession.mapper.PromotionSubjectMapper;
+import com.tiba.pts.modules.trainingsession.domain.entity.Promotion;
+import com.tiba.pts.modules.trainingsession.domain.enums.PromotionStatus;
+import com.tiba.pts.modules.trainingsession.dto.request.PromotionSubjectRequest;
 import com.tiba.pts.modules.trainingsession.repository.PromotionRepository;
 import com.tiba.pts.modules.trainingsession.repository.PromotionSubjectRepository;
 import org.junit.jupiter.api.Test;
@@ -163,5 +166,66 @@ public class PromotionSubjectServiceTest {
       promotionSubjectService.getSubjectsByExamTimetable(timetableId);
     });
     verify(examTimetableRepository).findById(timetableId);
+  }
+
+  @Test
+  void create_shouldThrowBusinessValidationException_whenPromotionIsCancelled() {
+    // Given
+    Long promotionId = 1L;
+    PromotionSubjectRequest request = PromotionSubjectRequest.builder()
+        .promotionId(promotionId)
+        .subjectId(2L)
+        .coefficient(2.0)
+        .build();
+
+    AccreditedPromotion promotion = new AccreditedPromotion();
+    promotion.setId(promotionId);
+    promotion.setStatus(PromotionStatus.CANCELLED);
+
+    when(promotionRepository.findById(promotionId)).thenReturn(Optional.of(promotion));
+
+    // When & Then
+    BusinessValidationException exception = assertThrows(BusinessValidationException.class, () -> {
+      promotionSubjectService.create(request);
+    });
+
+    assertEquals("PROMOTION_STATUS_FORBIDS_SUBJECT_ADDITION", exception.getMessage());
+    verify(promotionRepository).findById(promotionId);
+  }
+
+  @Test
+  void create_shouldThrowResourceNotFoundException_whenPromotionNotFound() {
+    // Given
+    Long promotionId = 99L;
+    PromotionSubjectRequest request = PromotionSubjectRequest.builder()
+        .promotionId(promotionId)
+        .subjectId(2L)
+        .coefficient(2.0)
+        .build();
+
+    when(promotionRepository.findById(promotionId)).thenReturn(Optional.empty());
+
+    // When & Then
+    ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class, () -> {
+      promotionSubjectService.create(request);
+    });
+
+    assertEquals("PROMOTION_NOT_FOUND", exception.getMessage());
+    verify(promotionRepository).findById(promotionId);
+  }
+
+  @Test
+  void getSubjectsByPromotion_shouldThrowResourceNotFoundException_whenPromotionNotFound() {
+    // Given
+    Long promotionId = 99L;
+    when(promotionRepository.existsById(promotionId)).thenReturn(false);
+
+    // When & Then
+    ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class, () -> {
+      promotionSubjectService.getSubjectsByPromotion(promotionId);
+    });
+
+    assertEquals("PROMOTION_NOT_FOUND", exception.getMessage());
+    verify(promotionRepository).existsById(promotionId);
   }
 }

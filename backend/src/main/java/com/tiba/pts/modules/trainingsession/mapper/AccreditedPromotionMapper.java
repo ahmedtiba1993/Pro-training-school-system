@@ -1,6 +1,5 @@
 package com.tiba.pts.modules.trainingsession.mapper;
 
-import com.tiba.pts.modules.specialty.domain.entity.Training;
 import com.tiba.pts.modules.trainingsession.domain.entity.AccreditedPromotion;
 import com.tiba.pts.modules.trainingsession.dto.request.AccreditedPromotionRequest;
 import com.tiba.pts.modules.trainingsession.dto.request.AccreditedPromotionUpdateRequest;
@@ -11,7 +10,10 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 
-@Mapper(componentModel = "spring", builder = @Builder(disableBuilder = true))
+@Mapper(
+    componentModel = "spring",
+    uses = {TrainingLabelMapper.class},
+    builder = @Builder(disableBuilder = true))
 public interface AccreditedPromotionMapper {
 
   @Mapping(target = "id", ignore = true)
@@ -47,20 +49,4 @@ public interface AccreditedPromotionMapper {
       AccreditedPromotionRequest request, @MappingTarget AccreditedPromotion entity);
 
   OngoingPromotionResponse toOngoingResponse(AccreditedPromotion entity);
-
-  // Custom method to concatenate Level + Specialty
-  default String mapTrainingLabel(Training training) {
-    if (training == null) {
-      return null;
-    }
-    String levelStr =
-        (training.getLevel() != null && training.getSpecialty().getLabel() != null)
-            ? training.getLevel().getCode()
-            : "";
-    String specialtyStr =
-        (training.getSpecialty() != null && training.getSpecialty().getLabel() != null)
-            ? training.getSpecialty().getCode()
-            : "";
-    return (levelStr + " " + specialtyStr).trim();
-  }
 }

@@ -15,7 +15,6 @@ import { AcceleratedPromotionRequest } from '../model/models';
 import { ApiResponseAcceleratedPromotionResponse } from '../model/models';
 import { ApiResponseListAcceleratedPromotionResponse } from '../model/models';
 import { ApiResponseLong } from '../model/models';
-import { ApiResponseMapPromotionStatusLong } from '../model/models';
 import { ApiResponsePageResponseAcceleratedPromotionResponse } from '../model/models';
 import { ApiResponseVoid } from '../model/models';
 
@@ -70,13 +69,6 @@ export interface AcceleratedPromotionControllerServiceInterface {
      * @param limit 
      */
     getPromotionsByStatus1(status: 'PLANNED' | 'ENROLLMENT' | 'IN_PROGRESS' | 'CLOSING' | 'COMPLETED' | 'CANCELLED', limit?: number, extraHttpRequestParams?: any): Observable<ApiResponseListAcceleratedPromotionResponse>;
-
-    /**
-     * 
-     * 
-     * @endpoint get /api/v1/promotions/accelerated/status/counts
-     */
-    getStatusCounts(extraHttpRequestParams?: any): Observable<ApiResponseMapPromotionStatusLong>;
 
     /**
      * 

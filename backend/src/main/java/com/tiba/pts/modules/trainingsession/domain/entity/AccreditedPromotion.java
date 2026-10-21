@@ -10,6 +10,10 @@ import lombok.Setter;
 import java.time.LocalDate;
 
 @Entity
+@Table(name = "accredited_promotions")
+@PrimaryKeyJoinColumn(
+    name = "id",
+    foreignKey = @ForeignKey(name = "fk_accredited_promotions_promotion"))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -17,7 +21,10 @@ import java.time.LocalDate;
 public class AccreditedPromotion extends Promotion {
 
   @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "academic_year_id", nullable = false)
+  @JoinColumn(
+      name = "academic_year_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_accredited_promotions_academic_year"))
   private AcademicYear academicYear;
 
   public void assignAcademicYearAndSyncDates(AcademicYear academicYear) {

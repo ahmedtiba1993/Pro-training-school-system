@@ -23,10 +23,10 @@ public class PromotionSubjectController {
 
   /**
    * Endpoint to assign a subject to a promotion with its coefficient. Restricted to
-   * Administration and Secretariat .
+   * Administration.
    */
   @PostMapping
-  @PreAuthorize("hasAnyRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<Long>> create(
       @Valid @RequestBody PromotionSubjectRequest request) {
 
@@ -40,10 +40,10 @@ public class PromotionSubjectController {
 
   /**
    * Endpoint to retrieve the refined list of subjects assigned to a specific promotion.
-   * Accessible by all system roles for viewing
+   * Accessible by Administration.
    */
   @GetMapping("/promotion/{promotionId}")
-  @PreAuthorize("hasAnyRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<List<PromotionSubjectResponse>>> getSubjectsByPromotionId(
       @PathVariable Long promotionId) {
 
@@ -56,10 +56,9 @@ public class PromotionSubjectController {
     return ResponseEntity.ok(response);
   }
 
-
   /** Endpoint to obtain the global statistical summary of a promotion (all types combined). */
   @GetMapping("/promotion/{promotionId}/stats")
-  @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_SECRETARIAT', 'ROLE_FORMATEUR', 'ROLE_APPRENANT')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<PromotionStatsResponse>> getPromotionStats(
       @PathVariable Long promotionId) {
 
@@ -71,7 +70,7 @@ public class PromotionSubjectController {
   }
 
   @GetMapping("/promotion/{promotionId}/period/{periodId}")
-  @PreAuthorize("hasRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<List<PromotionSubjectResponse>>>
       getSubjectsByPromotionAndPeriod(@PathVariable Long promotionId, @PathVariable Long periodId) {
 
@@ -96,10 +95,10 @@ public class PromotionSubjectController {
 
   /**
    * Endpoint to delete the assignment of a subject to a promotion. Secure operation and
-   * restricted to administrators and secretariat.
+   * restricted to administrators.
    */
   @DeleteMapping("/{id}")
-  @PreAuthorize("hasAnyRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<Void>> deletePromotionSubject(@PathVariable Long id) {
 
     promotionSubjectService.delete(id);

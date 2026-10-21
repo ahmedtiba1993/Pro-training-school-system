@@ -6,6 +6,7 @@ import com.tiba.pts.modules.trainingsession.repository.projection.PromotionStatu
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -16,24 +17,38 @@ import java.util.List;
 import java.util.Optional;
 
 public interface AccreditedPromotionRepository extends JpaRepository<AccreditedPromotion, Long> {
+
+  @Override
+  @EntityGraph(attributePaths = {"training.level", "training.specialty", "academicYear"})
+  Page<AccreditedPromotion> findAll(Pageable pageable);
+
+  @Override
+  @EntityGraph(attributePaths = {"training.level", "training.specialty", "academicYear"})
+  Optional<AccreditedPromotion> findById(Long id);
+
   // To retrieve with a limit
+  @EntityGraph(attributePaths = {"training.level", "training.specialty", "academicYear"})
   Page<AccreditedPromotion> findByStatus(PromotionStatus status, Pageable pageable);
 
   // To retrieve all of a status
+  @EntityGraph(attributePaths = {"training.level", "training.specialty", "academicYear"})
   List<AccreditedPromotion> findByStatus(PromotionStatus status, Sort sort);
 
   boolean existsByTrainingIdAndAcademicYearId(Long trainingId, Long academicYearId);
 
+  boolean existsByTrainingIdAndAcademicYearIdAndNameIgnoreCase(
+      Long trainingId, Long academicYearId, String name);
+
   boolean existsByAcademicYearId(Long academicYearId);
 
-  @Modifying
+  @Modifying(clearAutomatically = true, flushAutomatically = true)
   @Query(
       """
         UPDATE AccreditedPromotion p
-        SET p.status = :newStatus
+        SET p.status = :newStatus,
+            p.modifiedDate = CURRENT_TIMESTAMP
         WHERE p.academicYear.id = :yearId
-        AND p.status != 'CANCELLED'
-        AND p.status != 'COMPLETED'
+        AND p.status NOT IN ('CANCELLED', 'COMPLETED')
     """)
   void updateStatusByAcademicYearId(
       @Param("newStatus") PromotionStatus newStatus, @Param("yearId") Long yearId);

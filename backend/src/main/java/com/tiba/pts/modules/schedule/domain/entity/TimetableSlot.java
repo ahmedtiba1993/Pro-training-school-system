@@ -10,6 +10,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
+@Table(name = "timetable_slots")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -34,22 +35,38 @@ public class TimetableSlot extends BaseEntity {
   private Periodicity periodicity;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "schedule_id", nullable = false)
+  @JoinColumn(
+      name = "schedule_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_timetable_slots_schedule"))
   private Schedule schedule;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "subject_id", nullable = false)
+  @JoinColumn(
+      name = "subject_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_timetable_slots_subject"))
   private Subject subject;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "teacher_id", nullable = false)
+  @JoinColumn(
+      name = "teacher_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_timetable_slots_teacher"))
   private Teacher teacher;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "room_id", nullable = false)
+  @JoinColumn(
+      name = "room_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_timetable_slots_room"))
   private Room room;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "time_slot_definition_id", nullable = false)
+  @JoinColumn(
+      name = "time_slot_definition_id",
+      nullable = false,
+      foreignKey =
+          @ForeignKey(name = "fk_timetable_slots_time_slot_definition"))
   private TimeSlotDefinition timeSlotDefinition;
 }

@@ -27,7 +27,10 @@ public class PaymentTransaction extends BaseEntity {
   private String receiptNumber;
 
   @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "financial_contract_id", nullable = false)
+  @JoinColumn(
+      name = "financial_contract_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_payment_transactions_financial_contract"))
   private FinancialContract financialContract;
 
   @Column(nullable = false, precision = 12, scale = 2)

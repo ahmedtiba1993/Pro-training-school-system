@@ -23,10 +23,17 @@ public class ExamInvigilation extends BaseEntity {
   private Long id;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "exam_room_allocation_id", nullable = false)
+  @JoinColumn(
+      name = "exam_room_allocation_id",
+      nullable = false,
+      foreignKey =
+          @ForeignKey(name = "fk_exam_invigilations_exam_room_allocation"))
   private ExamRoomAllocation examRoomAllocation;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "prof_id", nullable = false)
+  @JoinColumn(
+      name = "prof_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_exam_invigilations_prof"))
   private User prof;
 }

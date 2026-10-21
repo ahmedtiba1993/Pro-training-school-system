@@ -36,7 +36,10 @@ public class Holiday extends BaseEntity {
   private HolidayType type;
 
   @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "academic_year_id", nullable = false)
+  @JoinColumn(
+      name = "academic_year_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_holidays_academic_year"))
   private AcademicYear academicYear;
 
   @Transient

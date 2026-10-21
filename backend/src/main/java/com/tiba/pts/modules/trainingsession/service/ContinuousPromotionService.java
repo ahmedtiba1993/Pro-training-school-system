@@ -2,20 +2,19 @@ package com.tiba.pts.modules.trainingsession.service;
 
 import com.tiba.pts.core.dto.PageResponse;
 import com.tiba.pts.core.exception.BusinessValidationException;
-import com.tiba.pts.core.exception.DuplicateResourceException;
 import com.tiba.pts.core.exception.EntityAlreadyExistsException;
+import com.tiba.pts.core.exception.ResourceNotFoundException;
 import com.tiba.pts.modules.specialty.domain.entity.Training;
+import com.tiba.pts.modules.specialty.domain.enums.TrainingStatus;
 import com.tiba.pts.modules.specialty.domain.enums.TrainingType;
 import com.tiba.pts.modules.specialty.repository.TrainingRepository;
 import com.tiba.pts.modules.trainingsession.domain.entity.ContinuousPromotion;
-import com.tiba.pts.core.domain.enums.DurationUnit;
 import com.tiba.pts.modules.trainingsession.domain.enums.PromotionStatus;
 import com.tiba.pts.modules.trainingsession.dto.request.ContinuousPromotionRequest;
 import com.tiba.pts.modules.trainingsession.dto.response.ContinuousPromotionResponse;
 import com.tiba.pts.modules.trainingsession.mapper.ContinuousPromotionMapper;
 import com.tiba.pts.modules.trainingsession.repository.ContinuousPromotionRepository;
 import com.tiba.pts.modules.trainingsession.repository.PromotionRepository;
-import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -24,10 +23,9 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -47,9 +45,9 @@ public class ContinuousPromotionService {
     Training training =
         trainingRepository
             .findById(request.getTrainingId())
-            .orElseThrow(() -> new EntityNotFoundException("TRAINING_NOT_FOUND"));
+            .orElseThrow(() -> new ResourceNotFoundException("TRAINING_NOT_FOUND"));
 
-    if (training.getStatus() == null || !training.getStatus().name().equals("ACTIVE")) {
+    if (training.getStatus() != TrainingStatus.ACTIVE) {
       throw new BusinessValidationException("TRAINING_MUST_BE_ACTIVE");
     }
 
@@ -57,10 +55,8 @@ public class ContinuousPromotionService {
       throw new BusinessValidationException("TRAINING_TYPE_MUST_BE_CONTINUOUS");
     }
 
-    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MM-yyyy");
-    String baseCode =
-        String.format("%s-%s", training.getCode(), request.getStartDate().format(formatter));
-    String uniqueCode = generateUniqueCode(baseCode);
+    // Dynamic SKU generation: {TRAINING_CODE}-{YY}{MM}-S{SEQ}
+    String uniqueCode = generatePromotionCode(training, request.getStartDate());
 
     ContinuousPromotion promotion = mapper.toEntity(request);
     promotion.setTraining(training);
@@ -85,7 +81,7 @@ public class ContinuousPromotionService {
     ContinuousPromotion promotion =
         continuousPromotionRepository
             .findById(id)
-            .orElseThrow(() -> new EntityNotFoundException("PROMOTION_NOT_FOUND"));
+            .orElseThrow(() -> new ResourceNotFoundException("PROMOTION_NOT_FOUND"));
     return mapper.toResponse(promotion);
   }
 
@@ -94,7 +90,7 @@ public class ContinuousPromotionService {
     ContinuousPromotion promotion =
         continuousPromotionRepository
             .findById(id)
-            .orElseThrow(() -> new EntityNotFoundException("PROMOTION_NOT_FOUND"));
+            .orElseThrow(() -> new ResourceNotFoundException("PROMOTION_NOT_FOUND"));
 
     if (!promotion.getName().equalsIgnoreCase(request.getName())
         && continuousPromotionRepository.existsByNameIgnoreCase(request.getName())) {
@@ -143,35 +139,22 @@ public class ContinuousPromotionService {
     return promotions.stream().map(mapper::toResponse).toList();
   }
 
-  @Transactional(readOnly = true)
-  public Map<PromotionStatus, Long> getSpecificStatusCounts() {
-    List<PromotionStatus> targetStatuses =
-        List.of(
-            PromotionStatus.PLANNED,
-            PromotionStatus.ENROLLMENT,
-            PromotionStatus.IN_PROGRESS,
-            PromotionStatus.CLOSING);
-
-    Map<PromotionStatus, Long> statusCounts = new EnumMap<>(PromotionStatus.class);
-
-    for (PromotionStatus status : targetStatuses) {
-      statusCounts.put(status, continuousPromotionRepository.countByStatus(status));
-    }
-
-    return statusCounts;
-  }
-
   @Transactional
   public void changeStatus(Long id, PromotionStatus status) {
     ContinuousPromotion promotion =
         continuousPromotionRepository
             .findById(id)
-            .orElseThrow(() -> new EntityNotFoundException("PROMOTION_NOT_FOUND"));
+            .orElseThrow(() -> new ResourceNotFoundException("PROMOTION_NOT_FOUND"));
 
     PromotionStatus currentStatus = promotion.getStatus();
-    if (currentStatus == status) return;
 
-    if (!isValidStatusTransition(currentStatus, status)) {
+    // If status is identical, return directly (idempotent)
+    if (currentStatus == status) {
+      return;
+    }
+
+    // Check business transition rules using Rich Enum
+    if (!currentStatus.canTransitionTo(status)) {
       throw new BusinessValidationException("INVALID_STATUS_TRANSITION");
     }
 
@@ -179,27 +162,20 @@ public class ContinuousPromotionService {
     continuousPromotionRepository.save(promotion);
   }
 
-  private boolean isValidStatusTransition(PromotionStatus current, PromotionStatus target) {
-    if (current == null || target == null) return false;
-    return switch (current) {
-      case PLANNED -> target == PromotionStatus.ENROLLMENT || target == PromotionStatus.CANCELLED;
-      case ENROLLMENT ->
-          target == PromotionStatus.IN_PROGRESS || target == PromotionStatus.CANCELLED;
-      case IN_PROGRESS ->
-          target == PromotionStatus.CLOSING || target == PromotionStatus.CANCELLED;
-      case CLOSING -> target == PromotionStatus.COMPLETED;
-      case COMPLETED, CANCELLED -> false;
-      default -> false;
-    };
-  }
+  private String generatePromotionCode(Training training, LocalDate startDate) {
+    String trainingCode = training.getCode().trim().toUpperCase();
+    String dateSuffix = startDate.format(DateTimeFormatter.ofPattern("yyMM"));
+    String baseCodePrefix = String.format("%s-%s-S", trainingCode, dateSuffix);
 
-  private String generateUniqueCode(String baseCode) {
-    String finalCode = baseCode;
-    int counter = 0;
-    while (promotionRepository.existsByCodeIgnoreCase(finalCode)) {
-      finalCode = baseCode + counter;
-      counter++;
+    long existingCount = promotionRepository.countByCodeStartingWithIgnoreCase(baseCodePrefix);
+    long seq = existingCount + 1;
+
+    String generatedCode = String.format("%s%02d", baseCodePrefix, seq);
+    while (promotionRepository.existsByCodeIgnoreCase(generatedCode)) {
+      seq++;
+      generatedCode = String.format("%s%02d", baseCodePrefix, seq);
     }
-    return finalCode;
+
+    return generatedCode;
   }
 }

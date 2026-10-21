@@ -6,6 +6,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
+@Table(name = "enrollment_document_submissions")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -24,10 +25,18 @@ public class EnrollmentDocumentSubmission extends BaseEntity {
   private boolean provided;
 
   @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "enrollment_id", nullable = false)
+  @JoinColumn(
+      name = "enrollment_id",
+      nullable = false,
+      foreignKey =
+          @ForeignKey(name = "fk_enrollment_document_submissions_enrollment"))
   private Enrollment enrollment;
 
   @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "document_id", nullable = false)
+  @JoinColumn(
+      name = "document_id",
+      nullable = false,
+      foreignKey =
+          @ForeignKey(name = "fk_enrollment_document_submissions_document"))
   private EnrollmentDocument document;
 }

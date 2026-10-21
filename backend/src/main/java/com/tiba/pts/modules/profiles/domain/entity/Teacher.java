@@ -12,6 +12,8 @@ import java.util.HashSet;
 import java.util.Set;
 
 @Entity
+@Table(name = "teachers")
+@PrimaryKeyJoinColumn(foreignKey = @ForeignKey(name = "fk_teachers_person"))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -41,8 +43,14 @@ public class Teacher extends Person {
   @ManyToMany(fetch = FetchType.LAZY)
   @JoinTable(
       name = "teacher_specialties",
-      joinColumns = @JoinColumn(name = "teacher_id"),
-      inverseJoinColumns = @JoinColumn(name = "specialty_id"))
+      joinColumns =
+          @JoinColumn(
+              name = "teacher_id",
+              foreignKey = @ForeignKey(name = "fk_teacher_specialties_teacher")),
+      inverseJoinColumns =
+          @JoinColumn(
+              name = "specialty_id",
+              foreignKey = @ForeignKey(name = "fk_teacher_specialties_specialty")))
   @Builder.Default
   private Set<RefTeacherSpecialty> specialties = new HashSet<>();
 }

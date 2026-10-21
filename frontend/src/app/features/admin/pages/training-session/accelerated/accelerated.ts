@@ -5,7 +5,9 @@ import {
   AcceleratedPromotionControllerService,
   AcceleratedPromotionResponse,
   TrainingControllerService,
-  TrainingResponse
+  TrainingResponse,
+  PromotionControllerService,
+  PromotionStatisticsResponse
 } from '../../../../../core/api';
 import {PaginationComponent} from '../../../../../shared/components/pagination/pagination';
 import {Router} from '@angular/router';
@@ -20,6 +22,7 @@ import {Router} from '@angular/router';
 export class Accelerated implements OnInit {
   // --- INJECTIONS ---
   private acceleratedService = inject(AcceleratedPromotionControllerService);
+  private promotionControllerService = inject(PromotionControllerService);
   private trainingService = inject(TrainingControllerService);
   private fb = inject(FormBuilder);
   private router = inject(Router);
@@ -29,11 +32,12 @@ export class Accelerated implements OnInit {
   isLoading = signal<boolean>(true);
 
   // --- STATE: STATISTICS ---
-  statusCounts = signal<Record<string, number>>({});
-  plannedCount = computed(() => this.statusCounts()['PLANNED'] || 0);
-  enrollmentCount = computed(() => this.statusCounts()['ENROLLMENT'] || 0);
-  inProgressCount = computed(() => this.statusCounts()['IN_PROGRESS'] || 0);
-  closingCount = computed(() => this.statusCounts()['CLOSING'] || 0);
+  stats = signal<PromotionStatisticsResponse | null>(null);
+  plannedCount = computed(() => this.stats()?.planned ?? 0);
+  enrollmentCount = computed(() => this.stats()?.enrollment ?? 0);
+  inProgressCount = computed(() => this.stats()?.inProgress ?? 0);
+  closingCount = computed(() => this.stats()?.closing ?? 0);
+  totalEnrollmentsCount = computed(() => this.stats()?.totalEnrollments ?? 0);
 
   // --- PAGINATION ---
   currentPage = signal<number>(0);
@@ -106,12 +110,13 @@ export class Accelerated implements OnInit {
   }
 
   loadStatusCounts(): void {
-    this.acceleratedService.getStatusCounts().subscribe({
-      next: (response: any) => {
+    this.promotionControllerService.getPromotionStatistics('ACCELERATED').subscribe({
+      next: (response) => {
         if (response.success && response.data) {
-          this.statusCounts.set(response.data);
+          this.stats.set(response.data);
         }
-      }
+      },
+      error: (err) => console.error('Error loading accelerated statistics', err)
     });
   }
 

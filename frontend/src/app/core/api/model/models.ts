@@ -78,7 +78,6 @@ export * from './api-response-list-training-response';
 export * from './api-response-list-training-type-count-response';
 export * from './api-response-list-unassigned-enrollment-response';
 export * from './api-response-long';
-export * from './api-response-map-promotion-status-long';
 export * from './api-response-page-response-academic-year-response';
 export * from './api-response-page-response-accelerated-promotion-response';
 export * from './api-response-page-response-accredited-promotion-response';

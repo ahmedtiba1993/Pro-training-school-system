@@ -35,8 +35,8 @@
   <!-- CONTENU DÉFILABLE -->
   <div class="flex-1 overflow-y-auto p-8 flex flex-col gap-6">
     <!-- GRILLE DE STATISTIQUES KPI -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 shrink-0">
-      @if (isStatsLoading()) { @for (item of [1,2,3,4]; track item) {
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 shrink-0">
+      @if (isStatsLoading()) { @for (item of [1,2,3,4,5]; track item) {
       <div
         class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex items-center gap-4 animate-pulse"
       >
@@ -49,10 +49,10 @@
       } } @else {
       <!-- Card 1 : Planned -->
       <div
-        class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex items-center gap-4"
+        class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex items-center gap-4 hover:border-slate-300 transition-colors"
       >
         <div
-          class="w-12 h-12 bg-slate-100 text-slate-600 rounded-full flex items-center justify-center shrink-0"
+          class="w-12 h-12 bg-slate-100 text-slate-600 rounded-full flex items-center justify-center shrink-0 border border-slate-200"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -74,17 +74,17 @@
             Planifiées
           </p>
           <p class="text-2xl font-black text-slate-800 leading-none">
-            {{ promotionStats()['PLANNED']?.count || 0 }}
+            {{ plannedCount() }}
           </p>
         </div>
       </div>
 
       <!-- Card 2 : Enrollment -->
       <div
-        class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex items-center gap-4"
+        class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex items-center gap-4 hover:border-sky-300 transition-colors"
       >
         <div
-          class="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center shrink-0"
+          class="w-12 h-12 bg-sky-50 text-sky-600 rounded-full flex items-center justify-center shrink-0 border border-sky-100"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -94,29 +94,25 @@
             stroke="currentColor"
             stroke-width="2"
           >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"
-            />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
           </svg>
         </div>
         <div>
           <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-0.5">
-            Apprenants (En cours)
+            En Inscription
           </p>
           <p class="text-2xl font-black text-slate-800 leading-none">
-            {{ promotionStats()['IN_PROGRESS']?.enrollments || 0 }}
+            {{ enrollmentCount() }}
           </p>
         </div>
       </div>
 
       <!-- Card 3 : In Progress -->
       <div
-        class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex items-center gap-4"
+        class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex items-center gap-4 hover:border-indigo-300 transition-colors"
       >
         <div
-          class="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center shrink-0"
+          class="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center shrink-0 border border-indigo-100"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -138,17 +134,17 @@
             En Cours
           </p>
           <p class="text-2xl font-black text-slate-800 leading-none">
-            {{ promotionStats()['IN_PROGRESS']?.count || 0 }}
+            {{ inProgressCount() }}
           </p>
         </div>
       </div>
 
       <!-- Card 4 : Closing -->
       <div
-        class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex items-center gap-4"
+        class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex items-center gap-4 hover:border-amber-300 transition-colors"
       >
         <div
-          class="w-12 h-12 bg-purple-50 text-purple-600 rounded-full flex items-center justify-center shrink-0"
+          class="w-12 h-12 bg-amber-50 text-amber-600 rounded-full flex items-center justify-center shrink-0 border border-amber-100"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -161,7 +157,7 @@
             <path
               stroke-linecap="round"
               stroke-linejoin="round"
-              d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"
+              d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
             />
           </svg>
         </div>
@@ -170,7 +166,39 @@
             En Clôture
           </p>
           <p class="text-2xl font-black text-slate-800 leading-none">
-            {{ promotionStats()['CLOSING']?.count || 0 }}
+            {{ closingCount() }}
+          </p>
+        </div>
+      </div>
+
+      <!-- Card 5 : Total Learners -->
+      <div
+        class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex items-center gap-4 hover:border-emerald-300 transition-colors"
+      >
+        <div
+          class="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center shrink-0 border border-emerald-100"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="w-6 h-6"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+            />
+          </svg>
+        </div>
+        <div>
+          <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-0.5">
+            Total Apprenants
+          </p>
+          <p class="text-2xl font-black text-slate-800 leading-none">
+            {{ totalEnrollmentsCount() }}
           </p>
         </div>
       </div>
@@ -1468,7 +1496,7 @@
         <div>
           <h3 class="font-bold text-slate-800 text-lg">Toutes les sessions actives</h3>
           <p class="text-[10px] text-slate-500 font-medium uppercase tracking-wider">
-            {{ promotionStats()['IN_PROGRESS']?.count || 0 }} sessions actuellement en cours
+            {{ inProgressCount() }} sessions actuellement en cours
             d'exécution
           </p>
         </div>

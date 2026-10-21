@@ -49,8 +49,15 @@ public class EnrollmentDocument extends BaseEntity {
   @ManyToMany(fetch = FetchType.LAZY)
   @JoinTable(
       name = "registration_document_levels",
-      joinColumns = @JoinColumn(name = "document_id"),
-      inverseJoinColumns = @JoinColumn(name = "level_id"))
+      joinColumns =
+          @JoinColumn(
+              name = "document_id",
+              foreignKey =
+                  @ForeignKey(name = "fk_registration_document_levels_document")),
+      inverseJoinColumns =
+          @JoinColumn(
+              name = "level_id",
+              foreignKey = @ForeignKey(name = "fk_registration_document_levels_level")))
   private Set<Level> levels = new HashSet<>();
 
   @Column(name = "mandatory", nullable = false)

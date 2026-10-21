@@ -8,7 +8,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@PrimaryKeyJoinColumn(name = "person_id")
+@Table(name = "parents")
+@PrimaryKeyJoinColumn(
+    name = "person_id",
+    foreignKey = @ForeignKey(name = "fk_parents_person"))
 @Getter
 @Setter
 @NoArgsConstructor

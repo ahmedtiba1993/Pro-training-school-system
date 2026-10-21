@@ -12,7 +12,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@PrimaryKeyJoinColumn(name = "person_id")
+@Table(name = "students")
+@PrimaryKeyJoinColumn(
+    name = "person_id",
+    foreignKey = @ForeignKey(name = "fk_students_person"))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -61,7 +64,10 @@ public class Student extends Person {
   @ElementCollection
   @CollectionTable(
       name = "student_obtained_degrees",
-      joinColumns = @JoinColumn(name = "student_id"))
+      joinColumns =
+          @JoinColumn(
+              name = "student_id",
+              foreignKey = @ForeignKey(name = "fk_student_obtained_degrees_student")))
   @Builder.Default
   private List<GraduationRecord> graduations = new ArrayList<>();
 }

@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 @Entity
+@Table(name = "ref_teacher_specialties")
 @Getter
 @Setter
 @NoArgsConstructor

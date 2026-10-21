@@ -14,7 +14,6 @@ import { Observable }                                        from 'rxjs';
 import { ApiResponseContinuousPromotionResponse } from '../model/models';
 import { ApiResponseListContinuousPromotionResponse } from '../model/models';
 import { ApiResponseLong } from '../model/models';
-import { ApiResponseMapPromotionStatusLong } from '../model/models';
 import { ApiResponsePageResponseContinuousPromotionResponse } from '../model/models';
 import { ApiResponseVoid } from '../model/models';
 import { ContinuousPromotionRequest } from '../model/models';
@@ -70,13 +69,6 @@ export interface ContinuousPromotionControllerServiceInterface {
      * @param limit 
      */
     getContinuousPromotionByStatus(status: 'PLANNED' | 'ENROLLMENT' | 'IN_PROGRESS' | 'CLOSING' | 'COMPLETED' | 'CANCELLED', limit?: number, extraHttpRequestParams?: any): Observable<ApiResponseListContinuousPromotionResponse>;
-
-    /**
-     * 
-     * 
-     * @endpoint get /api/v1/promotions/continuous/status/counts
-     */
-    getContinuousPromotionStatusCounts(extraHttpRequestParams?: any): Observable<ApiResponseMapPromotionStatusLong>;
 
     /**
      * 

@@ -6,6 +6,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
+@Table(name = "student_parents")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -26,10 +27,16 @@ public class StudentParent extends BaseEntity {
   private boolean isLegalGuardian;
 
   @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "student_id", nullable = false)
+  @JoinColumn(
+      name = "student_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_student_parents_student"))
   private Student student;
 
   @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
-  @JoinColumn(name = "parent_id", nullable = false)
+  @JoinColumn(
+      name = "parent_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_student_parents_parent"))
   private Parent parent;
 }

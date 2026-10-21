@@ -20,7 +20,7 @@ public class PromotionController {
   private final PromotionService promotionService;
 
   @GetMapping("/statistics")
-  @PreAuthorize("hasRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<PromotionStatisticsResponse>> getPromotionStatistics(
       @RequestParam(required = false) TrainingType trainingType) {
     PromotionStatisticsResponse stats = promotionService.getStatistics(trainingType);
@@ -30,6 +30,7 @@ public class PromotionController {
   }
 
   @GetMapping("/training/{trainingId}/open-enrollment/lookup")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<List<PromotionLookupResponse>>> getOpenPromotionsLookup(
       @PathVariable Long trainingId) {
     List<PromotionLookupResponse> lookupData =
@@ -38,7 +39,7 @@ public class PromotionController {
   }
 
   @GetMapping("/active/lookup")
-  @PreAuthorize("hasAnyRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<List<PromotionLookupResponse>>> getActivePromotionsLookup() {
 
     List<PromotionLookupResponse> lookupData = promotionService.getActivePromotionsLookup();

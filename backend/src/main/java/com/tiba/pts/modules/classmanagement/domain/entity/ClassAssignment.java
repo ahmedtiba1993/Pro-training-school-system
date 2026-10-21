@@ -6,6 +6,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
+@Table(name = "class_assignments")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -22,10 +23,16 @@ public class ClassAssignment extends BaseEntity {
   private Long id;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "class_group_id", nullable = false)
+  @JoinColumn(
+      name = "class_group_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_class_assignments_class_group"))
   private ClassGroup classGroup;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "enrollment_id", nullable = false)
+  @JoinColumn(
+      name = "enrollment_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_class_assignments_enrollment"))
   private Enrollment enrollment;
 }

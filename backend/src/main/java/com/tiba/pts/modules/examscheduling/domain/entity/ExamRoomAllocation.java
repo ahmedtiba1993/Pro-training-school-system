@@ -27,11 +27,17 @@ public class ExamRoomAllocation extends BaseEntity {
   private Long id;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "exam_schedule_id", nullable = false)
+  @JoinColumn(
+      name = "exam_schedule_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_exam_room_allocations_exam_schedule"))
   private ExamSchedule examSchedule;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "room_id", nullable = false)
+  @JoinColumn(
+      name = "room_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_exam_room_allocations_room"))
   private Room room;
 
   @Min(value = 1, message = "CAPACITY_USED_MUST_BE_GREATER_THAN_ZERO")

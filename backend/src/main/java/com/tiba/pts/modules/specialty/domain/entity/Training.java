@@ -50,10 +50,10 @@ public class Training extends BaseEntity {
   private DurationUnit durationUnit;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "level_id", nullable = false)
+  @JoinColumn(name = "level_id", nullable = false, foreignKey = @ForeignKey(name = "fk_trainings_level"))
   private Level level;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "specialty_id", nullable = false)
+  @JoinColumn(name = "specialty_id", nullable = false, foreignKey = @ForeignKey(name = "fk_trainings_specialty"))
   private Specialty specialty;
 }

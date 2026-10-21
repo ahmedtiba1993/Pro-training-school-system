@@ -17,6 +17,7 @@ import java.util.List;
 
 
 @Entity
+@Table(name = "course_sessions")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -59,19 +60,30 @@ public class CourseSession extends BaseEntity {
   private String cancellationReason;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "class_group_id", nullable = false)
+  @JoinColumn(
+      name = "class_group_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_course_sessions_class_group"))
   private ClassGroup classGroup;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "subject_id", nullable = false)
+  @JoinColumn(
+      name = "subject_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_course_sessions_subject"))
   private Subject subject;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "teacher_id", nullable = false)
+  @JoinColumn(
+      name = "teacher_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_course_sessions_teacher"))
   private Teacher teacher;
 
   @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "room_id")
+  @JoinColumn(
+      name = "room_id",
+      foreignKey = @ForeignKey(name = "fk_course_sessions_room"))
   private Room room;
 
   @OneToMany(mappedBy = "courseSession", cascade = CascadeType.ALL, orphanRemoval = true)

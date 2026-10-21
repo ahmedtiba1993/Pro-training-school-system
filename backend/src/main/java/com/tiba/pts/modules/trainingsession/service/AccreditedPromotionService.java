@@ -67,6 +67,14 @@ public class AccreditedPromotionService {
       throw new BusinessValidationException("ACADEMIC_YEAR_MUST_BE_ACTIVE");
     }
 
+    // Verify consistency between registration deadline and academic year start date
+    if (academicYear.getStartDate() != null
+        && request.getRegistrationDeadline() != null
+        && request.getRegistrationDeadline().isAfter(academicYear.getStartDate())) {
+      throw new BusinessValidationException(
+          "REGISTRATION_DEADLINE_MUST_BE_BEFORE_OR_EQUAL_START_DATE");
+    }
+
     // Verify the training type
     if (training.getTrainingType() != TrainingType.ACCREDITED) {
       throw new BusinessValidationException("TRAINING_MUST_BE_ACCREDITED_TYPE");
@@ -77,11 +85,15 @@ public class AccreditedPromotionService {
       throw new BusinessValidationException("TRAINING_MUST_BE_ACTIVE");
     }
 
-    // Verify the uniqueness of the combination [training_id + academic_year_id]
-    if (accreditedPromotionRepository.existsByTrainingIdAndAcademicYearId(
-        training.getId(), academicYear.getId())) {
-      throw new EntityAlreadyExistsException("ACCREDITED_PROMOTION_ALREADY_EXISTS_FOR_THIS_YEAR");
+    // Verify uniqueness of name for this training and academic year
+    if (accreditedPromotionRepository.existsByTrainingIdAndAcademicYearIdAndNameIgnoreCase(
+        training.getId(), academicYear.getId(), request.getName())) {
+      throw new EntityAlreadyExistsException(
+          "ACCREDITED_PROMOTION_NAME_ALREADY_EXISTS_FOR_THIS_YEAR");
     }
+
+    // Dynamic Code generation ({TRAINING_CODE}-{YY1}{YY2}-P{SEQ})
+    String generatedCode = generatePromotionCode(training, academicYear);
 
     // Mapping (Using MapStruct)
     AccreditedPromotion promotion = mapper.toEntity(request);
@@ -91,18 +103,6 @@ public class AccreditedPromotionService {
     promotion.setAcademicYear(academicYear);
     promotion.setStartDate(academicYear.getStartDate());
     promotion.setEndDate(academicYear.getEndDate());
-
-    // Dynamic Code generation
-    String yearSuffix = generateYearSuffix(academicYear.getLabel());
-    String baseCode =
-        training.getCode().toUpperCase()
-            + "-"
-            + yearSuffix; // We count the existing promotions for this training that year
-    long existingCount =
-        accreditedPromotionRepository.countByTrainingAndAcademicYear(
-            training.getId(), academicYear.getId());
-    // We add a numerical suffix (e.g.: CAP-ELC-HOM-2526-01)
-    String generatedCode = String.format("%s-%02d", baseCode, existingCount + 1);
     promotion.setCode(generatedCode);
 
     // Force default business values (Same status as AcademicYear)
@@ -162,6 +162,14 @@ public class AccreditedPromotionService {
       throw new BusinessValidationException("CAPACITY_CANNOT_BE_LESS_THAN_ENROLLMENT_COUNT");
     }
 
+    // Date Rule: Registration deadline must not be after start date
+    if (promotion.getStartDate() != null
+        && request.registrationDeadline() != null
+        && request.registrationDeadline().isAfter(promotion.getStartDate())) {
+      throw new BusinessValidationException(
+          "REGISTRATION_DEADLINE_MUST_BE_BEFORE_OR_EQUAL_START_DATE");
+    }
+
     // Update via MapStruct (which will now copy the registration dates)
     mapper.updateEntity(request, promotion);
   }
@@ -191,25 +199,16 @@ public class AccreditedPromotionService {
 
     PromotionStatus currentStatus = promotion.getStatus();
 
+    // If status is identical, return directly (idempotent)
     if (currentStatus == newStatus) {
-      throw new BusinessValidationException("PROMOTION_ALREADY_IN_REQUESTED_STATUS");
+      return;
     }
 
-    switch (newStatus) {
-      case ENROLLMENT:
-        if (currentStatus != PromotionStatus.PLANNED) {
-          throw new BusinessValidationException("INVALID_TRANSITION_TO_ENROLLMENT");
-        }
-        break;
-      case CANCELLED:
-        if (currentStatus != PromotionStatus.PLANNED
-            && currentStatus != PromotionStatus.ENROLLMENT) {
-          throw new BusinessValidationException("INVALID_TRANSITION_TO_CANCELLED");
-        }
-        break;
-      default:
-        throw new BusinessValidationException("UNKNOWN_STATUS_TRANSITION");
+    // Check business transition rules using Rich Enum
+    if (!currentStatus.canTransitionTo(newStatus)) {
+      throw new BusinessValidationException("INVALID_STATUS_TRANSITION");
     }
+
     promotion.setStatus(newStatus);
     accreditedPromotionRepository.save(promotion);
   }
@@ -298,21 +297,32 @@ public class AccreditedPromotionService {
     return promotions.stream().map(mapper::toOngoingResponse).toList();
   }
 
-  private String generateYearSuffix(String academicYearLabel) {
-    if (academicYearLabel == null || academicYearLabel.isBlank()) {
-      return "YY";
+  private String generatePromotionCode(Training training, AcademicYear academicYear) {
+    String label = academicYear.getLabel();
+    if (label == null || !label.matches("^\\d{4}-\\d{4}$")) {
+      throw new BusinessValidationException("ACADEMIC_YEAR_INVALID_LABEL_FORMAT");
     }
-    try {
-      String[] parts = academicYearLabel.split("-");
-      if (parts.length == 2) {
-        String start = parts[0].trim().substring(parts[0].trim().length() - 2);
-        String end = parts[1].trim().substring(parts[1].trim().length() - 2);
-        return start + end;
-      }
-    } catch (Exception e) {
-      return academicYearLabel.replaceAll("[^0-9]", "");
+
+    String[] parts = label.split("-");
+    String yy1 = parts[0].substring(parts[0].length() - 2);
+    String yy2 = parts[1].substring(parts[1].length() - 2);
+    String yearSuffix = yy1 + yy2;
+
+    String trainingCode = training.getCode().toUpperCase().trim();
+    String baseCodePrefix = String.format("%s-%s-P", trainingCode, yearSuffix);
+
+    long existingCount =
+        accreditedPromotionRepository.countByTrainingAndAcademicYear(
+            training.getId(), academicYear.getId());
+    long seq = existingCount + 1;
+
+    String generatedCode = String.format("%s%02d", baseCodePrefix, seq);
+    while (promotionRepository.existsByCodeIgnoreCase(generatedCode)) {
+      seq++;
+      generatedCode = String.format("%s%02d", baseCodePrefix, seq);
     }
-    return academicYearLabel.replaceAll("[^0-9]", "");
+
+    return generatedCode;
   }
 
   @Transactional(readOnly = true)

@@ -7,6 +7,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
+@Table(name = "attendance_records")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -20,11 +21,17 @@ public class AttendanceRecord extends BaseEntity {
   private Long id;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "course_session_id", nullable = false)
+  @JoinColumn(
+      name = "course_session_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_attendance_records_course_session"))
   private CourseSession courseSession;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "enrollment_id", nullable = false)
+  @JoinColumn(
+      name = "enrollment_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_attendance_records_enrollment"))
   private Enrollment enrollment;
 
   @Enumerated(EnumType.STRING)

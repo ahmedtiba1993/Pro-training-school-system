@@ -10,7 +10,6 @@ import com.tiba.pts.modules.trainingsession.dto.response.AccreditedPromotionStat
 import com.tiba.pts.modules.trainingsession.dto.response.OngoingPromotionResponse;
 import com.tiba.pts.modules.trainingsession.service.AccreditedPromotionService;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
@@ -29,7 +28,7 @@ public class AccreditedPromotionController {
   private final AccreditedPromotionService service;
 
   @PostMapping
-  @PreAuthorize("hasRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<Long>> createAccreditedPromotion(
       @Valid @RequestBody AccreditedPromotionRequest request) {
     ApiResponse<Long> response =
@@ -40,7 +39,7 @@ public class AccreditedPromotionController {
   }
 
   @GetMapping
-  @PreAuthorize("hasRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<PageResponse<AccreditedPromotionResponse>>>
       getAllAccreditedPromotions(
           @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size) {
@@ -51,7 +50,7 @@ public class AccreditedPromotionController {
   }
 
   @GetMapping("/{id}")
-  @PreAuthorize("hasRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<AccreditedPromotionResponse>> getAccreditedPromotionById(
       @PathVariable Long id) {
     ApiResponse<AccreditedPromotionResponse> response =
@@ -60,7 +59,7 @@ public class AccreditedPromotionController {
   }
 
   @PutMapping("/{id}")
-  @PreAuthorize("hasRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<Long>> updateAccreditedPromotion(
       @PathVariable Long id, @Valid @RequestBody AccreditedPromotionUpdateRequest request) {
     service.updateAccreditedPromotion(id, request);
@@ -70,7 +69,7 @@ public class AccreditedPromotionController {
   }
 
   @GetMapping("/status/{status}")
-  @PreAuthorize("hasRole('ROLE_ADMIN') or hasRole('ROLE_SECRETARIAT')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<List<AccreditedPromotionResponse>>> getPromotionsByStatus(
       @PathVariable PromotionStatus status, @RequestParam(required = false) @Min(1) Integer limit) {
     List<AccreditedPromotionResponse> data = service.getPromotionsByStatus(status, limit);
@@ -80,7 +79,7 @@ public class AccreditedPromotionController {
   }
 
   @PatchMapping("/{id}/status")
-  @PreAuthorize("hasAnyRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<Void>> changePromotionStatus(
       @PathVariable Long id,
       @RequestParam @Valid @NotNull(message = "STATUS_IS_REQUIRED") PromotionStatus status) {
@@ -90,7 +89,7 @@ public class AccreditedPromotionController {
   }
 
   @GetMapping("/statistics")
-  @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_SECRETARIAT')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<List<AccreditedPromotionStatsResponse>>>
       getAccreditedPromotionStatistics() {
     List<AccreditedPromotionStatsResponse> data = service.getPromotionStatistics();
@@ -100,7 +99,7 @@ public class AccreditedPromotionController {
   }
 
   @GetMapping("/ongoing")
-  @PreAuthorize("hasAnyRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<List<OngoingPromotionResponse>>> getOngoingPromotions(
       @RequestParam(required = false) @Min(value = 1, message = "LIMIT_MUST_BE_POSITIVE")
           Integer limit) {

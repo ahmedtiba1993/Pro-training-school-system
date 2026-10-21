@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
+@Table(name = "class_groups")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -37,7 +38,10 @@ public class ClassGroup extends BaseEntity {
   private ClassStatus status = ClassStatus.DRAFT;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "promotion_id", nullable = false)
+  @JoinColumn(
+      name = "promotion_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_class_groups_promotion"))
   private Promotion promotion;
 
   @OneToMany(mappedBy = "classGroup", cascade = CascadeType.ALL, orphanRemoval = true)

@@ -28,6 +28,9 @@ public class StudentSibling extends BaseEntity {
   private String schoolOrWorkplace;
 
   @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "student_id", nullable = false)
+  @JoinColumn(
+      name = "student_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_siblings_student"))
   private Student student;
 }

@@ -10,6 +10,7 @@ import lombok.*;
 import lombok.experimental.SuperBuilder;
 
 @Entity
+@Table(name = "subjects")
 @Getter
 @Setter
 @SuperBuilder
@@ -49,7 +50,7 @@ public class Subject extends BaseEntity {
   private SubjectStatus status;
 
   @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "training_id", nullable = false)
+  @JoinColumn(name = "training_id", nullable = false, foreignKey = @ForeignKey(name = "fk_subjects_training"))
   private Training training;
 
   @PrePersist

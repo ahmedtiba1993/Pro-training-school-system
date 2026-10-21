@@ -41,7 +41,11 @@ public class User implements UserDetails {
   private UserStatus status;
 
   @OneToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "person_id", referencedColumnName = "id", unique = true)
+  @JoinColumn(
+      name = "person_id",
+      referencedColumnName = "id",
+      unique = true,
+      foreignKey = @ForeignKey(name = "fk_users_person"))
   private Person person;
 
   @Column(nullable = false)

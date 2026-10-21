@@ -18,6 +18,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @Entity
+@Table(name = "promotions")
 @Inheritance(strategy = InheritanceType.JOINED)
 @Getter
 @Setter
@@ -25,21 +26,26 @@ import java.time.LocalDate;
 public abstract class Promotion extends BaseEntity {
 
   @Id
-  @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "promo_seq")
-  @SequenceGenerator(name = "promo_seq", sequenceName = "promotion_sequence", allocationSize = 1)
+  @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "promotion_seq")
+  @SequenceGenerator(name = "promotion_seq", sequenceName = "promotion_seq", allocationSize = 1)
   private Long id;
 
+  @Column(nullable = false)
   private String name;
 
   @Column(unique = true, nullable = false, updatable = false)
   private String code;
 
+  @Column(nullable = false)
   private LocalDate startDate;
 
+  @Column(nullable = false)
   private LocalDate endDate;
 
+  @Column(nullable = false)
   private LocalDate registrationOpeningDate;
 
+  @Column(nullable = false)
   private LocalDate registrationDeadline;
 
   @Column(nullable = false)
@@ -59,6 +65,6 @@ public abstract class Promotion extends BaseEntity {
   private Integer capacity;
 
   @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "training_id", nullable = false)
+  @JoinColumn(name = "training_id", nullable = false, foreignKey = @ForeignKey(name = "fk_promotions_training"))
   private Training training;
 }

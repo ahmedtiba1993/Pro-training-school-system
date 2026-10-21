@@ -7,7 +7,6 @@ import com.tiba.pts.modules.trainingsession.dto.request.ContinuousPromotionReque
 import com.tiba.pts.modules.trainingsession.dto.response.ContinuousPromotionResponse;
 import com.tiba.pts.modules.trainingsession.service.ContinuousPromotionService;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
@@ -17,7 +16,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/promotions/continuous")
@@ -27,7 +25,7 @@ public class ContinuousPromotionController {
   private final ContinuousPromotionService service;
 
   @PostMapping
-  @PreAuthorize("hasAnyRole('ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<Long>> createContinuousPromotion(
       @Valid @RequestBody ContinuousPromotionRequest request) {
     Long response = service.create(request);
@@ -36,18 +34,18 @@ public class ContinuousPromotionController {
   }
 
   @GetMapping
-  @PreAuthorize("hasAnyRole('ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<PageResponse<ContinuousPromotionResponse>>>
       getAllContinuousPromotions(
-          @RequestParam(defaultValue = "0") @Min(0) int page,
-          @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
+          @RequestParam(defaultValue = "0") int page,
+          @RequestParam(defaultValue = "10") int size) {
     PageResponse<ContinuousPromotionResponse> paginatedData = service.getAllPaged(page, size);
     return ResponseEntity.ok(
         ApiResponse.success("CONTINUOUS_PROMOTION_LIST_RETRIEVED", paginatedData));
   }
 
   @GetMapping("/{id}")
-  @PreAuthorize("hasAnyRole('ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<ContinuousPromotionResponse>> getContinuousPromotionById(
       @PathVariable Long id) {
     ContinuousPromotionResponse data = service.getById(id);
@@ -56,7 +54,7 @@ public class ContinuousPromotionController {
   }
 
   @PutMapping("/{id}")
-  @PreAuthorize("hasAnyRole('ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<Long>> updateContinuousPromotion(
       @PathVariable Long id, @Valid @RequestBody ContinuousPromotionRequest request) {
     Long response = service.update(id, request);
@@ -65,7 +63,7 @@ public class ContinuousPromotionController {
   }
 
   @PatchMapping("/{id}/status")
-  @PreAuthorize("hasAnyRole('ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<Void>> changeContinuousStatus(
       @PathVariable Long id,
       @RequestParam @NotNull(message = "STATUS_REQUIRED") PromotionStatus status) {
@@ -74,7 +72,7 @@ public class ContinuousPromotionController {
   }
 
   @GetMapping("/status/{status}")
-  @PreAuthorize("hasAnyRole('ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<List<ContinuousPromotionResponse>>>
       getContinuousPromotionByStatus(
           @PathVariable PromotionStatus status,
@@ -82,14 +80,5 @@ public class ContinuousPromotionController {
     List<ContinuousPromotionResponse> data = service.getPromotionsByStatus(status, limit);
     return ResponseEntity.ok(
         ApiResponse.success("CONTINUOUS_PROMOTIONS_RETRIEVED_SUCCESSFULLY", data));
-  }
-
-  @GetMapping("/status/counts")
-  @PreAuthorize("hasAnyRole('ADMIN')")
-  public ResponseEntity<ApiResponse<Map<PromotionStatus, Long>>>
-      getContinuousPromotionStatusCounts() {
-    Map<PromotionStatus, Long> counts = service.getSpecificStatusCounts();
-    return ResponseEntity.ok(
-        ApiResponse.success("PROMOTION_STATUS_COUNTS_RETRIEVED_SUCCESSFULLY", counts));
   }
 }

@@ -1,6 +1,7 @@
 package com.tiba.pts.modules.trainingsession.repository;
 
 import com.tiba.pts.modules.trainingsession.domain.entity.PromotionSubject;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -26,8 +27,10 @@ public interface PromotionSubjectRepository extends JpaRepository<PromotionSubje
    * Retrieves the list of all subjects assigned to a specific promotion. Useful for the
    * "list of subjects for each promotion" part.
    */
+  @EntityGraph(attributePaths = {"subject"})
   List<PromotionSubject> findByPromotionId(Long promotionId);
 
+  @EntityGraph(attributePaths = {"subject"})
   List<PromotionSubject> findByPromotionIdAndAcademicPeriodId(
       Long promotionId, Long academicPeriodId);
 }

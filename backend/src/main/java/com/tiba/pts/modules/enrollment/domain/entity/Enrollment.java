@@ -40,7 +40,10 @@ public class Enrollment extends BaseEntity {
   private String observation;
 
   @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "promotion_id", nullable = false)
+  @JoinColumn(
+      name = "promotion_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_enrollments_promotion"))
   private Promotion promotion;
 
   @OneToMany(mappedBy = "enrollment", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -48,6 +51,9 @@ public class Enrollment extends BaseEntity {
   private List<EnrollmentDocumentSubmission> enrollmentDocumentSubmissions = new ArrayList<>();
 
   @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "student_id", nullable = false)
+  @JoinColumn(
+      name = "student_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_enrollments_student"))
   private Student student;
 }

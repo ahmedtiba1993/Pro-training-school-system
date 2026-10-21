@@ -30,11 +30,17 @@ public class Transcript extends BaseEntity {
   private Long id;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "enrollment_id", nullable = false)
+  @JoinColumn(
+      name = "enrollment_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_transcripts_enrollment"))
   private Enrollment enrollment;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "exam_session_id", nullable = false)
+  @JoinColumn(
+      name = "exam_session_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_transcripts_exam_session"))
   private ExamSession examSession;
 
   @Column(name = "overall_average", precision = 5, scale = 2)

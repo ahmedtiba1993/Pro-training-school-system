@@ -10,6 +10,7 @@ import lombok.*;
 import java.time.LocalDate;
 
 @Entity
+@Table(name = "schedules")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -31,10 +32,16 @@ public class Schedule extends BaseEntity {
   private ScheduleStatus status = ScheduleStatus.DRAFT;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "class_group_id", nullable = false)
+  @JoinColumn(
+      name = "class_group_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_schedules_class_group"))
   private ClassGroup classGroup;
 
   @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "academic_period_id", nullable = true)
+  @JoinColumn(
+      name = "academic_period_id",
+      nullable = true,
+      foreignKey = @ForeignKey(name = "fk_schedules_academic_period"))
   private Period period;
 }

@@ -34,7 +34,10 @@ public class RefreshToken extends BaseEntity {
   private String token;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "user_id", nullable = false)
+  @JoinColumn(
+      name = "user_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "fk_refresh_tokens_user"))
   private User user;
 
   @Column(name = "expiry_date", nullable = false)

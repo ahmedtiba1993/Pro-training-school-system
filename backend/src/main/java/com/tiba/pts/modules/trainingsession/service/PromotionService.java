@@ -25,19 +25,7 @@ public class PromotionService {
 
   @Transactional(readOnly = true)
   public PromotionStatisticsResponse getStatistics(TrainingType trainingType) {
-    return null; /*
-                 return PromotionStatisticsResponse.builder()
-                     .activeSessionsCount(
-                         promotionRepository.countByStatusAndTraining_TrainingType(
-                             PromotionStatus.IN_PROGRESS, trainingType))
-                     .plannedSessionsCount(
-                         promotionRepository.countByStatusAndTraining_TrainingType(
-                             PromotionStatus.PLANNED, trainingType))
-                     .closedSessionsCount(
-                         promotionRepository.countByStatusAndTraining_TrainingType(
-                             PromotionStatus.CLOSED, trainingType))
-                     .activeLearnersCount(0L)
-                     .build();*/
+    return promotionRepository.getStatisticsByTrainingType(trainingType);
   }
 
   @Transactional(readOnly = true)

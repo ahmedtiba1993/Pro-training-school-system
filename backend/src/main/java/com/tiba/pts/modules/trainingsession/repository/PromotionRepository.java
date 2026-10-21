@@ -3,6 +3,7 @@ package com.tiba.pts.modules.trainingsession.repository;
 import com.tiba.pts.modules.specialty.domain.enums.TrainingType;
 import com.tiba.pts.modules.trainingsession.domain.entity.Promotion;
 import com.tiba.pts.modules.trainingsession.domain.enums.PromotionStatus;
+import com.tiba.pts.modules.trainingsession.dto.response.PromotionStatisticsResponse;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -12,7 +13,20 @@ import java.util.List;
 public interface PromotionRepository extends JpaRepository<Promotion, Long> {
   boolean existsByCode(String code);
 
-  long countByStatusAndTraining_TrainingType(PromotionStatus status, TrainingType trainingType);
+  @Query(
+      """
+      SELECT new com.tiba.pts.modules.trainingsession.dto.response.PromotionStatisticsResponse(
+          COUNT(CASE WHEN p.status = PLANNED THEN 1 END),
+          COUNT(CASE WHEN p.status = ENROLLMENT THEN 1 END),
+          COUNT(CASE WHEN p.status = IN_PROGRESS THEN 1 END),
+          COUNT(CASE WHEN p.status = CLOSING THEN 1 END),
+          COALESCE(SUM(p.enrollmentCount), 0L)
+      )
+      FROM Promotion p
+      WHERE (:trainingType IS NULL OR p.training.trainingType = :trainingType)
+      """)
+  PromotionStatisticsResponse getStatisticsByTrainingType(
+      @Param("trainingType") TrainingType trainingType);
 
   @Query(
       "SELECT p FROM Promotion p WHERE p.training.id = :trainingId "
@@ -24,8 +38,11 @@ public interface PromotionRepository extends JpaRepository<Promotion, Long> {
 
   boolean existsByCodeIgnoreCase(String generatedCode);
 
+  long countByCodeStartingWithIgnoreCase(String prefix);
+
   List<Promotion> findByStatusIn(List<PromotionStatus> statuses);
 
-  @Query("SELECT COALESCE(SUM(p.enrollmentCount), 0) FROM Promotion p WHERE p.status = com.tiba.pts.modules.trainingsession.domain.enums.PromotionStatus.IN_PROGRESS")
+  @Query(
+      "SELECT COALESCE(SUM(p.enrollmentCount), 0) FROM Promotion p WHERE p.status = com.tiba.pts.modules.trainingsession.domain.enums.PromotionStatus.IN_PROGRESS")
   long countActiveSessionStudents();
 }
