@@ -1,6 +1,5 @@
 package com.tiba.pts.modules.room.service;
 
-import com.tiba.pts.core.dto.PageResponse;
 import com.tiba.pts.core.exception.BusinessValidationException;
 import com.tiba.pts.core.exception.EntityAlreadyExistsException;
 import com.tiba.pts.core.exception.ResourceNotFoundException;
@@ -14,14 +13,12 @@ import com.tiba.pts.modules.room.dto.response.RoomSimpleResponse;
 import com.tiba.pts.modules.room.dto.response.RoomStatusStatsResponse;
 import com.tiba.pts.modules.room.mapper.RoomMapper;
 import com.tiba.pts.modules.room.repository.RoomRepository;
+import com.tiba.pts.modules.room.repository.projection.RoomStatusCountProjection;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -56,7 +53,7 @@ class RoomServiceTest {
             .status(RoomStatus.DRAFT)
             .build();
 
-    when(roomRepository.existsByCode("A101")).thenReturn(false);
+    when(roomRepository.existsByCodeIgnoreCase("A101")).thenReturn(false);
     when(roomRepository.existsByNameIgnoreCase("Salle Informatique 1")).thenReturn(false);
     when(roomMapper.toEntity(request)).thenReturn(room);
     when(roomRepository.save(room)).thenReturn(room);
@@ -66,7 +63,7 @@ class RoomServiceTest {
     assertNotNull(id);
     assertEquals(1L, id);
     assertEquals(RoomStatus.DRAFT, room.getStatus());
-    verify(roomRepository).existsByCode("A101");
+    verify(roomRepository).existsByCodeIgnoreCase("A101");
     verify(roomRepository).existsByNameIgnoreCase("Salle Informatique 1");
     verify(roomRepository).save(room);
   }
@@ -76,7 +73,7 @@ class RoomServiceTest {
     RoomRequest request =
         new RoomRequest("A101", "Salle 1", "Batiment A", 25, RoomType.CLASSROOM);
 
-    when(roomRepository.existsByCode("A101")).thenReturn(true);
+    when(roomRepository.existsByCodeIgnoreCase("A101")).thenReturn(true);
 
     EntityAlreadyExistsException exception =
         assertThrows(EntityAlreadyExistsException.class, () -> roomService.createRoom(request));
@@ -90,7 +87,7 @@ class RoomServiceTest {
     RoomRequest request =
         new RoomRequest("A101", "Salle 1", "Batiment A", 25, RoomType.CLASSROOM);
 
-    when(roomRepository.existsByCode("A101")).thenReturn(false);
+    when(roomRepository.existsByCodeIgnoreCase("A101")).thenReturn(false);
     when(roomRepository.existsByNameIgnoreCase("Salle 1")).thenReturn(true);
 
     EntityAlreadyExistsException exception =
@@ -145,19 +142,18 @@ class RoomServiceTest {
   }
 
   @Test
-  void getAllRooms_shouldReturnPagedResponse() {
-    Pageable pageable = PageRequest.of(0, 10);
+  void getAllRooms_shouldReturnListResponse() {
     Room room = Room.builder().id(1L).code("A101").name("Salle 1").build();
     RoomResponse response = RoomResponse.builder().id(1L).code("A101").name("Salle 1").build();
 
-    when(roomRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(room), pageable, 1));
+    when(roomRepository.findAll()).thenReturn(List.of(room));
     when(roomMapper.toResponse(room)).thenReturn(response);
 
-    PageResponse<RoomResponse> result = roomService.getAllRooms(pageable);
+    List<RoomResponse> result = roomService.getAllRooms();
 
     assertNotNull(result);
-    assertEquals(1, result.totalElements());
-    assertEquals(1, result.content().size());
+    assertEquals(1, result.size());
+    assertEquals("A101", result.get(0).getCode());
   }
 
   @Test
@@ -218,14 +214,12 @@ class RoomServiceTest {
 
     when(roomRepository.findById(1L)).thenReturn(Optional.of(room));
     when(roomRepository.existsByNameIgnoreCaseAndIdNot("Nouveau Nom", 1L)).thenReturn(false);
-    when(roomRepository.save(room)).thenReturn(room);
 
     Long updatedId = roomService.updateRoom(1L, request);
 
     assertNotNull(updatedId);
     assertEquals(1L, updatedId);
     verify(roomMapper).updateEntityFromRequest(request, room);
-    verify(roomRepository).save(room);
   }
 
   @Test
@@ -259,35 +253,21 @@ class RoomServiceTest {
     verify(roomRepository, never()).save(any());
   }
 
-  @Test
-  void changeStatus_fromArchivedToActive_shouldSucceed() {
-    Room room = Room.builder().id(1L).status(RoomStatus.ARCHIVED).build();
-    when(roomRepository.findById(1L)).thenReturn(Optional.of(room));
-
-    roomService.changeStatus(1L, RoomStatus.ACTIVE);
-
-    assertEquals(RoomStatus.ACTIVE, room.getStatus());
-    verify(roomRepository).save(room);
-  }
-
-  @Test
-  void changeStatus_fromDraftToMaintenance_shouldSucceed() {
-    Room room = Room.builder().id(1L).status(RoomStatus.DRAFT).build();
-    when(roomRepository.findById(1L)).thenReturn(Optional.of(room));
-
-    roomService.changeStatus(1L, RoomStatus.MAINTENANCE);
-
-    assertEquals(RoomStatus.MAINTENANCE, room.getStatus());
-    verify(roomRepository).save(room);
+  private RoomStatusCountProjection createProjection(RoomStatus status, Long count) {
+    RoomStatusCountProjection projection = mock(RoomStatusCountProjection.class);
+    when(projection.getStatus()).thenReturn(status);
+    when(projection.getCount()).thenReturn(count);
+    return projection;
   }
 
   @Test
   void getRoomStatusStats_shouldAggregateCountsCorrectly() {
-    List<Object[]> rows = new ArrayList<>();
-    rows.add(new Object[] {RoomStatus.ACTIVE, 5L});
-    rows.add(new Object[] {RoomStatus.MAINTENANCE, 2L});
-    rows.add(new Object[] {RoomStatus.DRAFT, 1L});
-    rows.add(new Object[] {RoomStatus.ARCHIVED, 3L});
+    List<RoomStatusCountProjection> rows =
+        List.of(
+            createProjection(RoomStatus.ACTIVE, 5L),
+            createProjection(RoomStatus.MAINTENANCE, 2L),
+            createProjection(RoomStatus.DRAFT, 1L),
+            createProjection(RoomStatus.ARCHIVED, 3L));
 
     when(roomRepository.countGroupByStatus()).thenReturn(rows);
 
@@ -300,5 +280,254 @@ class RoomServiceTest {
     assertEquals(3L, stats.getArchivedCount());
     assertEquals(11L, stats.getTotalCount());
     assertEquals(7L, stats.getTotalOperationalCount());
+  }
+
+  @Test
+  void deleteRoom_success_whenStatusIsDraft_shouldDeleteRoom() {
+    Room room = Room.builder().id(1L).status(RoomStatus.DRAFT).build();
+    when(roomRepository.findById(1L)).thenReturn(Optional.of(room));
+
+    roomService.deleteRoom(1L);
+
+    verify(roomRepository).findById(1L);
+    verify(roomRepository).delete(room);
+  }
+
+  @Test
+  void deleteRoom_whenNotFound_shouldThrowResourceNotFoundException() {
+    when(roomRepository.findById(999L)).thenReturn(Optional.empty());
+
+    ResourceNotFoundException exception =
+        assertThrows(ResourceNotFoundException.class, () -> roomService.deleteRoom(999L));
+
+    assertEquals("ROOM_NOT_FOUND", exception.getMessage());
+    verify(roomRepository, never()).delete(any());
+  }
+
+  @Test
+  void deleteRoom_whenStatusIsActive_shouldThrowBusinessValidationException() {
+    Room room = Room.builder().id(1L).status(RoomStatus.ACTIVE).build();
+    when(roomRepository.findById(1L)).thenReturn(Optional.of(room));
+
+    BusinessValidationException exception =
+        assertThrows(BusinessValidationException.class, () -> roomService.deleteRoom(1L));
+
+    assertEquals("ROOM_CANNOT_DELETE_NON_DRAFT", exception.getMessage());
+    verify(roomRepository, never()).delete(any());
+  }
+
+  @Test
+  void deleteRoom_whenStatusIsMaintenance_shouldThrowBusinessValidationException() {
+    Room room = Room.builder().id(1L).status(RoomStatus.MAINTENANCE).build();
+    when(roomRepository.findById(1L)).thenReturn(Optional.of(room));
+
+    BusinessValidationException exception =
+        assertThrows(BusinessValidationException.class, () -> roomService.deleteRoom(1L));
+
+    assertEquals("ROOM_CANNOT_DELETE_NON_DRAFT", exception.getMessage());
+    verify(roomRepository, never()).delete(any());
+  }
+
+  @Test
+  void deleteRoom_whenStatusIsArchived_shouldThrowBusinessValidationException() {
+    Room room = Room.builder().id(1L).status(RoomStatus.ARCHIVED).build();
+    when(roomRepository.findById(1L)).thenReturn(Optional.of(room));
+
+    BusinessValidationException exception =
+        assertThrows(BusinessValidationException.class, () -> roomService.deleteRoom(1L));
+
+    assertEquals("ROOM_CANNOT_DELETE_NON_DRAFT", exception.getMessage());
+    verify(roomRepository, never()).delete(any());
+  }
+
+  @Test
+  void activateRoom_success_whenDraftAndCapacityPositive_shouldSetStatusActive() {
+    Room room = Room.builder().id(1L).capacity(30).status(RoomStatus.DRAFT).build();
+    when(roomRepository.findById(1L)).thenReturn(Optional.of(room));
+
+    roomService.activateRoom(1L);
+
+    assertEquals(RoomStatus.ACTIVE, room.getStatus());
+  }
+
+  @Test
+  void activateRoom_success_whenMaintenanceAndCapacityPositive_shouldSetStatusActive() {
+    Room room = Room.builder().id(1L).capacity(25).status(RoomStatus.MAINTENANCE).build();
+    when(roomRepository.findById(1L)).thenReturn(Optional.of(room));
+
+    roomService.activateRoom(1L);
+
+    assertEquals(RoomStatus.ACTIVE, room.getStatus());
+  }
+
+  @Test
+  void activateRoom_whenNotFound_shouldThrowResourceNotFoundException() {
+    when(roomRepository.findById(999L)).thenReturn(Optional.empty());
+
+    ResourceNotFoundException exception =
+        assertThrows(ResourceNotFoundException.class, () -> roomService.activateRoom(999L));
+
+    assertEquals("ROOM_NOT_FOUND", exception.getMessage());
+    verify(roomRepository, never()).save(any());
+  }
+
+  @Test
+  void activateRoom_whenArchived_shouldThrowBusinessValidationException() {
+    Room room = Room.builder().id(1L).capacity(30).status(RoomStatus.ARCHIVED).build();
+    when(roomRepository.findById(1L)).thenReturn(Optional.of(room));
+
+    BusinessValidationException exception =
+        assertThrows(BusinessValidationException.class, () -> roomService.activateRoom(1L));
+
+    assertEquals("ROOM_CANNOT_ACTIVATE_ARCHIVED", exception.getMessage());
+    verify(roomRepository, never()).save(any());
+  }
+
+  @Test
+  void activateRoom_whenAlreadyActive_shouldThrowBusinessValidationException() {
+    Room room = Room.builder().id(1L).capacity(30).status(RoomStatus.ACTIVE).build();
+    when(roomRepository.findById(1L)).thenReturn(Optional.of(room));
+
+    BusinessValidationException exception =
+        assertThrows(BusinessValidationException.class, () -> roomService.activateRoom(1L));
+
+    assertEquals("ROOM_ALREADY_ACTIVE", exception.getMessage());
+    verify(roomRepository, never()).save(any());
+  }
+
+  @Test
+  void activateRoom_whenCapacityZeroOrNegative_shouldThrowBusinessValidationException() {
+    Room room = Room.builder().id(1L).capacity(0).status(RoomStatus.DRAFT).build();
+    when(roomRepository.findById(1L)).thenReturn(Optional.of(room));
+
+    BusinessValidationException exception =
+        assertThrows(BusinessValidationException.class, () -> roomService.activateRoom(1L));
+
+    assertEquals("ROOM_CAPACITY_MUST_BE_GREATER_THAN_ZERO", exception.getMessage());
+    verify(roomRepository, never()).save(any());
+  }
+
+  @Test
+  void activateRoom_whenCapacityNull_shouldThrowBusinessValidationException() {
+    Room room = Room.builder().id(1L).capacity(null).status(RoomStatus.DRAFT).build();
+    when(roomRepository.findById(1L)).thenReturn(Optional.of(room));
+
+    BusinessValidationException exception =
+        assertThrows(BusinessValidationException.class, () -> roomService.activateRoom(1L));
+
+    assertEquals("ROOM_CAPACITY_MUST_BE_GREATER_THAN_ZERO", exception.getMessage());
+    verify(roomRepository, never()).save(any());
+  }
+
+  @Test
+  void putRoomInMaintenance_success_whenActive_shouldSetStatusMaintenance() {
+    Room room = Room.builder().id(1L).status(RoomStatus.ACTIVE).build();
+    when(roomRepository.findById(1L)).thenReturn(Optional.of(room));
+
+    roomService.putRoomInMaintenance(1L);
+
+    assertEquals(RoomStatus.MAINTENANCE, room.getStatus());
+  }
+
+  @Test
+  void putRoomInMaintenance_whenNotFound_shouldThrowResourceNotFoundException() {
+    when(roomRepository.findById(999L)).thenReturn(Optional.empty());
+
+    ResourceNotFoundException exception =
+        assertThrows(ResourceNotFoundException.class, () -> roomService.putRoomInMaintenance(999L));
+
+    assertEquals("ROOM_NOT_FOUND", exception.getMessage());
+    verify(roomRepository, never()).save(any());
+  }
+
+  @Test
+  void putRoomInMaintenance_whenStatusIsDraft_shouldThrowBusinessValidationException() {
+    Room room = Room.builder().id(1L).status(RoomStatus.DRAFT).build();
+    when(roomRepository.findById(1L)).thenReturn(Optional.of(room));
+
+    BusinessValidationException exception =
+        assertThrows(BusinessValidationException.class, () -> roomService.putRoomInMaintenance(1L));
+
+    assertEquals("ROOM_CANNOT_SET_MAINTENANCE_NON_ACTIVE", exception.getMessage());
+    verify(roomRepository, never()).save(any());
+  }
+
+  @Test
+  void putRoomInMaintenance_whenStatusIsMaintenance_shouldThrowBusinessValidationException() {
+    Room room = Room.builder().id(1L).status(RoomStatus.MAINTENANCE).build();
+    when(roomRepository.findById(1L)).thenReturn(Optional.of(room));
+
+    BusinessValidationException exception =
+        assertThrows(BusinessValidationException.class, () -> roomService.putRoomInMaintenance(1L));
+
+    assertEquals("ROOM_CANNOT_SET_MAINTENANCE_NON_ACTIVE", exception.getMessage());
+    verify(roomRepository, never()).save(any());
+  }
+
+  @Test
+  void putRoomInMaintenance_whenStatusIsArchived_shouldThrowBusinessValidationException() {
+    Room room = Room.builder().id(1L).status(RoomStatus.ARCHIVED).build();
+    when(roomRepository.findById(1L)).thenReturn(Optional.of(room));
+
+    BusinessValidationException exception =
+        assertThrows(BusinessValidationException.class, () -> roomService.putRoomInMaintenance(1L));
+
+    assertEquals("ROOM_CANNOT_SET_MAINTENANCE_NON_ACTIVE", exception.getMessage());
+    verify(roomRepository, never()).save(any());
+  }
+
+  @Test
+  void archiveRoom_success_whenActive_shouldSetStatusArchived() {
+    Room room = Room.builder().id(1L).status(RoomStatus.ACTIVE).build();
+    when(roomRepository.findById(1L)).thenReturn(Optional.of(room));
+
+    roomService.archiveRoom(1L);
+
+    assertEquals(RoomStatus.ARCHIVED, room.getStatus());
+  }
+
+  @Test
+  void archiveRoom_success_whenMaintenance_shouldSetStatusArchived() {
+    Room room = Room.builder().id(1L).status(RoomStatus.MAINTENANCE).build();
+    when(roomRepository.findById(1L)).thenReturn(Optional.of(room));
+
+    roomService.archiveRoom(1L);
+
+    assertEquals(RoomStatus.ARCHIVED, room.getStatus());
+  }
+
+  @Test
+  void archiveRoom_whenNotFound_shouldThrowResourceNotFoundException() {
+    when(roomRepository.findById(999L)).thenReturn(Optional.empty());
+
+    ResourceNotFoundException exception =
+        assertThrows(ResourceNotFoundException.class, () -> roomService.archiveRoom(999L));
+
+    assertEquals("ROOM_NOT_FOUND", exception.getMessage());
+    verify(roomRepository, never()).save(any());
+  }
+
+  @Test
+  void archiveRoom_whenStatusIsDraft_shouldThrowBusinessValidationException() {
+    Room room = Room.builder().id(1L).status(RoomStatus.DRAFT).build();
+    when(roomRepository.findById(1L)).thenReturn(Optional.of(room));
+
+    BusinessValidationException exception =
+        assertThrows(BusinessValidationException.class, () -> roomService.archiveRoom(1L));
+
+    assertEquals("ROOM_CANNOT_ARCHIVE_INVALID_STATUS", exception.getMessage());
+    verify(roomRepository, never()).save(any());
+  }
+
+  @Test
+  void archiveRoom_whenStatusIsAlreadyArchived_shouldThrowBusinessValidationException() {
+    Room room = Room.builder().id(1L).status(RoomStatus.ARCHIVED).build();
+    when(roomRepository.findById(1L)).thenReturn(Optional.of(room));
+
+    BusinessValidationException exception =
+        assertThrows(BusinessValidationException.class, () -> roomService.archiveRoom(1L));
+
+    assertEquals("ROOM_CANNOT_ARCHIVE_INVALID_STATUS", exception.getMessage());
+    verify(roomRepository, never()).save(any());
   }
 }

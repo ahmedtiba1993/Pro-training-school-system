@@ -15,6 +15,8 @@ public interface RoomMapper {
 
   @Mapping(target = "id", ignore = true)
   @Mapping(target = "status", ignore = true)
+  @Mapping(target = "createdDate", ignore = true)
+  @Mapping(target = "modifiedDate", ignore = true)
   Room toEntity(RoomRequest request);
 
   RoomResponse toResponse(Room room);
@@ -24,5 +26,7 @@ public interface RoomMapper {
   @Mapping(target = "id", ignore = true)
   @Mapping(target = "code", ignore = true)
   @Mapping(target = "status", ignore = true)
+  @Mapping(target = "createdDate", ignore = true)
+  @Mapping(target = "modifiedDate", ignore = true)
   void updateEntityFromRequest(RoomUpdateRequest request, @MappingTarget Room room);
 }

@@ -1,7 +1,7 @@
 package com.tiba.pts.modules.room.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.tiba.pts.core.dto.PageResponse;
+import com.tiba.pts.core.exception.BusinessValidationException;
 import com.tiba.pts.core.exception.GlobalExceptionHandler;
 import com.tiba.pts.core.exception.ResourceNotFoundException;
 import com.tiba.pts.modules.room.domain.enums.RoomStatus;
@@ -18,8 +18,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.web.PageableHandlerMethodArgumentResolver;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -68,7 +66,7 @@ class RoomControllerTest {
                 .content(objectMapper.writeValueAsString(request)))
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.success").value(true))
-        .andExpect(jsonPath("$.message").value("ROOM_ROOM_CREATED_SUCCESSFULLY"))
+        .andExpect(jsonPath("$.message").value("ROOM_CREATED_SUCCESSFULLY"))
         .andExpect(jsonPath("$.data").value(1L));
   }
 
@@ -103,6 +101,21 @@ class RoomControllerTest {
   }
 
   @Test
+  void createRoom_whenCapacityExceedsMax_shouldReturn400() throws Exception {
+    RoomRequest request =
+        new RoomRequest("A101", "Amphi A", "Batiment A", 2001, RoomType.CLASSROOM);
+
+    mockMvc
+        .perform(
+            post("/api/v1/rooms")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.success").value(false))
+        .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"));
+  }
+
+  @Test
   void getRoomById_success_shouldReturn200() throws Exception {
     RoomResponse response =
         RoomResponse.builder()
@@ -121,9 +134,11 @@ class RoomControllerTest {
         .perform(get("/api/v1/rooms/1"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.success").value(true))
-        .andExpect(jsonPath("$.message").value("ROOM_ROOM_RETRIEVED_SUCCESSFULLY"))
+        .andExpect(jsonPath("$.message").value("ROOM_RETRIEVED_SUCCESSFULLY"))
         .andExpect(jsonPath("$.data.code").value("A101"))
-        .andExpect(jsonPath("$.data.name").value("Amphi A"));
+        .andExpect(jsonPath("$.data.name").value("Amphi A"))
+        .andExpect(jsonPath("$.data.createdAt").doesNotExist())
+        .andExpect(jsonPath("$.data.updatedAt").doesNotExist());
   }
 
   @Test
@@ -140,21 +155,19 @@ class RoomControllerTest {
   }
 
   @Test
-  void getAllRooms_success_shouldReturn200AndPageResponse() throws Exception {
+  void getAllRooms_success_shouldReturn200AndListResponse() throws Exception {
     RoomResponse response =
         RoomResponse.builder().id(1L).code("A101").name("Amphi A").build();
-    PageResponse<RoomResponse> page =
-        PageResponse.of(new PageImpl<>(List.of(response), PageRequest.of(0, 10), 1), r -> r);
 
-    when(roomService.getAllRooms(any())).thenReturn(page);
+    when(roomService.getAllRooms()).thenReturn(List.of(response));
 
     mockMvc
-        .perform(get("/api/v1/rooms?page=0&size=10"))
+        .perform(get("/api/v1/rooms"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.success").value(true))
-        .andExpect(jsonPath("$.message").value("ROOM_ROOM_LIST_RETRIEVED_SUCCESSFULLY"))
-        .andExpect(jsonPath("$.data.totalElements").value(1))
-        .andExpect(jsonPath("$.data.content[0].code").value("A101"));
+        .andExpect(jsonPath("$.message").value("ROOM_LIST_RETRIEVED_SUCCESSFULLY"))
+        .andExpect(jsonPath("$.data[0].code").value("A101"))
+        .andExpect(jsonPath("$.data[0].name").value("Amphi A"));
   }
 
   @Test
@@ -168,7 +181,7 @@ class RoomControllerTest {
         .perform(get("/api/v1/rooms/active"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.success").value(true))
-        .andExpect(jsonPath("$.message").value("ROOM_ROOM_ACTIVE_LIST_RETRIEVED_SUCCESSFULLY"))
+        .andExpect(jsonPath("$.message").value("ROOM_ACTIVE_LIST_RETRIEVED_SUCCESSFULLY"))
         .andExpect(jsonPath("$.data[0].code").value("A101"));
   }
 
@@ -190,7 +203,7 @@ class RoomControllerTest {
         .perform(get("/api/v1/rooms/simple"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.success").value(true))
-        .andExpect(jsonPath("$.message").value("ROOM_ROOM_SIMPLE_LIST_RETRIEVED_SUCCESSFULLY"))
+        .andExpect(jsonPath("$.message").value("ROOM_SIMPLE_LIST_RETRIEVED_SUCCESSFULLY"))
         .andExpect(jsonPath("$.data[0].id").value(1L))
         .andExpect(jsonPath("$.data[0].code").value("A101"))
         .andExpect(jsonPath("$.data[0].status").doesNotExist())
@@ -211,21 +224,23 @@ class RoomControllerTest {
                 .content(objectMapper.writeValueAsString(request)))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.success").value(true))
-        .andExpect(jsonPath("$.message").value("ROOM_ROOM_UPDATED_SUCCESSFULLY"))
+        .andExpect(jsonPath("$.message").value("ROOM_UPDATED_SUCCESSFULLY"))
         .andExpect(jsonPath("$.data").value(1L));
   }
 
   @Test
-  void changeRoomStatus_success_shouldReturn200() throws Exception {
-    doNothing().when(roomService).changeStatus(1L, RoomStatus.MAINTENANCE);
+  void updateRoom_whenCapacityExceedsMax_shouldReturn400() throws Exception {
+    RoomUpdateRequest request =
+        new RoomUpdateRequest("Amphi Principal", 2001, RoomType.CLASSROOM, "Batiment Central");
 
     mockMvc
-        .perform(patch("/api/v1/rooms/1/status?newStatus=MAINTENANCE"))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.success").value(true))
-        .andExpect(jsonPath("$.message").value("ROOM_ROOM_STATUS_CHANGED_SUCCESSFULLY"));
-
-    verify(roomService).changeStatus(1L, RoomStatus.MAINTENANCE);
+        .perform(
+            put("/api/v1/rooms/1")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.success").value(false))
+        .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"));
   }
 
   @Test
@@ -246,8 +261,172 @@ class RoomControllerTest {
         .perform(get("/api/v1/rooms/stats"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.success").value(true))
-        .andExpect(jsonPath("$.message").value("ROOM_ROOM_STATS_RETRIEVED_SUCCESSFULLY"))
+        .andExpect(jsonPath("$.message").value("ROOM_STATS_RETRIEVED_SUCCESSFULLY"))
         .andExpect(jsonPath("$.data.activeCount").value(4))
         .andExpect(jsonPath("$.data.totalCount").value(8));
+  }
+
+  @Test
+  void deleteRoom_success_shouldReturn200() throws Exception {
+    doNothing().when(roomService).deleteRoom(1L);
+
+    mockMvc
+        .perform(delete("/api/v1/rooms/1"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true))
+        .andExpect(jsonPath("$.message").value("ROOM_DELETED_SUCCESSFULLY"));
+
+    verify(roomService).deleteRoom(1L);
+  }
+
+  @Test
+  void deleteRoom_whenNotFound_shouldReturn404() throws Exception {
+    doThrow(new ResourceNotFoundException("ROOM_NOT_FOUND"))
+        .when(roomService)
+        .deleteRoom(999L);
+
+    mockMvc
+        .perform(delete("/api/v1/rooms/999"))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.success").value(false))
+        .andExpect(jsonPath("$.errorCode").value("ERR_NOT_FOUND"))
+        .andExpect(jsonPath("$.message").value("ROOM_NOT_FOUND"));
+  }
+
+  @Test
+  void deleteRoom_whenNotDraft_shouldReturn409() throws Exception {
+    doThrow(new BusinessValidationException("ROOM_CANNOT_DELETE_NON_DRAFT"))
+        .when(roomService)
+        .deleteRoom(1L);
+
+    mockMvc
+        .perform(delete("/api/v1/rooms/1"))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.success").value(false))
+        .andExpect(jsonPath("$.errorCode").value("ERR_VALIDATION"))
+        .andExpect(jsonPath("$.message").value("ROOM_CANNOT_DELETE_NON_DRAFT"));
+  }
+
+  @Test
+  void activateRoom_success_shouldReturn200() throws Exception {
+    doNothing().when(roomService).activateRoom(1L);
+
+    mockMvc
+        .perform(patch("/api/v1/rooms/1/activate"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true))
+        .andExpect(jsonPath("$.message").value("ROOM_ACTIVATED_SUCCESSFULLY"));
+
+    verify(roomService).activateRoom(1L);
+  }
+
+  @Test
+  void activateRoom_whenNotFound_shouldReturn404() throws Exception {
+    doThrow(new ResourceNotFoundException("ROOM_NOT_FOUND"))
+        .when(roomService)
+        .activateRoom(999L);
+
+    mockMvc
+        .perform(patch("/api/v1/rooms/999/activate"))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.success").value(false))
+        .andExpect(jsonPath("$.errorCode").value("ERR_NOT_FOUND"))
+        .andExpect(jsonPath("$.message").value("ROOM_NOT_FOUND"));
+  }
+
+  @Test
+  void activateRoom_whenArchived_shouldReturn409() throws Exception {
+    doThrow(new BusinessValidationException("ROOM_CANNOT_ACTIVATE_ARCHIVED"))
+        .when(roomService)
+        .activateRoom(1L);
+
+    mockMvc
+        .perform(patch("/api/v1/rooms/1/activate"))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.success").value(false))
+        .andExpect(jsonPath("$.errorCode").value("ERR_VALIDATION"))
+        .andExpect(jsonPath("$.message").value("ROOM_CANNOT_ACTIVATE_ARCHIVED"));
+  }
+
+  @Test
+  void putRoomInMaintenance_success_shouldReturn200() throws Exception {
+    doNothing().when(roomService).putRoomInMaintenance(1L);
+
+    mockMvc
+        .perform(patch("/api/v1/rooms/1/maintenance"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true))
+        .andExpect(jsonPath("$.message").value("ROOM_PUT_IN_MAINTENANCE_SUCCESSFULLY"));
+
+    verify(roomService).putRoomInMaintenance(1L);
+  }
+
+  @Test
+  void putRoomInMaintenance_whenNotFound_shouldReturn404() throws Exception {
+    doThrow(new ResourceNotFoundException("ROOM_NOT_FOUND"))
+        .when(roomService)
+        .putRoomInMaintenance(999L);
+
+    mockMvc
+        .perform(patch("/api/v1/rooms/999/maintenance"))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.success").value(false))
+        .andExpect(jsonPath("$.errorCode").value("ERR_NOT_FOUND"))
+        .andExpect(jsonPath("$.message").value("ROOM_NOT_FOUND"));
+  }
+
+  @Test
+  void putRoomInMaintenance_whenNotActive_shouldReturn409() throws Exception {
+    doThrow(new BusinessValidationException("ROOM_CANNOT_SET_MAINTENANCE_NON_ACTIVE"))
+        .when(roomService)
+        .putRoomInMaintenance(1L);
+
+    mockMvc
+        .perform(patch("/api/v1/rooms/1/maintenance"))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.success").value(false))
+        .andExpect(jsonPath("$.errorCode").value("ERR_VALIDATION"))
+        .andExpect(jsonPath("$.message").value("ROOM_CANNOT_SET_MAINTENANCE_NON_ACTIVE"));
+  }
+
+  @Test
+  void archiveRoom_success_shouldReturn200() throws Exception {
+    doNothing().when(roomService).archiveRoom(1L);
+
+    mockMvc
+        .perform(patch("/api/v1/rooms/1/archive"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.success").value(true))
+        .andExpect(jsonPath("$.message").value("ROOM_ARCHIVED_SUCCESSFULLY"));
+
+    verify(roomService).archiveRoom(1L);
+  }
+
+  @Test
+  void archiveRoom_whenNotFound_shouldReturn404() throws Exception {
+    doThrow(new ResourceNotFoundException("ROOM_NOT_FOUND"))
+        .when(roomService)
+        .archiveRoom(999L);
+
+    mockMvc
+        .perform(patch("/api/v1/rooms/999/archive"))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.success").value(false))
+        .andExpect(jsonPath("$.errorCode").value("ERR_NOT_FOUND"))
+        .andExpect(jsonPath("$.message").value("ROOM_NOT_FOUND"));
+  }
+
+  @Test
+  void archiveRoom_whenInvalidStatus_shouldReturn409() throws Exception {
+    doThrow(new BusinessValidationException("ROOM_CANNOT_ARCHIVE_INVALID_STATUS"))
+        .when(roomService)
+        .archiveRoom(1L);
+
+    mockMvc
+        .perform(patch("/api/v1/rooms/1/archive"))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.success").value(false))
+        .andExpect(jsonPath("$.errorCode").value("ERR_VALIDATION"))
+        .andExpect(jsonPath("$.message").value("ROOM_CANNOT_ARCHIVE_INVALID_STATUS"));
   }
 }

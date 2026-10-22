@@ -1,6 +1,7 @@
 package com.tiba.pts.modules.room.dto.request;
 
 import com.tiba.pts.modules.room.domain.enums.RoomType;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -18,6 +19,7 @@ public record RoomRequest(
         String emplacement,
     @NotNull(message = "ROOM_CAPACITY_REQUIRED")
         @Positive(message = "ROOM_CAPACITY_MUST_BE_GREATER_THAN_ZERO")
+        @Max(value = 2000, message = "ROOM_CAPACITY_EXCEEDS_MAXIMUM_LIMIT")
         Integer capacity,
     @NotNull(message = "ROOM_TYPE_REQUIRED") RoomType type) {
 

@@ -7,8 +7,6 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDateTime;
-
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -21,6 +19,4 @@ public class RoomResponse {
   private Integer capacity;
   private RoomType type;
   private RoomStatus status;
-  private LocalDateTime createdAt;
-  private LocalDateTime updatedAt;
 }

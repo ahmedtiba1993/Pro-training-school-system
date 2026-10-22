@@ -17,8 +17,6 @@ export interface RoomResponse {
     capacity?: number;
     type?: RoomResponse.TypeEnum;
     status?: RoomResponse.StatusEnum;
-    createdAt?: string;
-    updatedAt?: string;
 }
 export namespace RoomResponse {
     export const TypeEnum = {

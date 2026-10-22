@@ -40,6 +40,14 @@ export class Room implements OnInit {
     ROOM_ROOM_UPDATED_SUCCESSFULLY: 'La salle a été modifiée avec succès.',
     ROOM_ROOM_STATUS_CHANGED_SUCCESSFULLY: 'Le statut de la salle a été modifié avec succès.',
     ROOM_ROOM_ACTIVE_LIST_RETRIEVED_SUCCESSFULLY: 'Liste des salles récupérée avec succès.',
+    ROOM_ROOM_DELETED_SUCCESSFULLY: 'La salle a été supprimée avec succès.',
+    ROOM_ROOM_ACTIVATED_SUCCESSFULLY: 'La salle a été activée avec succès.',
+    ROOM_ROOM_PUT_IN_MAINTENANCE_SUCCESSFULLY: 'La salle a été mise en maintenance avec succès.',
+    ROOM_PUT_IN_MAINTENANCE_SUCCESSFULLY: 'La salle a été mise en maintenance avec succès.',
+    ROOM_ROOM_ARCHIVED_SUCCESSFULLY: 'La salle a été archivée avec succès.',
+    ROOM_ARCHIVED_SUCCESSFULLY: 'La salle a été archivée avec succès.',
+    ROOM_ACTIVATED_SUCCESSFULLY: 'La salle a été activée avec succès.',
+    ROOM_DELETED_SUCCESSFULLY: 'La salle a été supprimée avec succès.',
     // Backward compatibility
     ROOM_CREATED_SUCCESSFULLY: 'La salle a été créée avec succès.',
     ROOM_UPDATED_SUCCESSFULLY: 'La salle a été modifiée avec succès.',
@@ -63,9 +71,21 @@ export class Room implements OnInit {
   editingRoomId = signal<number | null>(null);
   isSubmitting = signal<boolean>(false);
 
-  isConfirmModalOpen = signal<boolean>(false);
-  pendingRoomId = signal<number | null>(null);
-  pendingStatus = signal<RoomStatus | null>(null);
+  isDeleteModalOpen = signal<boolean>(false);
+  roomToDelete = signal<RoomResponse | null>(null);
+  isDeleting = signal<boolean>(false);
+
+  isActivateModalOpen = signal<boolean>(false);
+  roomToActivate = signal<RoomResponse | null>(null);
+  isActivating = signal<boolean>(false);
+
+  isMaintenanceModalOpen = signal<boolean>(false);
+  roomToMaintenance = signal<RoomResponse | null>(null);
+  isPuttingInMaintenance = signal<boolean>(false);
+
+  isArchiveModalOpen = signal<boolean>(false);
+  roomToArchive = signal<RoomResponse | null>(null);
+  isArchiving = signal<boolean>(false);
 
   searchQuery = signal<string>('');
   selectedType = signal<string>('');
@@ -116,11 +136,6 @@ export class Room implements OnInit {
     return list;
   });
 
-  pendingStatusLabel = computed(() => {
-    const status = this.pendingStatus();
-    return this.roomStatusOptions.find(o => o.value === status)?.label ?? '';
-  });
-
   ngOnInit(): void {
     this.refreshDashboard();
   }
@@ -133,12 +148,12 @@ export class Room implements OnInit {
       error: err => console.error('Erreur stats:', err)
     });
 
-    this.roomsService.getAllRooms({ page: 0, size: 1000 }).subscribe({
+    this.roomsService.getAllRooms().subscribe({
       next: response => {
-        if (response?.data?.content) {
-          this.rooms.set(response.data.content);
-        } else if (Array.isArray(response?.data)) {
-          this.rooms.set(response.data as any);
+        if (Array.isArray(response?.data)) {
+          this.rooms.set(response.data);
+        } else if ((response?.data as any)?.content) {
+          this.rooms.set((response.data as any).content);
         } else {
           this.rooms.set([]);
         }
@@ -147,36 +162,126 @@ export class Room implements OnInit {
     });
   }
 
-  triggerStatusChange(id: number, newStatus: string): void {
-    this.pendingRoomId.set(id);
-    this.pendingStatus.set(newStatus as RoomStatus);
-    this.isConfirmModalOpen.set(true);
+  openActivateModal(room: RoomResponse): void {
+    this.roomToActivate.set(room);
+    this.isActivateModalOpen.set(true);
   }
 
-  cancelStatusChange(): void {
-    this.isConfirmModalOpen.set(false);
-    this.pendingRoomId.set(null);
-    this.pendingStatus.set(null);
-    this.rooms.set([...this.rooms()]);
+  closeActivateModal(): void {
+    this.isActivateModalOpen.set(false);
+    this.roomToActivate.set(null);
   }
 
-  confirmStatusChange(): void {
-    const id = this.pendingRoomId();
-    const newStatus = this.pendingStatus();
-    if (id === null || !newStatus) return;
+  confirmActivate(): void {
+    const room = this.roomToActivate();
+    if (!room?.id || this.isActivating()) return;
 
-    this.roomsService.changeRoomStatus(id, newStatus as any).subscribe({
+    this.isActivating.set(true);
+    this.roomsService.activateRoom(room.id).subscribe({
       next: (res) => {
-        this.isConfirmModalOpen.set(false);
-        this.pendingRoomId.set(null);
-        this.pendingStatus.set(null);
+        this.isActivating.set(false);
+        this.closeActivateModal();
         this.refreshDashboard();
-        const msg = (res?.message && this.successMessages[res.message]) || 'Le statut de la salle a été modifié avec succès.';
+        const msg = (res?.message && this.successMessages[res.message]) || 'La salle a été activée avec succès.';
         this.toastService.success(msg);
       },
-      error: err => {
-        this.isConfirmModalOpen.set(false);
-        this.handleBackendError(err, 'Impossible de modifier le statut de la salle.');
+      error: (err) => {
+        this.isActivating.set(false);
+        this.closeActivateModal();
+        this.handleBackendError(err, "Impossible d'activer la salle.");
+      }
+    });
+  }
+
+  openMaintenanceModal(room: RoomResponse): void {
+    this.roomToMaintenance.set(room);
+    this.isMaintenanceModalOpen.set(true);
+  }
+
+  closeMaintenanceModal(): void {
+    this.isMaintenanceModalOpen.set(false);
+    this.roomToMaintenance.set(null);
+  }
+
+  confirmMaintenance(): void {
+    const room = this.roomToMaintenance();
+    if (!room?.id || this.isPuttingInMaintenance()) return;
+
+    this.isPuttingInMaintenance.set(true);
+    this.roomsService.putRoomInMaintenance(room.id).subscribe({
+      next: (res) => {
+        this.isPuttingInMaintenance.set(false);
+        this.closeMaintenanceModal();
+        this.refreshDashboard();
+        const msg = (res?.message && this.successMessages[res.message]) || 'La salle a été mise en maintenance avec succès.';
+        this.toastService.success(msg);
+      },
+      error: (err) => {
+        this.isPuttingInMaintenance.set(false);
+        this.closeMaintenanceModal();
+        this.handleBackendError(err, 'Impossible de mettre la salle en maintenance.');
+      }
+    });
+  }
+
+  openArchiveModal(room: RoomResponse): void {
+    this.roomToArchive.set(room);
+    this.isArchiveModalOpen.set(true);
+  }
+
+  closeArchiveModal(): void {
+    this.isArchiveModalOpen.set(false);
+    this.roomToArchive.set(null);
+  }
+
+  confirmArchive(): void {
+    const room = this.roomToArchive();
+    if (!room?.id || this.isArchiving()) return;
+
+    this.isArchiving.set(true);
+    this.roomsService.archiveRoom(room.id).subscribe({
+      next: (res) => {
+        this.isArchiving.set(false);
+        this.closeArchiveModal();
+        this.refreshDashboard();
+        const msg = (res?.message && this.successMessages[res.message]) || 'La salle a été archivée avec succès.';
+        this.toastService.success(msg);
+      },
+      error: (err) => {
+        this.isArchiving.set(false);
+        this.closeArchiveModal();
+        this.handleBackendError(err, "Impossible d'archiver la salle.");
+      }
+    });
+  }
+
+  openDeleteModal(room: RoomResponse): void {
+    this.roomToDelete.set(room);
+    this.isDeleteModalOpen.set(true);
+  }
+
+  closeDeleteModal(): void {
+    this.isDeleteModalOpen.set(false);
+    this.roomToDelete.set(null);
+  }
+
+  confirmDelete(): void {
+    const room = this.roomToDelete();
+    if (!room?.id || this.isDeleting()) return;
+
+    this.isDeleting.set(true);
+    this.roomsService.deleteRoom(room.id).subscribe({
+      next: (res) => {
+        this.isDeleting.set(false);
+        this.closeDeleteModal();
+        this.refreshDashboard();
+        const msg = (res?.message && this.successMessages[res.message]) || 'La salle a été supprimée avec succès.';
+        this.toastService.success(msg);
+      },
+      error: (err) => {
+        this.isDeleting.set(false);
+        this.closeDeleteModal();
+        this.handleBackendError(err, 'Impossible de supprimer la salle.');
       }
     });
   }

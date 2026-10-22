@@ -1,6 +1,5 @@
 package com.tiba.pts.modules.room.service;
 
-import com.tiba.pts.core.dto.PageResponse;
 import com.tiba.pts.core.exception.BusinessValidationException;
 import com.tiba.pts.core.exception.EntityAlreadyExistsException;
 import com.tiba.pts.core.exception.ResourceNotFoundException;
@@ -13,9 +12,8 @@ import com.tiba.pts.modules.room.dto.response.RoomSimpleResponse;
 import com.tiba.pts.modules.room.dto.response.RoomStatusStatsResponse;
 import com.tiba.pts.modules.room.mapper.RoomMapper;
 import com.tiba.pts.modules.room.repository.RoomRepository;
+import com.tiba.pts.modules.room.repository.projection.RoomStatusCountProjection;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,7 +30,7 @@ public class RoomService {
 
   @Transactional
   public Long createRoom(RoomRequest request) {
-    if (roomRepository.existsByCode(request.code())) {
+    if (roomRepository.existsByCodeIgnoreCase(request.code())) {
       throw new EntityAlreadyExistsException("ROOM_CODE_ALREADY_EXISTS");
     }
 
@@ -48,17 +46,14 @@ public class RoomService {
 
   @Transactional(readOnly = true)
   public RoomResponse getRoomById(Long id) {
-    Room room =
-        roomRepository
-            .findById(id)
-            .orElseThrow(() -> new ResourceNotFoundException("ROOM_NOT_FOUND"));
-    return roomMapper.toResponse(room);
+    return roomMapper.toResponse(findRoomOrThrow(id));
   }
 
   @Transactional(readOnly = true)
-  public PageResponse<RoomResponse> getAllRooms(Pageable pageable) {
-    Page<Room> page = roomRepository.findAll(pageable);
-    return PageResponse.of(page, roomMapper::toResponse);
+  public List<RoomResponse> getAllRooms() {
+    return roomRepository.findAll().stream()
+        .map(roomMapper::toResponse)
+        .toList();
   }
 
   @Transactional(readOnly = true)
@@ -77,10 +72,7 @@ public class RoomService {
 
   @Transactional
   public Long updateRoom(Long id, RoomUpdateRequest request) {
-    Room room =
-        roomRepository
-            .findById(id)
-            .orElseThrow(() -> new ResourceNotFoundException("ROOM_NOT_FOUND"));
+    Room room = findRoomOrThrow(id);
 
     if (room.getStatus() == RoomStatus.ARCHIVED) {
       throw new BusinessValidationException("ROOM_CANNOT_MODIFY_ARCHIVED");
@@ -91,28 +83,62 @@ public class RoomService {
     }
 
     roomMapper.updateEntityFromRequest(request, room);
-    return roomRepository.save(room).getId();
+    return room.getId();
   }
 
   @Transactional
-  public void changeStatus(Long id, RoomStatus newStatus) {
-    Room room =
-        roomRepository
-            .findById(id)
-            .orElseThrow(() -> new ResourceNotFoundException("ROOM_NOT_FOUND"));
+  public void activateRoom(Long id) {
+    Room room = findRoomOrThrow(id);
+    room.activate();
+  }
 
-    room.setStatus(newStatus);
-    roomRepository.save(room);
+  @Transactional
+  public void putRoomInMaintenance(Long id) {
+    Room room = findRoomOrThrow(id);
+
+    if (room.getStatus() != RoomStatus.ACTIVE) {
+      throw new BusinessValidationException("ROOM_CANNOT_SET_MAINTENANCE_NON_ACTIVE");
+    }
+
+    room.setStatus(RoomStatus.MAINTENANCE);
+  }
+
+  @Transactional
+  public void archiveRoom(Long id) {
+    Room room = findRoomOrThrow(id);
+
+    if (room.getStatus() != RoomStatus.ACTIVE && room.getStatus() != RoomStatus.MAINTENANCE) {
+      throw new BusinessValidationException("ROOM_CANNOT_ARCHIVE_INVALID_STATUS");
+    }
+
+    room.setStatus(RoomStatus.ARCHIVED);
+  }
+
+  @Transactional
+  public void deleteRoom(Long id) {
+    Room room = findRoomOrThrow(id);
+
+    if (room.getStatus() != RoomStatus.DRAFT) {
+      throw new BusinessValidationException("ROOM_CANNOT_DELETE_NON_DRAFT");
+    }
+
+    roomRepository.delete(room);
+  }
+
+  private Room findRoomOrThrow(Long id) {
+    return roomRepository
+        .findById(id)
+        .orElseThrow(() -> new ResourceNotFoundException("ROOM_NOT_FOUND"));
   }
 
   @Transactional(readOnly = true)
   public RoomStatusStatsResponse getRoomStatusStats() {
-    List<Object[]> rows = roomRepository.countGroupByStatus();
+    List<RoomStatusCountProjection> rows = roomRepository.countGroupByStatus();
     Map<RoomStatus, Long> counts = new EnumMap<>(RoomStatus.class);
 
-    for (Object[] row : rows) {
-      if (row[0] instanceof RoomStatus status && row[1] instanceof Number count) {
-        counts.put(status, count.longValue());
+    for (RoomStatusCountProjection row : rows) {
+      if (row.getStatus() != null && row.getCount() != null) {
+        counts.put(row.getStatus(), row.getCount());
       }
     }
 

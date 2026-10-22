@@ -64,3 +64,4 @@ frontend/src/app/core/api/.openapi-generator/FILES
 /backend/doc/modules/04-specialty.md
 /backend/doc/modules/05-documents.md
 /backend/.agents/skills/module-doc-writer/SKILL.md
+/backend/architecture-analysis.html

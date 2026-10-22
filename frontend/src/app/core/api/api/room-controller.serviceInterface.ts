@@ -14,11 +14,9 @@ import { Observable }                                        from 'rxjs';
 import { ApiResponseListRoomResponse } from '../model/models';
 import { ApiResponseListRoomSimpleResponse } from '../model/models';
 import { ApiResponseLong } from '../model/models';
-import { ApiResponsePageResponseRoomResponse } from '../model/models';
 import { ApiResponseRoomResponse } from '../model/models';
 import { ApiResponseRoomStatusStatsResponse } from '../model/models';
 import { ApiResponseVoid } from '../model/models';
-import { Pageable } from '../model/models';
 import { RoomRequest } from '../model/models';
 import { RoomUpdateRequest } from '../model/models';
 
@@ -34,11 +32,18 @@ export interface RoomControllerServiceInterface {
     /**
      * 
      * 
-     * @endpoint patch /api/v1/rooms/{id}/status
+     * @endpoint patch /api/v1/rooms/{id}/activate
      * @param id 
-     * @param newStatus 
      */
-    changeRoomStatus(id: number, newStatus: 'DRAFT' | 'ACTIVE' | 'MAINTENANCE' | 'ARCHIVED', extraHttpRequestParams?: any): Observable<ApiResponseVoid>;
+    activateRoom(id: number, extraHttpRequestParams?: any): Observable<ApiResponseVoid>;
+
+    /**
+     * 
+     * 
+     * @endpoint patch /api/v1/rooms/{id}/archive
+     * @param id 
+     */
+    archiveRoom(id: number, extraHttpRequestParams?: any): Observable<ApiResponseVoid>;
 
     /**
      * 
@@ -47,6 +52,14 @@ export interface RoomControllerServiceInterface {
      * @param roomRequest 
      */
     createRoom(roomRequest: RoomRequest, extraHttpRequestParams?: any): Observable<ApiResponseLong>;
+
+    /**
+     * 
+     * 
+     * @endpoint delete /api/v1/rooms/{id}
+     * @param id 
+     */
+    deleteRoom(id: number, extraHttpRequestParams?: any): Observable<ApiResponseVoid>;
 
     /**
      * 
@@ -66,9 +79,8 @@ export interface RoomControllerServiceInterface {
      * 
      * 
      * @endpoint get /api/v1/rooms
-     * @param pageable 
      */
-    getAllRooms(pageable: Pageable, extraHttpRequestParams?: any): Observable<ApiResponsePageResponseRoomResponse>;
+    getAllRooms(extraHttpRequestParams?: any): Observable<ApiResponseListRoomResponse>;
 
     /**
      * 
@@ -84,6 +96,14 @@ export interface RoomControllerServiceInterface {
      * @endpoint get /api/v1/rooms/stats
      */
     getRoomStatusStats(extraHttpRequestParams?: any): Observable<ApiResponseRoomStatusStatsResponse>;
+
+    /**
+     * 
+     * 
+     * @endpoint patch /api/v1/rooms/{id}/maintenance
+     * @param id 
+     */
+    putRoomInMaintenance(id: number, extraHttpRequestParams?: any): Observable<ApiResponseVoid>;
 
     /**
      * 

@@ -157,7 +157,7 @@
             } @else if (room.status === 'DRAFT') {
               <div class="bg-amber-50 border border-amber-100 rounded-xl p-3 text-amber-800 text-xs flex gap-2 items-start">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0 mt-0.5"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
-                <span>En cours de configuration matériel. Exclus de la planification.</span>
+                <span>En cours de configuration</span>
               </div>
             } @else {
               <div class="bg-emerald-50/60 border border-emerald-100 rounded-xl p-3 text-emerald-800 text-xs flex gap-2 items-start">
@@ -167,21 +167,37 @@
             }
           </div>
 
-          <div class="px-6 py-3 bg-slate-50 border-t border-slate-100 flex gap-2 justify-between items-center shrink-0">            
+          <div class="px-6 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between shrink-0">
             <div class="flex items-center gap-2">
-              <select 
-                [value]="room.status"
-                (change)="triggerStatusChange(room.id!, $any($event.target).value)"
-                class="text-[11px] bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 text-slate-600 shadow-sm cursor-pointer transition-all hover:border-slate-300"
-              >
-                @for (opt of roomStatusOptions; track opt.value) {
-                  <option [value]="opt.value">{{ opt.label }}</option>
-                }
-              </select>
+              @if (room.status === 'DRAFT' || room.status === 'MAINTENANCE') {
+                <button (click)="openActivateModal(room)" class="p-1.5 text-slate-400 hover:text-emerald-600 hover:border-emerald-200 bg-white border border-slate-200 rounded-lg shadow-sm transition-colors" title="Activer la salle">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                </button>
+              }
 
-              <button (click)="openEditModal(room)" class="p-1.5 text-slate-400 hover:text-indigo-600 bg-white border border-slate-200 rounded-lg shadow-sm" title="Modifier">
+              @if (room.status === 'ACTIVE') {
+                <button (click)="openMaintenanceModal(room)" class="p-1.5 text-slate-400 hover:text-amber-600 hover:border-amber-200 bg-white border border-slate-200 rounded-lg shadow-sm transition-colors" title="Mettre en maintenance">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                </button>
+              }
+
+              @if (room.status === 'ACTIVE' || room.status === 'MAINTENANCE') {
+                <button (click)="openArchiveModal(room)" class="p-1.5 text-slate-400 hover:text-slate-700 hover:border-slate-300 bg-white border border-slate-200 rounded-lg shadow-sm transition-colors" title="Archiver définitivement la salle">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>
+                </button>
+              }
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button (click)="openEditModal(room)" class="p-1.5 text-slate-400 hover:text-indigo-600 bg-white border border-slate-200 rounded-lg shadow-sm transition-colors" title="Modifier">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /></svg>
               </button>
+
+              @if (room.status === 'DRAFT') {
+                <button (click)="openDeleteModal(room)" class="p-1.5 text-slate-400 hover:text-rose-600 hover:border-rose-200 bg-white border border-slate-200 rounded-lg shadow-sm transition-colors" title="Supprimer la salle">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+                </button>
+              }
             </div>
           </div>
         </div>
@@ -320,20 +336,116 @@
   </div>
 </div>
 
-<div id="confirmModal" [class.flex]="isConfirmModalOpen()" [class.hidden]="!isConfirmModalOpen()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 items-center justify-center p-4 overflow-y-auto">
-  <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-6 transform transition-all duration-200" [class.scale-100]="isConfirmModalOpen()" [class.opacity-100]="isConfirmModalOpen()">
+
+
+<div id="deleteModal" [class.flex]="isDeleteModalOpen()" [class.hidden]="!isDeleteModalOpen()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 items-center justify-center p-4 overflow-y-auto">
+  <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-6 transform transition-all duration-200" [class.scale-100]="isDeleteModalOpen()" [class.opacity-100]="isDeleteModalOpen()">
     <div class="flex items-start gap-4">
-      <div class="w-10 h-10 bg-amber-50 border border-amber-100 text-amber-600 rounded-xl flex items-center justify-center shrink-0">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <div class="w-10 h-10 bg-rose-50 border border-rose-100 text-rose-600 rounded-xl flex items-center justify-center shrink-0">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
       </div>
       <div class="space-y-1 min-w-0">
-        <h3 class="font-bold text-slate-800 text-lg">Confirmer le changement ?</h3>
-        <p class="text-sm text-slate-500 leading-relaxed">Êtes-vous sûr de vouloir modifier le statut opérationnel de cette infrastructure vers <span class="font-bold text-indigo-600">"{{ pendingStatusLabel() }}"</span> ?</p>
+        <h3 class="font-bold text-slate-800 text-lg">Supprimer la salle ?</h3>
+        <p class="text-sm text-slate-500 leading-relaxed">
+          Êtes-vous sûr de vouloir supprimer définitivement la salle
+          <span class="font-bold text-slate-800">"{{ roomToDelete()?.name }}"</span>
+          ({{ roomToDelete()?.code }}) ? Cette action est irréversible.
+        </p>
       </div>
     </div>
     <div class="mt-6 flex gap-3 justify-end">
-      <button type="button" (click)="cancelStatusChange()" class="px-4 py-2.5 text-sm font-bold text-slate-500 hover:text-slate-800 transition-colors">Annuler</button>
-      <button type="button" (click)="confirmStatusChange()" class="px-5 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-indigo-100 hover:bg-indigo-700 transition-all">Confirmer</button>
+      <button type="button" (click)="closeDeleteModal()" [disabled]="isDeleting()" class="px-4 py-2.5 text-sm font-bold text-slate-500 hover:text-slate-800 transition-colors disabled:opacity-50">Annuler</button>
+      <button type="button" (click)="confirmDelete()" [disabled]="isDeleting()" class="px-5 py-2.5 bg-rose-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-rose-100 hover:bg-rose-700 disabled:opacity-50 transition-all flex items-center gap-2">
+        @if (isDeleting()) {
+          <span class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span> Suppression...
+        } @else {
+          Supprimer
+        }
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="activateModal" [class.flex]="isActivateModalOpen()" [class.hidden]="!isActivateModalOpen()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 items-center justify-center p-4 overflow-y-auto">
+  <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-6 transform transition-all duration-200" [class.scale-100]="isActivateModalOpen()" [class.opacity-100]="isActivateModalOpen()">
+    <div class="flex items-start gap-4">
+      <div class="w-10 h-10 bg-emerald-50 border border-emerald-100 text-emerald-600 rounded-xl flex items-center justify-center shrink-0">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      </div>
+      <div class="space-y-1 min-w-0">
+        <h3 class="font-bold text-slate-800 text-lg">Activer la salle ?</h3>
+        <p class="text-sm text-slate-500 leading-relaxed">
+          Êtes-vous sûr de vouloir rendre disponible la salle
+          <span class="font-bold text-slate-800">"{{ roomToActivate()?.name }}"</span>
+          ({{ roomToActivate()?.code }}) pour la planification ?
+        </p>
+      </div>
+    </div>
+    <div class="mt-6 flex gap-3 justify-end">
+      <button type="button" (click)="closeActivateModal()" [disabled]="isActivating()" class="px-4 py-2.5 text-sm font-bold text-slate-500 hover:text-slate-800 transition-colors disabled:opacity-50">Annuler</button>
+      <button type="button" (click)="confirmActivate()" [disabled]="isActivating()" class="px-5 py-2.5 bg-emerald-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-emerald-100 hover:bg-emerald-700 disabled:opacity-50 transition-all flex items-center gap-2">
+        @if (isActivating()) {
+          <span class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span> Activation...
+        } @else {
+          Activer
+        }
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="maintenanceModal" [class.flex]="isMaintenanceModalOpen()" [class.hidden]="!isMaintenanceModalOpen()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 items-center justify-center p-4 overflow-y-auto">
+  <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-6 transform transition-all duration-200" [class.scale-100]="isMaintenanceModalOpen()" [class.opacity-100]="isMaintenanceModalOpen()">
+    <div class="flex items-start gap-4">
+      <div class="w-10 h-10 bg-amber-50 border border-amber-100 text-amber-600 rounded-xl flex items-center justify-center shrink-0">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      </div>
+      <div class="space-y-1 min-w-0">
+        <h3 class="font-bold text-slate-800 text-lg">Mettre la salle en maintenance ?</h3>
+        <p class="text-sm text-slate-500 leading-relaxed">
+          Êtes-vous sûr de vouloir basculer la salle
+          <span class="font-bold text-slate-800">"{{ roomToMaintenance()?.name }}"</span>
+          ({{ roomToMaintenance()?.code }}) en maintenance ? Elle sera temporairement exclue de la planification.
+        </p>
+      </div>
+    </div>
+    <div class="mt-6 flex gap-3 justify-end">
+      <button type="button" (click)="closeMaintenanceModal()" [disabled]="isPuttingInMaintenance()" class="px-4 py-2.5 text-sm font-bold text-slate-500 hover:text-slate-800 transition-colors disabled:opacity-50">Annuler</button>
+      <button type="button" (click)="confirmMaintenance()" [disabled]="isPuttingInMaintenance()" class="px-5 py-2.5 bg-amber-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-amber-100 hover:bg-amber-700 disabled:opacity-50 transition-all flex items-center gap-2">
+        @if (isPuttingInMaintenance()) {
+          <span class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span> En cours...
+        } @else {
+          Mettre en maintenance
+        }
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="archiveModal" [class.flex]="isArchiveModalOpen()" [class.hidden]="!isArchiveModalOpen()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 items-center justify-center p-4 overflow-y-auto">
+  <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-6 transform transition-all duration-200" [class.scale-100]="isArchiveModalOpen()" [class.opacity-100]="isArchiveModalOpen()">
+    <div class="flex items-start gap-4">
+      <div class="w-10 h-10 bg-slate-100 border border-slate-200 text-slate-700 rounded-xl flex items-center justify-center shrink-0">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>
+      </div>
+      <div class="space-y-1 min-w-0">
+        <h3 class="font-bold text-slate-800 text-lg">Archiver définitivement la salle ?</h3>
+        <p class="text-sm text-slate-500 leading-relaxed">
+          Êtes-vous sûr de vouloir archiver définitivement la salle
+          <span class="font-bold text-slate-800">"{{ roomToArchive()?.name }}"</span>
+          ({{ roomToArchive()?.code }}) ? Cette action est irréversible et retirera cet espace des disponibilités.
+        </p>
+      </div>
+    </div>
+    <div class="mt-6 flex gap-3 justify-end">
+      <button type="button" (click)="closeArchiveModal()" [disabled]="isArchiving()" class="px-4 py-2.5 text-sm font-bold text-slate-500 hover:text-slate-800 transition-colors disabled:opacity-50">Annuler</button>
+      <button type="button" (click)="confirmArchive()" [disabled]="isArchiving()" class="px-5 py-2.5 bg-slate-800 text-white rounded-xl text-sm font-bold shadow-lg shadow-slate-200 hover:bg-slate-900 disabled:opacity-50 transition-all flex items-center gap-2">
+        @if (isArchiving()) {
+          <span class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span> Archivage...
+        } @else {
+          Archiver définitivement
+        }
+      </button>
     </div>
   </div>
 </div>
