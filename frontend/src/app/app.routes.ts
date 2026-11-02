@@ -1,6 +1,5 @@
 import { Routes } from '@angular/router';
 import { roleGuard } from './core/guards/role.guard';
-import { ErrorPage } from './shared/pages/error-page/error-page';
 
 export const routes: Routes = [
   {
@@ -42,7 +41,8 @@ export const routes: Routes = [
   },
   {
     path: 'error',
-    component: ErrorPage,
+    loadComponent: () =>
+      import('./shared/pages/error-page/error-page').then((m) => m.ErrorPage),
   },
   {
     path: '**',

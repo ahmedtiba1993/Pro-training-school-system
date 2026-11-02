@@ -1,7 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
-import { AuthService } from '../../../core/auth/auth.service';
 import { filter } from 'rxjs/operators';
+import { AuthService } from '../../../core/auth/auth.service';
 
 @Component({
   selector: 'app-teacher-sidebar',
@@ -11,21 +12,24 @@ import { filter } from 'rxjs/operators';
   styleUrl: './sidebar.css',
 })
 export class TeacherSidebar {
-  private router = inject(Router);
-  public authService = inject(AuthService);
+  private readonly router = inject(Router);
+  public readonly authService = inject(AuthService);
 
   isOpen = signal(false);
 
   constructor() {
     // Automatically close sidebar on navigation on mobile devices
-    this.router.events.pipe(
-      filter(event => event instanceof NavigationEnd)
-    ).subscribe(() => {
-      this.isOpen.set(false);
-    });
+    this.router.events
+      .pipe(
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        takeUntilDestroyed()
+      )
+      .subscribe(() => {
+        this.isOpen.set(false);
+      });
   }
 
-  toggleSidebar() {
-    this.isOpen.update(open => !open);
+  toggleSidebar(): void {
+    this.isOpen.update((open) => !open);
   }
 }

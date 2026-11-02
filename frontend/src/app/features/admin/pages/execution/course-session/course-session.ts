@@ -1,7 +1,6 @@
 import {Component, OnInit, signal, computed, effect, inject} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormsModule} from '@angular/forms';
-import {HttpClient} from '@angular/common/http';
 import {Router} from '@angular/router';
 import {
   CourseSessionControllerService,
@@ -40,7 +39,6 @@ export class CourseSession implements OnInit {
   private subjectService = inject(SubjectControllerService);
   private roomService = inject(RoomControllerService);
   private toastService = inject(ToastService);
-  private http = inject(HttpClient);
   private router = inject(Router);
 
   // --- LISTS & BACKEND DATA STATE ---
@@ -267,7 +265,7 @@ export class CourseSession implements OnInit {
     });
   }
 
-  // --- AUTO-COMPLETION ENSEIGNANTS LOCALEMENT ---
+  // --- LOCAL TEACHER AUTO-COMPLETION ---
   matchedTeachers = computed(() => {
     const query = this.inputTeacherSearch().toLowerCase().trim();
     if (!query) return [];
@@ -295,7 +293,7 @@ export class CourseSession implements OnInit {
     this.isTeacherSuggestionsOpen.set(false);
   }
 
-  // --- GESTION DU TOGGLE STATUT UNIQUE ---
+  // --- STATUS DROPDOWN TOGGLE LOGIC ---
   inputStatusLabel = computed(() => {
     const status = this.inputStatus();
     if (status === 'ALL') return 'Tous les statuts';
@@ -319,7 +317,7 @@ export class CourseSession implements OnInit {
     this.inputAttendanceFilter.set(mode);
   }
 
-  // --- CLIC SUR LE BOUTON RECHERCHER (APPLICATIONS DES FILTRES) ---
+  // --- SEARCH BUTTON CLICK (APPLY FILTERS) ---
   applyFilters(): void {
     this.appliedDateStart.set(this.inputDateStart());
     this.appliedDateEnd.set(this.inputDateEnd());
@@ -361,41 +359,21 @@ export class CourseSession implements OnInit {
     this.isCancelling.set(false);
     this.cancellationReasonInput.set('');
 
-    const apiService = this.courseSessionService as any;
-    if (typeof apiService.getCourseSessionById === 'function') {
-      apiService.getCourseSessionById(session.id).subscribe({
-        next: (res: any) => {
-          if (res && res.success && res.data) {
-            this.selectedSession.set(res.data);
-          } else {
-            this.selectedSession.set(session);
-          }
-          this.isDetailsLoading.set(false);
-        },
-        error: (err: any) => {
-          console.error('Erreur lors du chargement des détails via service:', err);
+    this.courseSessionService.getCourseSessionById(session.id).subscribe({
+      next: (res) => {
+        if (res && res.success && res.data) {
+          this.selectedSession.set(res.data);
+        } else {
           this.selectedSession.set(session);
-          this.isDetailsLoading.set(false);
         }
-      });
-    } else {
-      // Direct fallback with HttpClient if the API has not yet been regenerated locally
-      this.http.get<any>(`/api/v1/course-sessions/${session.id}`).subscribe({
-        next: (res: any) => {
-          if (res && res.data) {
-            this.selectedSession.set(res.data);
-          } else {
-            this.selectedSession.set(session);
-          }
-          this.isDetailsLoading.set(false);
-        },
-        error: (err: any) => {
-          console.error('Erreur lors du chargement des détails via HTTP:', err);
-          this.selectedSession.set(session);
-          this.isDetailsLoading.set(false);
-        }
-      });
-    }
+        this.isDetailsLoading.set(false);
+      },
+      error: (err) => {
+        console.error('Erreur lors du chargement des détails via service:', err);
+        this.selectedSession.set(session);
+        this.isDetailsLoading.set(false);
+      }
+    });
   }
 
   closeSessionModal(): void {
@@ -492,44 +470,29 @@ export class CourseSession implements OnInit {
     this.loadStats();
 
     if (updatedData) {
-      // Met à jour instantanément les données du popup de détails sans faire d'appel GET supplémentaire
+      // Instantly update the details popup data without making an extra GET request
       this.selectedSession.set(updatedData);
       this.loadCourseSessions();
     } else {
       // Fallback in case the API does not return the data
       const currentSession = this.selectedSession();
       if (currentSession && currentSession.id) {
-        const apiService = this.courseSessionService as any;
         const id = currentSession.id;
         this.isDetailsLoading.set(true);
 
-        const refreshCallback = (res: any) => {
-          if (res && res.data) {
-            this.selectedSession.set(res.data);
-          } else if (res && res.success === undefined) {
-            this.selectedSession.set(res);
+        this.courseSessionService.getCourseSessionById(id).subscribe({
+          next: (res) => {
+            if (res && res.data) {
+              this.selectedSession.set(res.data);
+            }
+            this.isDetailsLoading.set(false);
+            this.loadCourseSessions();
+          },
+          error: () => {
+            this.isDetailsLoading.set(false);
+            this.loadCourseSessions();
           }
-          this.isDetailsLoading.set(false);
-          this.loadCourseSessions();
-        };
-
-        if (typeof apiService.getCourseSessionById === 'function') {
-          apiService.getCourseSessionById(id).subscribe({
-            next: refreshCallback,
-            error: () => {
-              this.isDetailsLoading.set(false);
-              this.loadCourseSessions();
-            }
-          });
-        } else {
-          this.http.get<any>(`/api/v1/course-sessions/${id}`).subscribe({
-            next: refreshCallback,
-            error: () => {
-              this.isDetailsLoading.set(false);
-              this.loadCourseSessions();
-            }
-          });
-        }
+        });
       } else {
         this.closeSessionModal();
         this.loadCourseSessions();

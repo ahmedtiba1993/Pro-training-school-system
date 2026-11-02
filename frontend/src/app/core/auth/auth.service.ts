@@ -1,7 +1,7 @@
 import { Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, defer, from, of, throwError } from 'rxjs';
-import { catchError, finalize, map, shareReplay, switchMap, tap, timeout } from 'rxjs/operators';
+import { Observable, defer, from, of } from 'rxjs';
+import { catchError, finalize, map, shareReplay, tap, timeout } from 'rxjs/operators';
 
 // --- IMPORTS FROM SWAGGER-GENERATED CODE ---
 import { AuthControllerService } from '../api/api/auth-controller.service';
@@ -27,6 +27,10 @@ export interface JwtPayload {
   [key: string]: unknown;
 }
 
+type AuthBroadcastMessage =
+  | { type: 'LOGOUT' }
+  | { type: 'SESSION_REFRESHED'; accessToken: string; user: UserInfo | null };
+
 const LEGACY_STORAGE_KEYS = [
   'token',
   'refreshToken',
@@ -42,15 +46,26 @@ const REFRESH_WEB_LOCK_NAME = 'pts-auth-refresh';
   providedIn: 'root'
 })
 export class AuthService implements OnDestroy {
-  private authApi = inject(AuthControllerService);
-  private userApi = inject(UserControllerService);
-  private router = inject(Router);
+  private readonly authApi = inject(AuthControllerService);
+  private readonly userApi = inject(UserControllerService);
+  private readonly router = inject(Router);
 
   /** Access token held strictly in memory (never persisted to Web Storage). */
   private readonly accessToken = signal<string | null>(null);
 
-  /** Currently authenticated user profile held in memory. */
-  readonly currentUser = signal<UserInfo | null>(null);
+  /** Backing signal for the currently authenticated user profile held in memory. */
+  private readonly _currentUser = signal<UserInfo | null>(null);
+
+  /** Read-only signal exposing the currently authenticated user profile. */
+  readonly currentUser = this._currentUser.asReadonly();
+
+  /** Tracks whether initial startup session restoration has completed. */
+  private readonly _sessionInitialized = signal<boolean>(false);
+  readonly sessionInitialized = this._sessionInitialized.asReadonly();
+
+  /** Tracks whether a silent startup session check is currently in flight. */
+  private readonly _isSilentRestoreInProgress = signal<boolean>(false);
+  readonly isSilentRestoreInProgress = this._isSilentRestoreInProgress.asReadonly();
 
   /** Decoded JWT payload derived reactively from the in-memory access token. */
   readonly decodedToken = computed<JwtPayload | null>(() => this.parseJwt(this.accessToken()));
@@ -61,12 +76,12 @@ export class AuthService implements OnDestroy {
     if (typeof tokenRole === 'string' && tokenRole.length > 0) {
       return tokenRole;
     }
-    return this.currentUser()?.role ?? null;
+    return this._currentUser()?.role ?? null;
   });
 
   /** Mandatory password change state derived from the in-memory user profile. */
   readonly forcePasswordChange = computed<boolean>(
-    () => this.currentUser()?.forcePasswordChange === true
+    () => this._currentUser()?.forcePasswordChange === true
   );
 
   /** True when a non-expired access token is present in memory. */
@@ -79,7 +94,7 @@ export class AuthService implements OnDestroy {
   /** Shared in-flight refresh observable to deduplicate concurrent 401 refresh calls. */
   private refreshInFlight$: Observable<ApiResponseTokenRefreshResponse> | null = null;
 
-  /** Cross-tab communication channel to synchronize logouts. */
+  /** Cross-tab communication channel to synchronize logouts and token rotations. */
   private authChannel: BroadcastChannel | null = null;
 
   constructor() {
@@ -102,7 +117,7 @@ export class AuthService implements OnDestroy {
 
   clearAuthData(): void {
     this.accessToken.set(null);
-    this.currentUser.set(null);
+    this._currentUser.set(null);
     this.purgeLegacyStorage();
   }
 
@@ -125,7 +140,11 @@ export class AuthService implements OnDestroy {
                     : response.data.user.role
               }
             : null;
-          this.currentUser.set(user);
+          this._currentUser.set(user);
+          this._sessionInitialized.set(true);
+          if (response.data.token) {
+            this.broadcastSessionRefreshed(response.data.token, user);
+          }
         }
       })
     );
@@ -140,7 +159,9 @@ export class AuthService implements OnDestroy {
       return this.refreshInFlight$;
     }
 
-    const request$ = this.executeWithCrossTabLock(() =>
+    const tokenBeforeRefresh = this.accessToken();
+
+    const request$ = this.executeWithCrossTabLock(tokenBeforeRefresh, () =>
       this.authApi.refreshToken().pipe(
         tap((response: ApiResponseTokenRefreshResponse) => {
           const newAccessToken = response.data?.accessToken;
@@ -150,19 +171,21 @@ export class AuthService implements OnDestroy {
           this.accessToken.set(newAccessToken);
           const tokenRole = this.decodedToken()?.role;
           if (response.data?.user) {
-            this.currentUser.set({
+            this._currentUser.set({
               ...response.data.user,
               role:
                 typeof tokenRole === 'string' && tokenRole.length > 0
                   ? tokenRole
                   : response.data.user.role
             });
-          } else if (tokenRole && this.currentUser()) {
-            this.currentUser.set({
-              ...this.currentUser()!,
+          } else if (tokenRole && this._currentUser()) {
+            this._currentUser.set({
+              ...this._currentUser()!,
               role: tokenRole
             });
           }
+          this._sessionInitialized.set(true);
+          this.broadcastSessionRefreshed(newAccessToken, this._currentUser());
         })
       )
     ).pipe(
@@ -197,13 +220,19 @@ export class AuthService implements OnDestroy {
    */
   restoreSession(): Observable<boolean> {
     if (this.isAuthenticated()) {
+      this._sessionInitialized.set(true);
       return of(true);
     }
+    this._isSilentRestoreInProgress.set(true);
     return this.refreshSession().pipe(
       map(() => true),
       catchError(() => {
         this.clearAuthData();
         return of(false);
+      }),
+      finalize(() => {
+        this._isSilentRestoreInProgress.set(false);
+        this._sessionInitialized.set(true);
       })
     );
   }
@@ -230,6 +259,7 @@ export class AuthService implements OnDestroy {
    */
   forceLogout(broadcast = true): void {
     this.clearAuthData();
+    this._sessionInitialized.set(true);
     if (broadcast) {
       this.broadcastLogout();
     }
@@ -237,11 +267,11 @@ export class AuthService implements OnDestroy {
   }
 
   redirectToChangePassword(): void {
-    const user = this.currentUser();
+    const user = this._currentUser();
     if (user) {
-      this.currentUser.set({ ...user, forcePasswordChange: true });
+      this._currentUser.set({ ...user, forcePasswordChange: true });
     } else {
-      this.currentUser.set({ forcePasswordChange: true });
+      this._currentUser.set({ forcePasswordChange: true });
     }
     this.router.navigate(['/auth/change-password']);
   }
@@ -273,7 +303,7 @@ export class AuthService implements OnDestroy {
     if (decoded && typeof decoded.sub === 'string' && decoded.sub.length > 0) {
       return decoded.sub;
     }
-    return this.currentUser()?.username ?? null;
+    return this._currentUser()?.username ?? null;
   }
 
   isForcePasswordChange(): boolean {
@@ -288,8 +318,8 @@ export class AuthService implements OnDestroy {
         return Number(rawId);
       }
     }
-    if (this.currentUser()?.id !== undefined && this.currentUser()?.id !== null) {
-      return Number(this.currentUser()!.id);
+    if (this._currentUser()?.id !== undefined && this._currentUser()?.id !== null) {
+      return Number(this._currentUser()!.id);
     }
     return null;
   }
@@ -332,7 +362,10 @@ export class AuthService implements OnDestroy {
     }
   }
 
-  private executeWithCrossTabLock<T>(operation: () => Observable<T>): Observable<T> {
+  private executeWithCrossTabLock(
+    tokenBeforeLock: string | null,
+    operation: () => Observable<ApiResponseTokenRefreshResponse>
+  ): Observable<ApiResponseTokenRefreshResponse> {
     const locks =
       typeof navigator !== 'undefined'
         ? (navigator as Navigator & { locks?: { request?: Function } }).locks
@@ -344,9 +377,26 @@ export class AuthService implements OnDestroy {
 
     return defer(() =>
       from(
-        new Promise<T>((resolve, reject) => {
+        new Promise<ApiResponseTokenRefreshResponse>((resolve, reject) => {
           locks.request!(REFRESH_WEB_LOCK_NAME, () =>
             new Promise<void>((releaseLock) => {
+              // If another tab already rotated the token while we were waiting for the lock,
+              // reuse the broadcasted in-memory token instead of rotating the cookie a second time.
+              const currentToken = this.accessToken();
+              if (currentToken && currentToken !== tokenBeforeLock && this.isAuthenticated()) {
+                resolve({
+                  success: true,
+                  message: 'AUTH_TOKEN_REFRESH_SUCCESS',
+                  data: {
+                    accessToken: currentToken,
+                    tokenType: 'Bearer',
+                    user: this._currentUser() ?? undefined
+                  }
+                });
+                releaseLock();
+                return;
+              }
+
               operation().subscribe({
                 next: (value) => {
                   resolve(value);
@@ -370,9 +420,15 @@ export class AuthService implements OnDestroy {
     }
     try {
       this.authChannel = new BroadcastChannel(AUTH_BROADCAST_CHANNEL);
-      this.authChannel.onmessage = (event: MessageEvent<{ type?: string }>) => {
+      this.authChannel.onmessage = (event: MessageEvent<AuthBroadcastMessage>) => {
         if (event.data?.type === 'LOGOUT') {
           this.forceLogout(false);
+        } else if (event.data?.type === 'SESSION_REFRESHED' && event.data.accessToken) {
+          this.accessToken.set(event.data.accessToken);
+          if (event.data.user !== undefined) {
+            this._currentUser.set(event.data.user);
+          }
+          this._sessionInitialized.set(true);
         }
       };
     } catch {
@@ -382,7 +438,19 @@ export class AuthService implements OnDestroy {
 
   private broadcastLogout(): void {
     try {
-      this.authChannel?.postMessage({ type: 'LOGOUT' });
+      this.authChannel?.postMessage({ type: 'LOGOUT' } satisfies AuthBroadcastMessage);
+    } catch {
+      // Ignore broadcast errors if channel is closed
+    }
+  }
+
+  private broadcastSessionRefreshed(accessToken: string, user: UserInfo | null): void {
+    try {
+      this.authChannel?.postMessage({
+        type: 'SESSION_REFRESHED',
+        accessToken,
+        user
+      } satisfies AuthBroadcastMessage);
     } catch {
       // Ignore broadcast errors if channel is closed
     }

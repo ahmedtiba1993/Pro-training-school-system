@@ -1,18 +1,27 @@
 import { Routes } from '@angular/router';
-import { ParentLayout } from '../../layout/parent-layout/parent-layout';
-import { ParentDashboard } from './pages/dashboard/dashboard';
-import { ParentSecurity } from './pages/security/security';
-import { ParentCalendar } from './pages/calendar/calendar';
 
 export const PARENT_ROUTES: Routes = [
   {
     path: '',
-    component: ParentLayout,
+    loadComponent: () =>
+      import('../../layout/parent-layout/parent-layout').then((m) => m.ParentLayout),
     children: [
-      { path: 'dashboard', component: ParentDashboard },
-      { path: 'calendar', component: ParentCalendar },
-      { path: 'security', component: ParentSecurity },
-      { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
-    ]
-  }
+      {
+        path: 'dashboard',
+        loadComponent: () =>
+          import('./pages/dashboard/dashboard').then((m) => m.ParentDashboard),
+      },
+      {
+        path: 'calendar',
+        loadComponent: () =>
+          import('./pages/calendar/calendar').then((m) => m.ParentCalendar),
+      },
+      {
+        path: 'security',
+        loadComponent: () =>
+          import('./pages/security/security').then((m) => m.ParentSecurity),
+      },
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+    ],
+  },
 ];

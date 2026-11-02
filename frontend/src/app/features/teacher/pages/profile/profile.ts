@@ -1,7 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { DatePipe, NgClass } from '@angular/common';
-import { TeacherControllerService } from '../../../core/api/api/teacher-controller.service';
-import { TeacherResponse } from '../../../core/api/model/teacher-response';
+import { TeacherControllerService } from '../../../../core/api/api/teacher-controller.service';
+import { TeacherResponse } from '../../../../core/api/model/teacher-response';
 
 @Component({
   selector: 'app-teacher-profile',
@@ -10,11 +10,11 @@ import { TeacherResponse } from '../../../core/api/model/teacher-response';
   templateUrl: './profile.html',
   styleUrl: './profile.css',
   host: {
-    'class': 'flex-1 flex flex-col min-h-0 overflow-hidden'
+    class: 'flex-1 flex flex-col min-h-0 overflow-hidden'
   }
 })
 export class TeacherProfileComponent implements OnInit {
-  private teacherService = inject(TeacherControllerService);
+  private readonly teacherService = inject(TeacherControllerService);
 
   // Signals
   teacher = signal<TeacherResponse | null>(null);

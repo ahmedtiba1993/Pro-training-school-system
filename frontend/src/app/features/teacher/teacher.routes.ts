@@ -1,24 +1,42 @@
 import { Routes } from '@angular/router';
-import { TeacherLayout } from '../../layout/teacher-layout/teacher-layout';
-import { TeacherDashboard } from './pages/dashboard/dashboard';
-import { TeacherProfileComponent } from '../../layout/teacher-layout/profile/profile';
-import { TeacherSchedules } from './pages/schedules/schedules';
-import { TeacherSecurity } from './pages/security/security';
-import { TeacherCalendar } from './pages/calendar/calendar';
-import { TeacherRooms } from './pages/rooms/rooms';
 
 export const TEACHER_ROUTES: Routes = [
   {
     path: '',
-    component: TeacherLayout,
+    loadComponent: () =>
+      import('../../layout/teacher-layout/teacher-layout').then((m) => m.TeacherLayout),
     children: [
-      { path: 'dashboard', component: TeacherDashboard },
-      { path: 'profile', component: TeacherProfileComponent },
-      { path: 'calendar', component: TeacherCalendar },
-      { path: 'security', component: TeacherSecurity },
-      { path: 'schedules', component: TeacherSchedules },
-      { path: 'rooms', component: TeacherRooms },
-      { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
-    ]
-  }
+      {
+        path: 'dashboard',
+        loadComponent: () =>
+          import('./pages/dashboard/dashboard').then((m) => m.TeacherDashboard),
+      },
+      {
+        path: 'profile',
+        loadComponent: () =>
+          import('./pages/profile/profile').then((m) => m.TeacherProfileComponent),
+      },
+      {
+        path: 'calendar',
+        loadComponent: () =>
+          import('./pages/calendar/calendar').then((m) => m.TeacherCalendar),
+      },
+      {
+        path: 'security',
+        loadComponent: () =>
+          import('./pages/security/security').then((m) => m.TeacherSecurity),
+      },
+      {
+        path: 'schedules',
+        loadComponent: () =>
+          import('./pages/schedules/schedules').then((m) => m.TeacherSchedules),
+      },
+      {
+        path: 'rooms',
+        loadComponent: () =>
+          import('./pages/rooms/rooms').then((m) => m.TeacherRooms),
+      },
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+    ],
+  },
 ];

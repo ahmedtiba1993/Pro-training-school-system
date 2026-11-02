@@ -6,7 +6,7 @@ import {
   Router,
   UrlTree
 } from '@angular/router';
-import { Observable, of } from 'rxjs';
+import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { AuthService } from '../auth/auth.service';
 
@@ -54,6 +54,12 @@ export const roleGuard: CanActivateFn & CanActivateChildFn = (
 
   if (authService.isAuthenticated()) {
     return evaluateRoleAccess(route, authService, router);
+  }
+
+  // If startup initialization already completed and no session is active, avoid a duplicate /api/auth/refresh call
+  if (authService.sessionInitialized?.()) {
+    authService.clearAuthData();
+    return router.createUrlTree(['/auth/login']);
   }
 
   return authService.restoreSession().pipe(

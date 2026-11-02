@@ -15,6 +15,8 @@ describe('authInterceptor', () => {
     getToken: ReturnType<typeof vi.fn>;
     refreshToken: ReturnType<typeof vi.fn>;
     forceLogout: ReturnType<typeof vi.fn>;
+    clearAuthData: ReturnType<typeof vi.fn>;
+    isSilentRestoreInProgress: ReturnType<typeof vi.fn>;
     redirectToChangePassword: ReturnType<typeof vi.fn>;
   };
 
@@ -23,6 +25,8 @@ describe('authInterceptor', () => {
       getToken: vi.fn(),
       refreshToken: vi.fn(),
       forceLogout: vi.fn(),
+      clearAuthData: vi.fn(),
+      isSilentRestoreInProgress: vi.fn().mockReturnValue(false),
       redirectToChangePassword: vi.fn()
     };
 
@@ -125,7 +129,7 @@ describe('authInterceptor', () => {
     expect(completed).toBe(true);
   });
 
-  it('should force logout if /api/auth/refresh itself returns 401, 403 or 409', () => {
+  it('should force logout if /api/auth/refresh itself returns 401, 403 or 409 outside silent startup restore', () => {
     const refreshReq = new HttpRequest<unknown>('POST', '/api/auth/refresh', null);
     const next: HttpHandlerFn = () =>
       throwError(() => new HttpErrorResponse({ status: 409, statusText: 'Conflict' }));
@@ -141,6 +145,27 @@ describe('authInterceptor', () => {
 
     expect(mockAuthService.forceLogout).toHaveBeenCalled();
     expect(mockAuthService.refreshToken).not.toHaveBeenCalled();
+    expect(errorThrown).toBe(true);
+  });
+
+  it('should clearAuthData without calling forceLogout if /api/auth/refresh returns 401 during silent startup restore', () => {
+    mockAuthService.isSilentRestoreInProgress.mockReturnValue(true);
+
+    const refreshReq = new HttpRequest<unknown>('POST', '/api/auth/refresh', null);
+    const next: HttpHandlerFn = () =>
+      throwError(() => new HttpErrorResponse({ status: 401, statusText: 'Unauthorized' }));
+
+    let errorThrown = false;
+    TestBed.runInInjectionContext(() => {
+      authInterceptor(refreshReq, next).subscribe({
+        error: () => {
+          errorThrown = true;
+        }
+      });
+    });
+
+    expect(mockAuthService.forceLogout).not.toHaveBeenCalled();
+    expect(mockAuthService.clearAuthData).toHaveBeenCalled();
     expect(errorThrown).toBe(true);
   });
 

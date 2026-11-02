@@ -1,10 +1,10 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { GradeRecordControllerService } from '../../../../../core/api/api/grade-record-controller.service';
+import { GradeRecordRequest } from '../../../../../core/api/model/grade-record-request';
 import { GradeRecordResponse } from '../../../../../core/api/model/grade-record-response';
 import { AssessmentResponse } from '../../../../../core/api/model/assessment-response';
 import { ToastService } from '../../../../../shared/services/toast.service';
@@ -15,19 +15,9 @@ export interface LocalGradeItem {
   matricule?: string;
   nom?: string;
   prenom?: string;
-  presence: 'PRESENT' | 'ABSENT_JUSTIFIED' | 'ABSENT_UNJUSTIFIED';
+  presence: GradeRecordRequest.AttendanceStatusEnum;
   note?: number | null;
   commentaire?: string;
-}
-
-export interface GradeRecordRequestPayload {
-  assessmentId: number;
-  enrollmentId: number;
-  score: number | null;
-  attendanceStatus: 'PRESENT' | 'ABSENT_JUSTIFIED' | 'ABSENT_UNJUSTIFIED';
-  teacherComment: string | null;
-  isOverridden: boolean;
-  overrideReason: string | null;
 }
 
 @Component({
@@ -41,7 +31,6 @@ export class AssessmentGrades implements OnInit {
   // --- DEPENDENCY INJECTIONS ---
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly http = inject(HttpClient);
   private readonly gradeRecordService = inject(GradeRecordControllerService);
   private readonly toastService = inject(ToastService);
 
@@ -130,7 +119,7 @@ export class AssessmentGrades implements OnInit {
     if (currentAssessmentId) {
       this.loadGrades(currentAssessmentId);
     } else {
-      this.toastService.error('Identifiant d\'épreuve manquant.');
+      this.toastService.error("Identifiant d'épreuve manquant.");
       this.goBack();
     }
   }
@@ -143,14 +132,14 @@ export class AssessmentGrades implements OnInit {
     this.gradeRecordService.getAllGradesByAssessment(assessmentId)
       .pipe(finalize(() => this.isLoading.set(false)))
       .subscribe({
-        next: (response: any) => {
+        next: (response) => {
           if (response?.success && response.data) {
             this.records.set(response.data);
           } else {
             this.toastService.error('Impossible de charger les notes pour cette épreuve.');
           }
         },
-        error: (err: any) => {
+        error: (err) => {
           console.error('Erreur chargement des notes', err);
           this.toastService.error('Erreur lors de la récupération des notes.');
         }
@@ -168,7 +157,7 @@ export class AssessmentGrades implements OnInit {
       matricule: r.matricule,
       nom: r.nom,
       prenom: r.prenom,
-      presence: (r.presence as 'PRESENT' | 'ABSENT_JUSTIFIED' | 'ABSENT_UNJUSTIFIED') || 'PRESENT',
+      presence: (r.presence as GradeRecordRequest.AttendanceStatusEnum) || 'PRESENT',
       note: r.note !== undefined && r.note !== null ? r.note : null,
       commentaire: r.commentaire || ''
     }));
@@ -188,7 +177,7 @@ export class AssessmentGrades implements OnInit {
    * Updates attendance status in the edit form.
    */
   public onPresenceChange(item: LocalGradeItem, newStatus: string): void {
-    item.presence = newStatus as 'PRESENT' | 'ABSENT_JUSTIFIED' | 'ABSENT_UNJUSTIFIED';
+    item.presence = newStatus as GradeRecordRequest.AttendanceStatusEnum;
     if (newStatus !== 'PRESENT') {
       item.note = null;
     }
@@ -229,7 +218,7 @@ export class AssessmentGrades implements OnInit {
   }
 
   /**
-   * Saves changes via API: POST /api/v1/grades/assessment/{assessmentId}
+   * Saves changes via OpenAPI GradeRecordControllerService.
    */
   public saveGrades(): void {
     const aid = this.assessmentId();
@@ -237,20 +226,17 @@ export class AssessmentGrades implements OnInit {
 
     this.isSaving.set(true);
 
-    const payload: GradeRecordRequestPayload[] = this.editableRecords().map(item => ({
+    const payload: GradeRecordRequest[] = this.editableRecords().map(item => ({
       assessmentId: aid,
       enrollmentId: item.enrollmentId || 0,
-      score: item.presence === 'PRESENT' ? (item.note ?? null) : null,
+      score: item.presence === 'PRESENT' && item.note !== null && item.note !== undefined ? item.note : undefined,
       attendanceStatus: item.presence,
-      teacherComment: item.commentaire ? item.commentaire.trim() : null,
+      teacherComment: item.commentaire ? item.commentaire.trim() : undefined,
       isOverridden: false,
-      overrideReason: null
+      overrideReason: undefined
     }));
 
-    const basePath = (this.gradeRecordService as any)?.configuration?.basePath || '';
-    const url = `${basePath}/api/v1/grades/assessment/${aid}`;
-
-    this.http.post<any>(url, payload)
+    this.gradeRecordService.addGradeRecords(aid, payload)
       .pipe(finalize(() => this.isSaving.set(false)))
       .subscribe({
         next: () => {
@@ -260,7 +246,7 @@ export class AssessmentGrades implements OnInit {
         },
         error: (err: any) => {
           console.error('Erreur enregistrement des notes', err);
-          const msg = err?.error?.message || 'Erreur lors de l\'enregistrement des notes sur le serveur.';
+          const msg = err?.error?.message || "Erreur lors de l'enregistrement des notes sur le serveur.";
           this.toastService.error(msg);
         }
       });

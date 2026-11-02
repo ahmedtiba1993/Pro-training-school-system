@@ -1,5 +1,6 @@
-import { Component, inject, OnInit, signal, computed } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ToastService } from '../../../../../shared/services/toast.service';
@@ -25,6 +26,7 @@ export class FinancialContractList implements OnInit {
   private readonly toastService = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   // --- STATE (Activation Modal) ---
   isActivateModalOpen = signal<boolean>(false);
@@ -293,15 +295,18 @@ export class FinancialContractList implements OnInit {
 
   // --- CONTRACT ACTIVATION METHODS ---
   private setupFormValidation(): void {
-    this.activationForm.get('paymentMethod')?.valueChanges.subscribe(method => {
-      const refControl = this.activationForm.get('reference');
-      if (method === 'CHECK' || method === 'BANK_TRANSFER') {
-        refControl?.setValidators([Validators.required]);
-      } else {
-        refControl?.clearValidators();
-      }
-      refControl?.updateValueAndValidity();
-    });
+    this.activationForm
+      .get('paymentMethod')
+      ?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(method => {
+        const refControl = this.activationForm.get('reference');
+        if (method === 'CHECK' || method === 'BANK_TRANSFER') {
+          refControl?.setValidators([Validators.required]);
+        } else {
+          refControl?.clearValidators();
+        }
+        refControl?.updateValueAndValidity();
+      });
   }
 
   private getLocalDateTimeString(): string {

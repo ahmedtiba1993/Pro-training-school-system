@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { finalize } from 'rxjs';
 import {
   EnrollmentDocumentControllerService,
@@ -24,7 +24,6 @@ export class EnrollmentDocumentComponent implements OnInit {
   private readonly levelService = inject(LevelControllerService);
   private readonly toastService = inject(ToastService);
   private readonly fb = inject(FormBuilder);
-  private readonly http = inject(HttpClient);
 
   // Reactive signals (component state)
   documents = signal<EnrollmentDocumentResponse[]>([]);
@@ -153,8 +152,9 @@ export class EnrollmentDocumentComponent implements OnInit {
           window.URL.revokeObjectURL(url);
           this.toastService.success('Fichier PDF téléchargé avec succès');
         },
-        error: err => {
+        error: (err: HttpErrorResponse) => {
           console.error('Erreur Export PDF:', err);
+          this.handleBackendError(err, 'Erreur lors du téléchargement du fichier PDF');
         }
       });
   }

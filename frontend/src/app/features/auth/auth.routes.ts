@@ -1,10 +1,14 @@
 import { Routes } from '@angular/router';
-import { Login } from './login/login';
-import { ChangePassword } from './change-password/change-password';
 
 export const AUTH_ROUTES: Routes = [
-  { path: 'login', component: Login },
-  { path: 'change-password', component: ChangePassword },
-  
-  { path: '', redirectTo: 'login', pathMatch: 'full' }
+  {
+    path: 'login',
+    loadComponent: () => import('./login/login').then((m) => m.Login),
+  },
+  {
+    path: 'change-password',
+    loadComponent: () =>
+      import('./change-password/change-password').then((m) => m.ChangePassword),
+  },
+  { path: '', redirectTo: 'login', pathMatch: 'full' },
 ];

@@ -55,7 +55,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         req.url.includes('/api/auth/refresh') &&
         (error.status === 401 || error.status === 403 || error.status === 409)
       ) {
-        authService.forceLogout();
+        // Avoid forcing a router navigation & cross-tab logout broadcast during silent startup check
+        if (authService.isSilentRestoreInProgress?.()) {
+          authService.clearAuthData?.();
+        } else {
+          authService.forceLogout();
+        }
         return throwError(() => error);
       }
 

@@ -14,6 +14,7 @@ import { AuthService } from '../auth/auth.service';
 describe('roleGuard', () => {
   let mockAuthService: {
     isAuthenticated: ReturnType<typeof vi.fn>;
+    sessionInitialized: ReturnType<typeof vi.fn>;
     restoreSession: ReturnType<typeof vi.fn>;
     isForcePasswordChange: ReturnType<typeof vi.fn>;
     getUserRole: ReturnType<typeof vi.fn>;
@@ -33,6 +34,7 @@ describe('roleGuard', () => {
   beforeEach(() => {
     mockAuthService = {
       isAuthenticated: vi.fn(),
+      sessionInitialized: vi.fn().mockReturnValue(false),
       restoreSession: vi.fn(),
       isForcePasswordChange: vi.fn().mockReturnValue(false),
       getUserRole: vi.fn(),
@@ -58,8 +60,9 @@ describe('roleGuard', () => {
     expect(mockAuthService.restoreSession).not.toHaveBeenCalled();
   });
 
-  it('should attempt restoreSession if in-memory token is absent/expired and grant access if refresh succeeds', () => {
+  it('should attempt restoreSession if in-memory token is absent/expired and sessionInitialized is false', () => {
     mockAuthService.isAuthenticated.mockReturnValue(false);
+    mockAuthService.sessionInitialized.mockReturnValue(false);
     mockAuthService.restoreSession.mockReturnValue(of(true));
     mockAuthService.getUserRole.mockReturnValue('ROLE_TEACHER');
 
@@ -75,8 +78,22 @@ describe('roleGuard', () => {
     expect(guardResult).toBe(true);
   });
 
+  it('should redirect immediately to /auth/login without calling restoreSession again when sessionInitialized is already true', () => {
+    mockAuthService.isAuthenticated.mockReturnValue(false);
+    mockAuthService.sessionInitialized.mockReturnValue(true);
+
+    const guardResult = TestBed.runInInjectionContext(() =>
+      roleGuard(buildRoute(['ROLE_ADMIN']), dummyState)
+    );
+
+    expect(mockAuthService.restoreSession).not.toHaveBeenCalled();
+    expect(mockAuthService.clearAuthData).toHaveBeenCalledTimes(1);
+    expect(router.serializeUrl(guardResult as UrlTree)).toBe('/auth/login');
+  });
+
   it('should redirect to /auth/login if restoreSession fails', () => {
     mockAuthService.isAuthenticated.mockReturnValue(false);
+    mockAuthService.sessionInitialized.mockReturnValue(false);
     mockAuthService.restoreSession.mockReturnValue(of(false));
 
     let guardResult: boolean | UrlTree | undefined;

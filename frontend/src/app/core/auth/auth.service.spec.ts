@@ -98,6 +98,7 @@ describe('AuthService (In-Memory Access Token + HttpOnly Cookie Refresh)', () =>
 
     expect(service.getToken()).toBe(validJwt);
     expect(service.isAuthenticated()).toBe(true);
+    expect(service.sessionInitialized()).toBe(true);
     expect(service.getUserRole()).toBe('ROLE_ADMIN');
     expect(service.currentUser()?.username).toBe('admin');
 
@@ -161,7 +162,7 @@ describe('AuthService (In-Memory Access Token + HttpOnly Cookie Refresh)', () =>
     expect(errorsCount).toBe(2);
   });
 
-  it('should return true on restoreSession after a successful silent startup refresh', () => {
+  it('should return true on restoreSession after a successful silent startup refresh and mark sessionInitialized as true', () => {
     const rotatedJwt = buildJwt({
       sub: 'student1',
       role: 'ROLE_STUDENT',
@@ -190,10 +191,12 @@ describe('AuthService (In-Memory Access Token + HttpOnly Cookie Refresh)', () =>
 
     expect(restored).toBe(true);
     expect(service.isAuthenticated()).toBe(true);
+    expect(service.sessionInitialized()).toBe(true);
+    expect(service.isSilentRestoreInProgress()).toBe(false);
     expect(service.getUserRole()).toBe('ROLE_STUDENT');
   });
 
-  it('should return false on restoreSession without throwing if no valid session cookie exists', () => {
+  it('should return false on restoreSession without throwing if no valid session cookie exists and mark sessionInitialized as true', () => {
     mockAuthApi.refreshToken.mockReturnValue(
       throwError(() => new Error('AUTH_REFRESH_TOKEN_MISSING'))
     );
@@ -203,6 +206,8 @@ describe('AuthService (In-Memory Access Token + HttpOnly Cookie Refresh)', () =>
 
     expect(restored).toBe(false);
     expect(service.isAuthenticated()).toBe(false);
+    expect(service.sessionInitialized()).toBe(true);
+    expect(service.isSilentRestoreInProgress()).toBe(false);
     expect(service.getToken()).toBeNull();
   });
 
