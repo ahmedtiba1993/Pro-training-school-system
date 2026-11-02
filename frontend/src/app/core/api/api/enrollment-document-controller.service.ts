@@ -24,6 +24,8 @@ import { ApiResponseListEnrollmentDocumentSimpleResponse } from '../model/api-re
 import { ApiResponseLong } from '../model/api-response-long';
 // @ts-ignore
 import { EnrollmentDocumentRequest } from '../model/enrollment-document-request';
+// @ts-ignore
+import { EnrollmentDocumentUpdateRequest } from '../model/enrollment-document-update-request';
 
 // @ts-ignore
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
@@ -406,20 +408,20 @@ export class EnrollmentDocumentControllerService extends BaseService implements 
     /**
      * @endpoint put /api/v1/enrollment-documents/{id}
      * @param id 
-     * @param enrollmentDocumentRequest 
+     * @param enrollmentDocumentUpdateRequest 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public updateDocument(id: number, enrollmentDocumentRequest: EnrollmentDocumentRequest, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<ApiResponseLong>;
-    public updateDocument(id: number, enrollmentDocumentRequest: EnrollmentDocumentRequest, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ApiResponseLong>>;
-    public updateDocument(id: number, enrollmentDocumentRequest: EnrollmentDocumentRequest, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ApiResponseLong>>;
-    public updateDocument(id: number, enrollmentDocumentRequest: EnrollmentDocumentRequest, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public updateDocument(id: number, enrollmentDocumentUpdateRequest: EnrollmentDocumentUpdateRequest, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<ApiResponseLong>;
+    public updateDocument(id: number, enrollmentDocumentUpdateRequest: EnrollmentDocumentUpdateRequest, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ApiResponseLong>>;
+    public updateDocument(id: number, enrollmentDocumentUpdateRequest: EnrollmentDocumentUpdateRequest, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ApiResponseLong>>;
+    public updateDocument(id: number, enrollmentDocumentUpdateRequest: EnrollmentDocumentUpdateRequest, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         if (id === null || id === undefined) {
             throw new Error('Required parameter id was null or undefined when calling updateDocument.');
         }
-        if (enrollmentDocumentRequest === null || enrollmentDocumentRequest === undefined) {
-            throw new Error('Required parameter enrollmentDocumentRequest was null or undefined when calling updateDocument.');
+        if (enrollmentDocumentUpdateRequest === null || enrollmentDocumentUpdateRequest === undefined) {
+            throw new Error('Required parameter enrollmentDocumentUpdateRequest was null or undefined when calling updateDocument.');
         }
 
         let localVarHeaders = this.defaultHeaders;
@@ -464,7 +466,7 @@ export class EnrollmentDocumentControllerService extends BaseService implements 
         return this.httpClient.request<ApiResponseLong>('put', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
-                body: enrollmentDocumentRequest,
+                body: enrollmentDocumentUpdateRequest,
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,

@@ -323,13 +323,17 @@ public class UserService {
     User user =
         userRepository
             .findById(userId)
-            .orElseThrow(() -> new EntityNotFoundException("USER_NOT_FOUND"));
+            .orElseThrow(() -> new ResourceNotFoundException("USER_NOT_FOUND"));
 
     if (!user.isForcePasswordChange()) {
-      throw new BusinessValidationException("PASSWORD_CHANGE_NOT_FORCED");
+      throw new BusinessValidationException("USER_PASSWORD_CHANGE_NOT_FORCED");
     }
 
-    user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+    if (passwordEncoder.matches(request.newPassword(), user.getPassword())) {
+      throw new BusinessValidationException("USER_PASSWORD_CANNOT_BE_REUSED");
+    }
+
+    user.setPassword(passwordEncoder.encode(request.newPassword()));
     user.setForcePasswordChange(false);
 
     if (user.getStatus() == UserStatus.PENDING) {
@@ -337,6 +341,8 @@ public class UserService {
     }
 
     userRepository.save(user);
+    refreshTokenService.revokeAllUserTokens(user);
+    log.info("SECURITY: First-login password changed for user ID {}", userId);
   }
 
   /**

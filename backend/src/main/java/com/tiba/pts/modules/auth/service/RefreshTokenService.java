@@ -1,7 +1,6 @@
 package com.tiba.pts.modules.auth.service;
 
 import com.tiba.pts.core.exception.BusinessValidationException;
-import com.tiba.pts.core.exception.ResourceNotFoundException;
 import com.tiba.pts.core.security.service.AccountStatusValidator;
 import com.tiba.pts.modules.auth.domain.entity.RefreshToken;
 import com.tiba.pts.modules.auth.repository.RefreshTokenRepository;
@@ -65,7 +64,7 @@ public class RefreshTokenService {
     RefreshToken current =
         refreshTokenRepository
             .findByTokenHashWithUser(hash(rawToken))
-            .orElseThrow(() -> new ResourceNotFoundException("AUTH_REFRESH_TOKEN_NOT_FOUND"));
+            .orElseThrow(() -> new BusinessValidationException("AUTH_REFRESH_TOKEN_INVALID"));
     User user = current.getUser();
 
     if (current.isRevoked()) {
@@ -74,12 +73,16 @@ public class RefreshTokenService {
     }
 
     if (current.getExpiryDate().isBefore(Instant.now())) {
+      refreshTokenRepository.revokeIfActive(current.getId());
       throw new BusinessValidationException("AUTH_REFRESH_TOKEN_EXPIRED");
     }
 
     accountStatusValidator.validate(user);
 
+    // Si une requête concurrente a consommé le token entre le SELECT et l'UPDATE,
+    // il s'agit d'une réutilisation concurrente suspecte -> révoquer toutes les sessions.
     if (refreshTokenRepository.revokeIfActive(current.getId()) == 0) {
+      revokeAllSessionsOnReuse(user);
       throw new BusinessValidationException("AUTH_REFRESH_TOKEN_REVOKED");
     }
 

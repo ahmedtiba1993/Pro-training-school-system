@@ -31,12 +31,13 @@ export class ChangePassword implements OnInit {
   });
 
   ngOnInit(): void {
-    const token = localStorage.getItem('token');
-    const forceChange = localStorage.getItem('forcePasswordChange') === 'true';
-    if (!token) {
+    const hasValidSession = this.authService.isAuthenticated?.() ?? this.authService.hasValidToken();
+    const forceChange = this.authService.isForcePasswordChange();
+
+    if (!hasValidSession) {
       this.router.navigate(['/auth/login']);
     } else if (!forceChange) {
-      const role = localStorage.getItem('role');
+      const role = this.authService.getUserRole();
       this.redirectByRole(role);
     }
   }
@@ -74,6 +75,8 @@ export class ChangePassword implements OnInit {
             this.errorMessage.set('Le nouveau mot de passe et sa confirmation ne correspondent pas.');
           } else if (rawError === 'USER_PASSWORD_TOO_WEAK' || rawError === 'PASSWORD_TOO_WEAK') {
             this.errorMessage.set('Le nouveau mot de passe est trop faible. Veuillez choisir un mot de passe plus sécurisé.');
+          } else if (rawError === 'USER_PASSWORD_CANNOT_BE_REUSED' || (typeof rawError === 'string' && rawError.includes('CANNOT_BE_REUSED'))) {
+            this.errorMessage.set('Le nouveau mot de passe doit être différent de votre mot de passe temporaire.');
           } else if (err?.error?.message) {
             this.errorMessage.set(err.error.message);
           } else {
@@ -99,7 +102,8 @@ export class ChangePassword implements OnInit {
         this.router.navigate(['/teacher/dashboard']);
         break;
       default:
-        this.router.navigate(['/']);
+        this.authService.clearAuthData?.();
+        this.router.navigate(['/auth/login']);
         break;
     }
   }

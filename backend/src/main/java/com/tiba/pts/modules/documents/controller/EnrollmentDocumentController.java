@@ -2,6 +2,7 @@ package com.tiba.pts.modules.documents.controller;
 
 import com.tiba.pts.core.dto.ApiResponse;
 import com.tiba.pts.modules.documents.dto.request.EnrollmentDocumentRequest;
+import com.tiba.pts.modules.documents.dto.request.EnrollmentDocumentUpdateRequest;
 import com.tiba.pts.modules.documents.dto.response.EnrollmentDocumentResponse;
 import com.tiba.pts.modules.documents.dto.response.EnrollmentDocumentSimpleResponse;
 import com.tiba.pts.modules.documents.service.EnrollmentDocumentService;
@@ -70,7 +71,7 @@ public class EnrollmentDocumentController {
   @PutMapping("/{id}")
   @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<Long>> updateDocument(
-      @PathVariable Long id, @Valid @RequestBody EnrollmentDocumentRequest request) {
+      @PathVariable Long id, @Valid @RequestBody EnrollmentDocumentUpdateRequest request) {
     Long updatedData = documentService.update(id, request);
     ApiResponse<Long> response =
         ApiResponse.success("DOCUMENTS_ENROLLMENT_DOCUMENT_UPDATED_SUCCESSFULLY", updatedData);

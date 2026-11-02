@@ -8,6 +8,7 @@ import com.tiba.pts.modules.academicyear.repository.AcademicYearRepository;
 import com.tiba.pts.modules.classmanagement.repository.ClassGroupRepository;
 import com.tiba.pts.modules.documents.domain.entity.EnrollmentDocument;
 import com.tiba.pts.modules.documents.dto.request.EnrollmentDocumentRequest;
+import com.tiba.pts.modules.documents.dto.request.EnrollmentDocumentUpdateRequest;
 import com.tiba.pts.modules.documents.dto.response.EnrollmentDocumentResponse;
 import com.tiba.pts.modules.documents.dto.response.EnrollmentDocumentSimpleResponse;
 import com.tiba.pts.modules.documents.mapper.EnrollmentDocumentMapper;
@@ -22,6 +23,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -47,16 +49,7 @@ public class EnrollmentDocumentService {
 
     EnrollmentDocument document = mapper.toEntity(request);
     document.setIsActive(false);
-
-    if (request.levelIds() != null && !request.levelIds().isEmpty()) {
-      List<Level> levels = levelRepository.findAllById(request.levelIds());
-
-      if (levels.size() != request.levelIds().size()) {
-        throw new ResourceNotFoundException("DOCUMENTS_LEVEL_NOT_FOUND");
-      }
-
-      document.setLevels(new HashSet<>(levels));
-    }
+    document.setLevels(resolveLevels(request.levelIds()));
 
     return documentRepository.save(document).getId();
   }
@@ -86,7 +79,7 @@ public class EnrollmentDocumentService {
   }
 
   @Transactional
-  public Long update(Long id, EnrollmentDocumentRequest request) {
+  public Long update(Long id, EnrollmentDocumentUpdateRequest request) {
 
     EnrollmentDocument document =
         documentRepository
@@ -100,30 +93,12 @@ public class EnrollmentDocumentService {
     }
 
     mapper.updateEntityFromRequest(request, document);
-
-    if (request.levelIds() != null && !request.levelIds().isEmpty()) {
-      List<Level> levels = levelRepository.findAllById(request.levelIds());
-
-      if (levels.size() != request.levelIds().size()) {
-        throw new ResourceNotFoundException("DOCUMENTS_LEVEL_NOT_FOUND");
-      }
-
-      document.setLevels(new HashSet<>(levels));
-    } else {
-      document.getLevels().clear();
-    }
+    document.setLevels(resolveLevels(request.levelIds()));
 
     EnrollmentDocument updatedDocument = documentRepository.save(document);
     return updatedDocument.getId();
   }
 
-  @Transactional(readOnly = true)
-  public EnrollmentDocument getRegistrationDocumentById(Long documentId) {
-    return documentRepository
-        .findById(documentId)
-        .orElseThrow(
-            () -> new ResourceNotFoundException("DOCUMENTS_ENROLLMENT_DOCUMENT_NOT_FOUND"));
-  }
 
   @Transactional(readOnly = true)
   public List<EnrollmentDocumentResponse> getDocumentsByLevelId(Long levelId) {
@@ -137,18 +112,8 @@ public class EnrollmentDocumentService {
 
   @Transactional(readOnly = true)
   public byte[] exportArabicEnrollmentForm(Long levelId) {
-    List<EnrollmentDocumentResponse> documents;
-    if (levelId != null) {
-      if (!levelRepository.existsById(levelId)) {
-        throw new ResourceNotFoundException("DOCUMENTS_LEVEL_NOT_FOUND");
-      }
-      documents =
-          documentRepository.findByLevelsIdAndIsActiveTrue(levelId).stream()
-              .map(mapper::toResponse)
-              .toList();
-    } else {
-      documents = this.getAllActive();
-    }
+    List<EnrollmentDocumentResponse> documents =
+        (levelId != null) ? this.getDocumentsByLevelId(levelId) : this.getAllActive();
 
     String currentAcademicYear =
         academicYearRepository.findByIsDefaultTrue().map(AcademicYear::getLabel).orElse(null);
@@ -168,5 +133,19 @@ public class EnrollmentDocumentService {
 
     List<EnrollmentDocument> documents = documentRepository.findByClassGroupId(classGroupId);
     return documents.stream().map(mapper::toSimpleResponse).toList();
+  }
+
+  private Set<Level> resolveLevels(Set<Long> levelIds) {
+    if (levelIds == null || levelIds.isEmpty()) {
+      return new HashSet<>();
+    }
+
+    List<Level> levels = levelRepository.findAllById(levelIds);
+
+    if (levels.size() != levelIds.size()) {
+      throw new ResourceNotFoundException("DOCUMENTS_LEVEL_NOT_FOUND");
+    }
+
+    return new HashSet<>(levels);
   }
 }

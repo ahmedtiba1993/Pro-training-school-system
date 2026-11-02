@@ -48,13 +48,19 @@ export class AccountSecurityComponent implements OnInit {
     this.errorMessage.set(null);
 
     const userId = this.authService.getUserIdFromToken();
-    if (!userId) {
+    const username = this.authService.getUsernameFromToken?.();
+
+    if (!userId && !username) {
       this.errorMessage.set("Impossible d'extraire l'identifiant utilisateur du jeton d'authentification.");
       this.isLoading.set(false);
       return;
     }
 
-    this.userService.getUserById(userId).subscribe({
+    const request$ = userId
+      ? this.userService.getUserById(userId)
+      : this.userService.getUserByUsername(username!);
+
+    request$.subscribe({
       next: (response) => {
         if (response.data) {
           this.user.set(response.data);
@@ -64,7 +70,6 @@ export class AccountSecurityComponent implements OnInit {
         this.isLoading.set(false);
       },
       error: (err) => {
-        console.error('Erreur lors de la récupération des détails utilisateur :', err);
         const backendMsg = err?.error?.message || 'Erreur lors de la récupération de vos informations.';
         this.errorMessage.set(backendMsg);
         this.isLoading.set(false);
@@ -126,9 +131,10 @@ export class AccountSecurityComponent implements OnInit {
     }).subscribe({
       next: () => {
         this.passwordLoading.set(false);
-        this.passwordSuccess.set('Votre mot de passe a été modifié avec succès.');
+        this.passwordSuccess.set('Votre mot de passe a été modifié avec succès. Veuillez vous reconnecter.');
         setTimeout(() => {
           this.closePasswordModal();
+          this.authService.forceLogout();
         }, 1500);
       },
       error: (err) => {
@@ -150,7 +156,11 @@ export class AccountSecurityComponent implements OnInit {
     if (rawError === 'USER_PASSWORD_TOO_WEAK' || rawError === 'PASSWORD_TOO_WEAK') {
       return 'Le nouveau mot de passe est trop faible. Veuillez choisir un mot de passe plus sécurisé.';
     }
-    if (rawError === 'USER_SAME_PASSWORD' || (typeof rawError === 'string' && rawError.includes('SAME_PASSWORD'))) {
+    if (
+      rawError === 'USER_SAME_PASSWORD' ||
+      rawError === 'USER_PASSWORD_CANNOT_BE_REUSED' ||
+      (typeof rawError === 'string' && (rawError.includes('SAME_PASSWORD') || rawError.includes('CANNOT_BE_REUSED')))
+    ) {
       return 'Le nouveau mot de passe doit être différent de votre mot de passe actuel.';
     }
 

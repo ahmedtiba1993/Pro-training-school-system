@@ -1,6 +1,8 @@
 package com.tiba.pts.core.security.config;
 
 import com.tiba.pts.core.dto.ApiResponse;
+import com.tiba.pts.core.security.filter.AuthOriginValidationFilter;
+import com.tiba.pts.core.security.filter.AuthRateLimitFilter;
 import com.tiba.pts.core.security.filter.ForcePasswordChangeFilter;
 import com.tiba.pts.core.security.jwt.JwtAuthFilter;
 import jakarta.servlet.http.HttpServletResponse;
@@ -13,14 +15,18 @@ import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import com.tiba.pts.core.security.service.AccountStatusValidator;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
@@ -47,6 +53,8 @@ public class SecurityConfig {
     "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html"
   };
 
+  private final AuthRateLimitFilter authRateLimitFilter;
+  private final AuthOriginValidationFilter authOriginValidationFilter;
   private final JwtAuthFilter jwtAuthFilter;
   private final ForcePasswordChangeFilter forcePasswordChangeFilter;
   private final Environment environment;
@@ -89,9 +97,28 @@ public class SecurityConfig {
               }
             })
         .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+        .addFilterBefore(authOriginValidationFilter, JwtAuthFilter.class)
+        .addFilterBefore(authRateLimitFilter, AuthOriginValidationFilter.class)
         .addFilterAfter(forcePasswordChangeFilter, JwtAuthFilter.class);
 
     return http.build();
+  }
+
+  @Bean
+  public FilterRegistrationBean<AuthRateLimitFilter> authRateLimitFilterRegistration() {
+    FilterRegistrationBean<AuthRateLimitFilter> registration =
+        new FilterRegistrationBean<>(authRateLimitFilter);
+    registration.setEnabled(false);
+    return registration;
+  }
+
+  @Bean
+  public FilterRegistrationBean<AuthOriginValidationFilter>
+      authOriginValidationFilterRegistration() {
+    FilterRegistrationBean<AuthOriginValidationFilter> registration =
+        new FilterRegistrationBean<>(authOriginValidationFilter);
+    registration.setEnabled(false);
+    return registration;
   }
 
   @Bean
@@ -127,6 +154,18 @@ public class SecurityConfig {
   @Bean
   public PasswordEncoder passwordEncoder() {
     return new BCryptPasswordEncoder();
+  }
+
+  @Bean
+  public AuthenticationProvider authenticationProvider(
+      UserDetailsService userDetailsService,
+      PasswordEncoder passwordEncoder,
+      AccountStatusValidator accountStatusValidator) {
+    DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
+    provider.setPasswordEncoder(passwordEncoder);
+    provider.setPreAuthenticationChecks(user -> {});
+    provider.setPostAuthenticationChecks(accountStatusValidator::validate);
+    return provider;
   }
 
   @Bean

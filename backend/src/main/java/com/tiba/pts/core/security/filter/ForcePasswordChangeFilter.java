@@ -75,10 +75,13 @@ public class ForcePasswordChangeFilter extends OncePerRequestFilter {
 
   /** Retire le context-path et le slash final eventuel. */
   private String extractApplicationPath(HttpServletRequest request) {
-    String path = request.getRequestURI();
-    String contextPath = request.getContextPath();
-    if (contextPath != null && !contextPath.isEmpty() && path.startsWith(contextPath)) {
-      path = path.substring(contextPath.length());
+    String path = request.getServletPath();
+    if (path == null || path.isEmpty()) {
+      path = request.getRequestURI();
+      String contextPath = request.getContextPath();
+      if (contextPath != null && !contextPath.isEmpty() && path.startsWith(contextPath)) {
+        path = path.substring(contextPath.length());
+      }
     }
     return (path.length() > 1 && path.endsWith("/")) ? path.substring(0, path.length() - 1) : path;
   }

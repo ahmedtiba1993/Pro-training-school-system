@@ -1,14 +1,11 @@
 package com.tiba.pts.core.security.service;
 
+import org.springframework.security.authentication.CredentialsExpiredException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.LockedException;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
-/**
- * Point unique de verification du statut d'un compte.
- * Utilise par le filtre JWT (chaque requete) et par la rotation du refresh token.
- */
 @Component
 public class AccountStatusValidator {
 
@@ -18,6 +15,9 @@ public class AccountStatusValidator {
     }
     if (!user.isEnabled() || !user.isAccountNonExpired()) {
       throw new DisabledException("AUTH_ACCOUNT_DISABLED");
+    }
+    if (!user.isCredentialsNonExpired()) {
+      throw new CredentialsExpiredException("AUTH_CREDENTIALS_EXPIRED");
     }
   }
 }

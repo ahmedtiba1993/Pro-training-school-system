@@ -7,12 +7,13 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
+import { UserInfo } from './user-info';
 
 
 export interface TokenRefreshResponse { 
     accessToken?: string;
-    refreshToken?: string;
     tokenType?: string;
     expiresIn?: number;
+    user?: UserInfo;
 }
 

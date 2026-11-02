@@ -30,7 +30,7 @@ public class JwtService {
 
   public JwtService(
       @Value("${jwt.secret}") String secret,
-      @Value("${jwt.expiration:1800}") long expirationInSeconds,
+      @Value("${jwt.expiration:900}") long expirationInSeconds,
       @Value("${jwt.issuer:pts-backend}") String issuer) {
     if (expirationInSeconds <= 0) {
       throw new IllegalStateException("jwt.expiration must be strictly positive");

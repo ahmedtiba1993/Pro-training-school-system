@@ -5,19 +5,24 @@ import com.tiba.pts.modules.documents.domain.enums.DocumentNature;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
-import org.apache.commons.lang3.StringUtils;
+import jakarta.validation.constraints.Size;
 
 import java.util.Set;
 
 public record EnrollmentDocumentRequest(
     @NotBlank(message = "DOCUMENTS_LABEL_REQUIRED")
+    @Size(max = 255, message = "DOCUMENTS_LABEL_SIZE_EXCEEDED")
     String label,
 
     @NotBlank(message = "DOCUMENTS_LABEL_AR_REQUIRED")
+    @Size(max = 255, message = "DOCUMENTS_LABEL_AR_SIZE_EXCEEDED")
     String labelAr,
 
     @NotBlank(message = "DOCUMENTS_CODE_REQUIRED")
+    @Size(max = 50, message = "DOCUMENTS_CODE_SIZE_EXCEEDED")
+    @Pattern(regexp = "^[a-zA-Z0-9_]+$", message = "DOCUMENTS_CODE_INVALID_FORMAT")
     String code,
 
     @NotNull(message = "DOCUMENTS_QUANTITY_REQUIRED")
@@ -40,19 +45,11 @@ public record EnrollmentDocumentRequest(
     if (label != null) {
       label = label.trim();
     }
-    if (code != null) {
-      code = normalizeCode(code);
+    if (labelAr != null) {
+      labelAr = labelAr.trim();
     }
-  }
-
-  private static String normalizeCode(String input) {
-    if (input == null) return null;
-
-    return StringUtils.stripAccents(input)
-        .toUpperCase()
-        .trim()
-        .replaceAll("[^A-Z0-9]+", "_")
-        .replaceAll("_+", "_")
-        .replaceAll("^_|_$", "");
+    if (code != null) {
+      code = code.trim().toUpperCase().replaceAll("\\s+", "_");
+    }
   }
 }

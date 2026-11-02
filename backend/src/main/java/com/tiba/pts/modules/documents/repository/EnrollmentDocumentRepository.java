@@ -18,8 +18,6 @@ public interface EnrollmentDocumentRepository extends JpaRepository<EnrollmentDo
   @Query("SELECT d FROM EnrollmentDocument d")
   List<EnrollmentDocument> findAllWithLevels();
 
-  @EntityGraph(attributePaths = {"levels"})
-  List<EnrollmentDocument> findByLevelsId(Long levelId);
 
   @EntityGraph(attributePaths = {"levels"})
   @Query("SELECT d FROM EnrollmentDocument d WHERE d.isActive = true")
@@ -29,7 +27,7 @@ public interface EnrollmentDocumentRepository extends JpaRepository<EnrollmentDo
   List<EnrollmentDocument> findByLevelsIdAndIsActiveTrue(Long levelId);
 
   @Query(
-      "SELECT DISTINCT d FROM EnrollmentDocument d JOIN d.levels l WHERE l.id = "
+      "SELECT DISTINCT d FROM EnrollmentDocument d JOIN d.levels l WHERE d.isActive = true AND l.id = "
           + "(SELECT cg.promotion.training.level.id FROM ClassGroup cg WHERE cg.id = :classGroupId)")
   List<EnrollmentDocument> findByClassGroupId(@Param("classGroupId") Long classGroupId);
 }

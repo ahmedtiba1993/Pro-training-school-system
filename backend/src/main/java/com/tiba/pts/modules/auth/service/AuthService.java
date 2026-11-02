@@ -4,8 +4,6 @@ import com.tiba.pts.core.exception.BusinessValidationException;
 import com.tiba.pts.core.security.jwt.JwtService;
 import com.tiba.pts.modules.auth.dto.AuthData;
 import com.tiba.pts.modules.auth.dto.AuthRequest;
-import com.tiba.pts.modules.auth.dto.request.LogoutRequest;
-import com.tiba.pts.modules.auth.dto.request.TokenRefreshRequest;
 import com.tiba.pts.modules.auth.dto.response.TokenRefreshResponse;
 import com.tiba.pts.modules.auth.mapper.AuthMapper;
 import com.tiba.pts.modules.auth.service.RefreshTokenService.IssuedRefreshToken;
@@ -29,8 +27,14 @@ public class AuthService {
   private final RefreshTokenService refreshTokenService;
   private final AuthMapper authMapper;
 
+  /** Internal login result: JSON response body + refresh token to be set as an HttpOnly cookie. */
+  public record LoginResult(AuthData authData, IssuedRefreshToken refreshToken) {}
+
+  /** Internal refresh result: JSON response body + rotated refresh token to be set as an HttpOnly cookie. */
+  public record RefreshResult(TokenRefreshResponse response, IssuedRefreshToken refreshToken) {}
+
   @Transactional
-  public AuthData login(AuthRequest request) {
+  public LoginResult login(AuthRequest request) {
     Authentication authentication =
         authenticationManager.authenticate(
             UsernamePasswordAuthenticationToken.unauthenticated(
@@ -39,29 +43,43 @@ public class AuthService {
     User user = (User) authentication.getPrincipal();
     IssuedRefreshToken refreshToken = refreshTokenService.createRefreshToken(user);
 
-    return AuthData.builder()
-        .token(jwtService.generateToken(user))
-        .refreshToken(refreshToken.rawToken())
-        .type(TOKEN_TYPE)
-        .expiresIn(jwtService.getExpirationInSeconds())
-        .user(authMapper.toUserInfo(user))
-        .build();
+    AuthData authData =
+        AuthData.builder()
+            .token(jwtService.generateToken(user))
+            .type(TOKEN_TYPE)
+            .expiresIn(jwtService.getExpirationInSeconds())
+            .user(authMapper.toUserInfo(user))
+            .build();
+
+    return new LoginResult(authData, refreshToken);
   }
 
   @Transactional(noRollbackFor = BusinessValidationException.class)
-  public TokenRefreshResponse refreshToken(TokenRefreshRequest request) {
-    RotatedRefreshToken rotated = refreshTokenService.rotateRefreshToken(request.refreshToken());
+  public RefreshResult refreshToken(String rawRefreshToken) {
+    if (rawRefreshToken == null || rawRefreshToken.isBlank()) {
+      throw new BusinessValidationException("AUTH_REFRESH_TOKEN_MISSING");
+    }
 
-    return TokenRefreshResponse.builder()
-        .accessToken(jwtService.generateToken(rotated.user()))
-        .refreshToken(rotated.refreshToken().rawToken())
-        .tokenType(TOKEN_TYPE)
-        .expiresIn(jwtService.getExpirationInSeconds())
-        .build();
+    RotatedRefreshToken rotated = refreshTokenService.rotateRefreshToken(rawRefreshToken);
+    User user = rotated.user();
+
+    TokenRefreshResponse response =
+        TokenRefreshResponse.builder()
+            .accessToken(jwtService.generateToken(user))
+            .tokenType(TOKEN_TYPE)
+            .expiresIn(jwtService.getExpirationInSeconds())
+            .user(authMapper.toUserInfo(user))
+            .build();
+
+    return new RefreshResult(response, rotated.refreshToken());
   }
 
+  /** Revokes the refresh token if present. Idempotent: missing cookie results in a no-op. */
   @Transactional
-  public void logout(LogoutRequest request) {
-    refreshTokenService.revokeToken(request.refreshToken());
+  public void logout(String rawRefreshToken) {
+    if (rawRefreshToken == null || rawRefreshToken.isBlank()) {
+      return;
+    }
+    refreshTokenService.revokeToken(rawRefreshToken);
   }
 }

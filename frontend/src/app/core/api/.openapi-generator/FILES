@@ -223,6 +223,7 @@ model/default-period-response.ts
 model/enrollment-document-request.ts
 model/enrollment-document-response.ts
 model/enrollment-document-simple-response.ts
+model/enrollment-document-update-request.ts
 model/enrollment-list-response.ts
 model/enrollment-request.ts
 model/enrollment-response.ts
@@ -251,7 +252,6 @@ model/holiday-response.ts
 model/level-request.ts
 model/level-response.ts
 model/level-summary-response.ts
-model/logout-request.ts
 model/models.ts
 model/ongoing-promotion-response.ts
 model/page-response-academic-year-response.ts
@@ -334,7 +334,6 @@ model/timetable-slot-info-response.ts
 model/timetable-slot-request.ts
 model/timetable-teacher-view-response.ts
 model/timetable-view-response.ts
-model/token-refresh-request.ts
 model/token-refresh-response.ts
 model/training-request.ts
 model/training-response.ts

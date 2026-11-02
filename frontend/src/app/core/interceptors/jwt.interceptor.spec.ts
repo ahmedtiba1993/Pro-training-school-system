@@ -1,14 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import {
-  HttpClient,
   HttpErrorResponse,
   HttpHandlerFn,
   HttpRequest,
-  HttpResponse,
-  provideHttpClient,
-  withInterceptors
+  HttpResponse
 } from '@angular/common/http';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { authInterceptor, IS_RETRIED_REQUEST } from './jwt.interceptor';
 import { AuthService } from '../auth/auth.service';
@@ -16,23 +13,21 @@ import { AuthService } from '../auth/auth.service';
 describe('authInterceptor', () => {
   let mockAuthService: {
     getToken: ReturnType<typeof vi.fn>;
-    getRefreshToken: ReturnType<typeof vi.fn>;
     refreshToken: ReturnType<typeof vi.fn>;
     forceLogout: ReturnType<typeof vi.fn>;
+    redirectToChangePassword: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
     mockAuthService = {
       getToken: vi.fn(),
-      getRefreshToken: vi.fn(),
       refreshToken: vi.fn(),
-      forceLogout: vi.fn()
+      forceLogout: vi.fn(),
+      redirectToChangePassword: vi.fn()
     };
 
     TestBed.configureTestingModule({
-      providers: [
-        { provide: AuthService, useValue: mockAuthService }
-      ]
+      providers: [{ provide: AuthService, useValue: mockAuthService }]
     });
   });
 
@@ -40,7 +35,7 @@ describe('authInterceptor', () => {
     vi.restoreAllMocks();
   });
 
-  it('devrait ajouter le header Authorization sur une requête protégée si un token existe', () => {
+  it('should attach Authorization header on protected requests when a token exists in memory', () => {
     mockAuthService.getToken.mockReturnValue('my-access-token');
 
     const req = new HttpRequest<unknown>('GET', '/api/courses');
@@ -56,13 +51,14 @@ describe('authInterceptor', () => {
 
     expect(capturedReq).not.toBeNull();
     expect(capturedReq!.headers.get('Authorization')).toBe('Bearer my-access-token');
+    expect(capturedReq!.withCredentials).toBe(false);
   });
 
-  it('ne devrait PAS ajouter de header Authorization sur /api/auth/login et /api/auth/refresh', () => {
+  it('should enable withCredentials on /api/auth/* and NOT attach Authorization on login or refresh', () => {
     mockAuthService.getToken.mockReturnValue('my-access-token');
 
     const loginReq = new HttpRequest<unknown>('POST', '/api/auth/login', {});
-    const refreshReq = new HttpRequest<unknown>('POST', '/api/auth/refresh', {});
+    const refreshReq = new HttpRequest<unknown>('POST', '/api/auth/refresh', null);
 
     let capturedLoginReq: HttpRequest<unknown> | null = null;
     let capturedRefreshReq: HttpRequest<unknown> | null = null;
@@ -80,18 +76,18 @@ describe('authInterceptor', () => {
     });
 
     expect(capturedLoginReq!.headers.has('Authorization')).toBe(false);
+    expect(capturedLoginReq!.withCredentials).toBe(true);
     expect(capturedRefreshReq!.headers.has('Authorization')).toBe(false);
+    expect(capturedRefreshReq!.withCredentials).toBe(true);
   });
 
-  it('devrait rafraîchir le token et rejouer la requête lors d\'une erreur 401', () => {
+  it('should refresh token via HttpOnly cookie and replay original request on 401 error', () => {
     mockAuthService.getToken.mockReturnValue('expired-access-token');
-    mockAuthService.getRefreshToken.mockReturnValue('valid-refresh-token');
     mockAuthService.refreshToken.mockReturnValue(
       of({
         success: true,
         data: {
-          accessToken: 'refreshed-new-access-token',
-          refreshToken: 'new-rotated-refresh-token'
+          accessToken: 'refreshed-new-access-token'
         }
       })
     );
@@ -104,10 +100,10 @@ describe('authInterceptor', () => {
       callCount++;
       handledRequests.push(r);
       if (callCount === 1) {
-        // Premier appel: 401 Unauthorized
-        return throwError(() => new HttpErrorResponse({ status: 401, statusText: 'Unauthorized' }));
+        return throwError(
+          () => new HttpErrorResponse({ status: 401, statusText: 'Unauthorized' })
+        );
       }
-      // Rejeu après refresh: 200 OK
       return of(new HttpResponse({ status: 200 }));
     };
 
@@ -120,40 +116,19 @@ describe('authInterceptor', () => {
       });
     });
 
-    expect(mockAuthService.refreshToken).toHaveBeenCalled();
+    expect(mockAuthService.refreshToken).toHaveBeenCalledTimes(1);
     expect(callCount).toBe(2);
-    expect(handledRequests[1].headers.get('Authorization')).toBe('Bearer refreshed-new-access-token');
+    expect(handledRequests[1].headers.get('Authorization')).toBe(
+      'Bearer refreshed-new-access-token'
+    );
     expect(handledRequests[1].context.get(IS_RETRIED_REQUEST)).toBe(true);
     expect(completed).toBe(true);
   });
 
-  it('devrait déconnecter si une erreur 401 survient et qu\'aucun refresh token n\'est disponible', () => {
-    mockAuthService.getToken.mockReturnValue('expired-access-token');
-    mockAuthService.getRefreshToken.mockReturnValue(null);
-
-    const req = new HttpRequest<unknown>('GET', '/api/students');
+  it('should force logout if /api/auth/refresh itself returns 401, 403 or 409', () => {
+    const refreshReq = new HttpRequest<unknown>('POST', '/api/auth/refresh', null);
     const next: HttpHandlerFn = () =>
-      throwError(() => new HttpErrorResponse({ status: 401, statusText: 'Unauthorized' }));
-
-    let errorThrown = false;
-    TestBed.runInInjectionContext(() => {
-      authInterceptor(req, next).subscribe({
-        error: () => {
-          errorThrown = true;
-        }
-      });
-    });
-
-    expect(mockAuthService.forceLogout).toHaveBeenCalled();
-    expect(errorThrown).toBe(true);
-  });
-
-  it('devrait déconnecter si le endpoint /api/auth/refresh lui-même retourne 401', () => {
-    const refreshReq = new HttpRequest<unknown>('POST', '/api/auth/refresh', {
-      refreshToken: 'bad-token'
-    });
-    const next: HttpHandlerFn = () =>
-      throwError(() => new HttpErrorResponse({ status: 401, statusText: 'Unauthorized' }));
+      throwError(() => new HttpErrorResponse({ status: 409, statusText: 'Conflict' }));
 
     let errorThrown = false;
     TestBed.runInInjectionContext(() => {
@@ -169,7 +144,33 @@ describe('authInterceptor', () => {
     expect(errorThrown).toBe(true);
   });
 
-  it('devrait déconnecter immédiatement l\'utilisateur en cas d\'erreur AUTH_FORCE_PASSWORD_CHANGE', () => {
+  it('should release all concurrent in-flight requests with error if refresh fails', () => {
+    mockAuthService.getToken.mockReturnValue('expired-access-token');
+
+    const refreshSubject = new Subject<any>();
+    mockAuthService.refreshToken.mockReturnValue(refreshSubject.asObservable());
+
+    const req1 = new HttpRequest<unknown>('GET', '/api/students');
+    const req2 = new HttpRequest<unknown>('GET', '/api/teachers');
+    const req3 = new HttpRequest<unknown>('GET', '/api/courses');
+    const next: HttpHandlerFn = () =>
+      throwError(() => new HttpErrorResponse({ status: 401, statusText: 'Unauthorized' }));
+
+    let errorsCount = 0;
+
+    TestBed.runInInjectionContext(() => {
+      authInterceptor(req1, next).subscribe({ error: () => errorsCount++ });
+      authInterceptor(req2, next).subscribe({ error: () => errorsCount++ });
+      authInterceptor(req3, next).subscribe({ error: () => errorsCount++ });
+    });
+
+    refreshSubject.error(new HttpErrorResponse({ status: 409, statusText: 'Conflict' }));
+
+    expect(errorsCount).toBe(3);
+    expect(mockAuthService.forceLogout).toHaveBeenCalled();
+  });
+
+  it('should redirect user to /auth/change-password on AUTH_FORCE_PASSWORD_CHANGE error', () => {
     mockAuthService.getToken.mockReturnValue('my-token');
 
     const req = new HttpRequest<unknown>('GET', '/api/v1/users');
@@ -194,7 +195,7 @@ describe('authInterceptor', () => {
       });
     });
 
-    expect(mockAuthService.forceLogout).toHaveBeenCalled();
+    expect(mockAuthService.redirectToChangePassword).toHaveBeenCalled();
     expect(errorThrown).toBe(true);
   });
 });

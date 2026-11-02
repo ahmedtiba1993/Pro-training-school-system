@@ -241,4 +241,52 @@ class ForcePasswordChangeFilterTest {
     assertInstanceOf(AccessDeniedException.class, resolved);
     assertEquals("AUTH_FORCE_PASSWORD_CHANGE", resolved.getMessage());
   }
+
+  @Test
+  void doFilterInternal_whenPathUsesServletPathWithMatrixParameters_shouldAllowRequest()
+      throws Exception {
+    User user =
+        User.builder()
+            .id(1L)
+            .username("teacher1")
+            .role(Role.ROLE_TEACHER)
+            .status(UserStatus.ACTIVE)
+            .forcePasswordChange(true)
+            .build();
+
+    setAuthenticatedUser(user);
+    when(request.getServletPath()).thenReturn("/api/v1/users/change-password-first-login");
+    lenient().when(request.getRequestURI()).thenReturn("/api/v1/users/change-password-first-login;param=123");
+
+    filter.doFilterInternal(request, response, filterChain);
+
+    verify(filterChain).doFilter(request, response);
+    verifyNoInteractions(resolver);
+  }
+
+  @Test
+  void doFilterInternal_whenProtectedPathUsesServletPath_shouldResolveAccessDeniedException()
+      throws Exception {
+    User user =
+        User.builder()
+            .id(1L)
+            .username("teacher1")
+            .role(Role.ROLE_TEACHER)
+            .status(UserStatus.ACTIVE)
+            .forcePasswordChange(true)
+            .build();
+
+    setAuthenticatedUser(user);
+    when(request.getServletPath()).thenReturn("/api/v1/courses");
+
+    filter.doFilterInternal(request, response, filterChain);
+
+    ArgumentCaptor<Exception> captor = ArgumentCaptor.forClass(Exception.class);
+    verify(resolver).resolveException(eq(request), eq(response), isNull(), captor.capture());
+    verify(filterChain, never()).doFilter(any(), any());
+
+    Exception resolved = captor.getValue();
+    assertInstanceOf(AccessDeniedException.class, resolved);
+    assertEquals("AUTH_FORCE_PASSWORD_CHANGE", resolved.getMessage());
+  }
 }

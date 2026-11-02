@@ -81,4 +81,10 @@ class JwtServiceTest {
     assertThrows(IllegalStateException.class, () -> new JwtService(testSecret, 0L, testIssuer));
     assertThrows(IllegalStateException.class, () -> new JwtService(testSecret, -10L, testIssuer));
   }
+
+  @Test
+  void getExpirationInSeconds_shouldReturnConfiguredExpiration() {
+    JwtService defaultTtlService = new JwtService(testSecret, 900L, testIssuer);
+    assertEquals(900L, defaultTtlService.getExpirationInSeconds());
+  }
 }

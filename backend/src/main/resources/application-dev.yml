@@ -18,7 +18,7 @@ spring:
       enabled: true
       path: /h2-console
       settings:
-        web-allow-others: true
+        web-allow-others: false
 
   jpa:
     database-platform: org.hibernate.dialect.H2Dialect
@@ -43,11 +43,16 @@ logging:
     org.hibernate.orm.jdbc.bind: TRACE
 
 jwt:
-  secret: 0619Oaz0w+CrG8qQc36UHreZXI6qXs6zBZgL/LXJVGI=
-  expiration: 86400
+  secret: ${JWT_SECRET:0619Oaz0w+CrG8qQc36UHreZXI6qXs6zBZgL/LXJVGI=}
+  expiration: 900
   refresh-token-expiration: 2592000
 
 app:
+  auth:
+    refresh-cookie:
+      path: /api/auth
+      secure: false
+      same-site: Strict
   cors:
     allowed-origins: http://localhost:4200
   storage:

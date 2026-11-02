@@ -1,12 +1,9 @@
 package com.tiba.pts.modules.auth.service;
 
+import com.tiba.pts.core.exception.BusinessValidationException;
 import com.tiba.pts.core.security.jwt.JwtService;
-import com.tiba.pts.modules.auth.dto.AuthData;
 import com.tiba.pts.modules.auth.dto.AuthRequest;
 import com.tiba.pts.modules.auth.dto.UserInfo;
-import com.tiba.pts.modules.auth.dto.request.LogoutRequest;
-import com.tiba.pts.modules.auth.dto.request.TokenRefreshRequest;
-import com.tiba.pts.modules.auth.dto.response.TokenRefreshResponse;
 import com.tiba.pts.modules.auth.mapper.AuthMapper;
 import com.tiba.pts.modules.auth.service.RefreshTokenService.IssuedRefreshToken;
 import com.tiba.pts.modules.auth.service.RefreshTokenService.RotatedRefreshToken;
@@ -50,7 +47,7 @@ class AuthServiceTest {
   private AuthService authService;
 
   @Test
-  void login_success_shouldReturnAuthDataWithTokenAndUserInfo() {
+  void login_success_shouldReturnLoginResultWithAuthDataAndIssuedRefreshToken() {
     AuthRequest request = new AuthRequest("admin_user", "password123");
     User user =
         User.builder()
@@ -80,17 +77,18 @@ class AuthServiceTest {
     when(refreshTokenService.createRefreshToken(user)).thenReturn(issuedRefreshToken);
     when(authMapper.toUserInfo(user)).thenReturn(userInfo);
 
-    AuthData result = authService.login(request);
+    AuthService.LoginResult result = authService.login(request);
 
     assertNotNull(result);
-    assertEquals("mock.jwt.token", result.getToken());
-    assertEquals("mock.raw.refresh.token", result.getRefreshToken());
-    assertEquals("Bearer", result.getType());
-    assertEquals(1800L, result.getExpiresIn());
-    assertNotNull(result.getUser());
-    assertEquals("admin_user", result.getUser().getUsername());
-    assertEquals("ROLE_ADMIN", result.getUser().getRole());
-    assertFalse(result.getUser().isForcePasswordChange());
+    assertNotNull(result.authData());
+    assertEquals("mock.jwt.token", result.authData().getToken());
+    assertEquals("Bearer", result.authData().getType());
+    assertEquals(1800L, result.authData().getExpiresIn());
+    assertNotNull(result.authData().getUser());
+    assertEquals("admin_user", result.authData().getUser().getUsername());
+    assertEquals("ROLE_ADMIN", result.authData().getUser().getRole());
+    assertFalse(result.authData().getUser().isForcePasswordChange());
+    assertEquals("mock.raw.refresh.token", result.refreshToken().rawToken());
 
     verify(authenticationManager).authenticate(any(UsernamePasswordAuthenticationToken.class));
     verify(jwtService).generateToken(user);
@@ -133,14 +131,22 @@ class AuthServiceTest {
   }
 
   @Test
-  void refreshToken_success_shouldReturnNewAccessTokenAndRotatedRefreshToken() {
-    TokenRefreshRequest request = new TokenRefreshRequest("valid.refresh.token");
+  void refreshToken_success_shouldReturnRefreshResultWithUserInfoAndRotatedCookieToken() {
     User user =
         User.builder()
             .id(1L)
             .username("admin_user")
             .role(Role.ROLE_ADMIN)
             .status(UserStatus.ACTIVE)
+            .forcePasswordChange(false)
+            .build();
+
+    UserInfo userInfo =
+        UserInfo.builder()
+            .id(1L)
+            .username("admin_user")
+            .role("ROLE_ADMIN")
+            .forcePasswordChange(false)
             .build();
 
     IssuedRefreshToken newIssuedToken =
@@ -150,27 +156,52 @@ class AuthServiceTest {
     when(refreshTokenService.rotateRefreshToken("valid.refresh.token")).thenReturn(rotatedResult);
     when(jwtService.generateToken(user)).thenReturn("new.access.token");
     when(jwtService.getExpirationInSeconds()).thenReturn(1800L);
+    when(authMapper.toUserInfo(user)).thenReturn(userInfo);
 
-    TokenRefreshResponse response = authService.refreshToken(request);
+    AuthService.RefreshResult result = authService.refreshToken("valid.refresh.token");
 
-    assertNotNull(response);
-    assertEquals("new.access.token", response.getAccessToken());
-    assertEquals("new.raw.rotated.token", response.getRefreshToken());
-    assertEquals("Bearer", response.getTokenType());
-    assertEquals(1800L, response.getExpiresIn());
+    assertNotNull(result);
+    assertEquals("new.access.token", result.response().getAccessToken());
+    assertEquals("Bearer", result.response().getTokenType());
+    assertEquals(1800L, result.response().getExpiresIn());
+    assertNotNull(result.response().getUser());
+    assertEquals("admin_user", result.response().getUser().getUsername());
+    assertEquals("ROLE_ADMIN", result.response().getUser().getRole());
+    assertEquals("new.raw.rotated.token", result.refreshToken().rawToken());
 
     verify(refreshTokenService).rotateRefreshToken("valid.refresh.token");
     verify(jwtService).generateToken(user);
     verify(jwtService).getExpirationInSeconds();
+    verify(authMapper).toUserInfo(user);
   }
 
   @Test
-  void logout_shouldCallRefreshTokenServiceRevokeToken() {
-    LogoutRequest request = new LogoutRequest("token-to-revoke");
+  void refreshToken_missingOrBlankToken_shouldThrowBusinessValidationException() {
+    BusinessValidationException exNull =
+        assertThrows(BusinessValidationException.class, () -> authService.refreshToken(null));
+    assertEquals("AUTH_REFRESH_TOKEN_MISSING", exNull.getMessage());
+
+    BusinessValidationException exBlank =
+        assertThrows(BusinessValidationException.class, () -> authService.refreshToken("   "));
+    assertEquals("AUTH_REFRESH_TOKEN_MISSING", exBlank.getMessage());
+
+    verifyNoInteractions(refreshTokenService);
+  }
+
+  @Test
+  void logout_shouldCallRefreshTokenServiceRevokeToken_whenTokenPresent() {
     doNothing().when(refreshTokenService).revokeToken("token-to-revoke");
 
-    authService.logout(request);
+    authService.logout("token-to-revoke");
 
     verify(refreshTokenService).revokeToken("token-to-revoke");
+  }
+
+  @Test
+  void logout_shouldBeIdempotent_whenTokenNullOrBlank() {
+    authService.logout(null);
+    authService.logout("  ");
+
+    verifyNoInteractions(refreshTokenService);
   }
 }

@@ -12,7 +12,6 @@ import { UserInfo } from './user-info';
 
 export interface AuthData { 
     token?: string;
-    refreshToken?: string;
     type?: string;
     expiresIn?: number;
     user?: UserInfo;

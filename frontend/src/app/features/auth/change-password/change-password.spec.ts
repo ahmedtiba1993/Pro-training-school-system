@@ -1,4 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { ChangePassword } from './change-password';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ToastService } from '../../../shared/services/toast.service';
@@ -13,11 +15,21 @@ describe('ChangePassword', () => {
       imports: [ChangePassword],
       providers: [
         {
+          provide: Router,
+          useValue: {
+            navigate: vi.fn()
+          }
+        },
+        {
           provide: AuthService,
           useValue: {
             changePasswordFirstLogin: () => of({}),
             logout: () => {},
-            hasValidToken: () => true
+            isAuthenticated: () => true,
+            hasValidToken: () => true,
+            isForcePasswordChange: () => true,
+            getUserRole: () => 'ROLE_STUDENT',
+            clearAuthData: () => {}
           }
         },
         {
@@ -28,8 +40,7 @@ describe('ChangePassword', () => {
           }
         }
       ]
-    })
-    .compileComponents();
+    }).compileComponents();
 
     fixture = TestBed.createComponent(ChangePassword);
     component = fixture.componentInstance;

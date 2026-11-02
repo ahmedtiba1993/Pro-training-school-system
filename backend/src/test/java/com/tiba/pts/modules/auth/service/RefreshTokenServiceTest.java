@@ -1,7 +1,6 @@
 package com.tiba.pts.modules.auth.service;
 
 import com.tiba.pts.core.exception.BusinessValidationException;
-import com.tiba.pts.core.exception.ResourceNotFoundException;
 import com.tiba.pts.core.security.service.AccountStatusValidator;
 import com.tiba.pts.modules.auth.domain.entity.RefreshToken;
 import com.tiba.pts.modules.auth.repository.RefreshTokenRepository;
@@ -99,16 +98,16 @@ class RefreshTokenServiceTest {
   }
 
   @Test
-  void rotateRefreshToken_notFound_shouldThrowResourceNotFoundException() {
+  void rotateRefreshToken_notFound_shouldThrowBusinessValidationException() {
     String rawToken = "unknown-token";
     String tokenHash = RefreshTokenService.hash(rawToken);
     when(refreshTokenRepository.findByTokenHashWithUser(tokenHash)).thenReturn(Optional.empty());
 
-    ResourceNotFoundException exception =
+    BusinessValidationException exception =
         assertThrows(
-            ResourceNotFoundException.class, () -> refreshTokenService.rotateRefreshToken(rawToken));
+            BusinessValidationException.class, () -> refreshTokenService.rotateRefreshToken(rawToken));
 
-    assertEquals("AUTH_REFRESH_TOKEN_NOT_FOUND", exception.getMessage());
+    assertEquals("AUTH_REFRESH_TOKEN_INVALID", exception.getMessage());
   }
 
   @Test
@@ -159,12 +158,12 @@ class RefreshTokenServiceTest {
             BusinessValidationException.class, () -> refreshTokenService.rotateRefreshToken(rawToken));
 
     assertEquals("AUTH_REFRESH_TOKEN_EXPIRED", exception.getMessage());
+    verify(refreshTokenRepository).revokeIfActive(10L);
     verify(refreshTokenRepository, never()).revokeAllByUser(any());
-    verify(refreshTokenRepository, never()).revokeIfActive(any());
   }
 
   @Test
-  void rotateRefreshToken_concurrencyLost_shouldThrowBusinessValidationExceptionWithoutRevokingAll() {
+  void rotateRefreshToken_concurrencyLost_shouldRevokeAllSessionsAndThrowBusinessValidationException() {
     String rawToken = "concurrent-token";
     String tokenHash = RefreshTokenService.hash(rawToken);
 
@@ -186,7 +185,7 @@ class RefreshTokenServiceTest {
             BusinessValidationException.class, () -> refreshTokenService.rotateRefreshToken(rawToken));
 
     assertEquals("AUTH_REFRESH_TOKEN_REVOKED", exception.getMessage());
-    verify(refreshTokenRepository, never()).revokeAllByUser(any());
+    verify(refreshTokenRepository).revokeAllByUser(mockUser);
     verify(refreshTokenRepository, never()).save(any());
   }
 

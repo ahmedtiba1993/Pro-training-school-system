@@ -1,41 +1,67 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import {
+  ActivatedRouteSnapshot,
+  CanActivateChildFn,
+  CanActivateFn,
+  Router,
+  UrlTree
+} from '@angular/router';
+import { Observable, of } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { AuthService } from '../auth/auth.service';
 
-export const roleGuard: CanActivateFn = (route, state) => {
-  const router = inject(Router);
-  const authService = inject(AuthService); // Injecting your AuthService
+function resolveExpectedRoles(route: ActivatedRouteSnapshot): string[] | undefined {
+  let current: ActivatedRouteSnapshot | null = route;
+  while (current) {
+    const roles = current.data?.['roles'] as string[] | undefined;
+    if (roles && roles.length > 0) {
+      return roles;
+    }
+    current = current.parent;
+  }
+  return undefined;
+}
 
-  // Check if the token is valid and not expired.
-  // (The hasValidToken method will automatically remove the token/role from localStorage if expired)
-  if (!authService.hasValidToken()) {
-    router.navigate(['/auth/login']);
-    return false;
+function evaluateRoleAccess(
+  route: ActivatedRouteSnapshot,
+  authService: AuthService,
+  router: Router
+): boolean | UrlTree {
+  if (authService.isForcePasswordChange()) {
+    return router.createUrlTree(['/auth/change-password']);
   }
 
-  // Force password change check
-  const forceChange = localStorage.getItem('forcePasswordChange') === 'true';
-  if (forceChange) {
-    router.navigate(['/auth/change-password']);
-    return false;
-  }
+  const userRole = authService.getUserRole();
+  const expectedRoles = resolveExpectedRoles(route);
 
-  // If the token is valid, verify the roles
-  const userRole = localStorage.getItem('role');
-  const expectedRoles = route.data['roles'] as Array<string>;
-
-  // If the user possesses the required role -> Access granted
   if (userRole && expectedRoles && expectedRoles.includes(userRole)) {
     return true;
   }
 
-  // If there is no role in localStorage (anomaly) -> Redirect to Login
   if (!userRole) {
-    router.navigate(['/auth/login']);
-    return false;
+    authService.clearAuthData();
+    return router.createUrlTree(['/auth/login']);
   }
 
-  // If authenticated but lacks permission (e.g., Teacher trying to access Admin) -> 403 Error
-  router.navigate(['/error'], { queryParams: { code: '403' } });
-  return false;
+  return router.createUrlTree(['/error'], { queryParams: { code: '403' } });
+}
+
+export const roleGuard: CanActivateFn & CanActivateChildFn = (
+  route
+): Observable<boolean | UrlTree> | boolean | UrlTree => {
+  const router = inject(Router);
+  const authService = inject(AuthService);
+
+  if (authService.isAuthenticated()) {
+    return evaluateRoleAccess(route, authService, router);
+  }
+
+  return authService.restoreSession().pipe(
+    map((restored) => {
+      if (!restored) {
+        return router.createUrlTree(['/auth/login']);
+      }
+      return evaluateRoleAccess(route, authService, router);
+    })
+  );
 };

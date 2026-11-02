@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.CredentialsExpiredException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.LockedException;
 import org.springframework.validation.FieldError;
@@ -37,6 +38,11 @@ public class GlobalExceptionHandler {
     if ("AUTH_FORCE_PASSWORD_CHANGE".equals(ex.getMessage())) {
       ApiResponse<Void> response =
           ApiResponse.error("Password change is required before accessing any resource", "AUTH_FORCE_PASSWORD_CHANGE");
+      return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
+    }
+    if ("AUTH_ORIGIN_NOT_ALLOWED".equals(ex.getMessage())) {
+      ApiResponse<Void> response =
+          ApiResponse.error("Request origin is not allowed", "AUTH_ORIGIN_NOT_ALLOWED");
       return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
     }
     ApiResponse<Void> response =
@@ -86,17 +92,9 @@ public class GlobalExceptionHandler {
 
   @ExceptionHandler(HttpMessageNotReadableException.class)
   public ResponseEntity<ApiResponse<Void>> handleJsonErrors(HttpMessageNotReadableException ex) {
-
-    String rawMessage = ex.getMessage();
-    String cleanMessage = "Malformed JSON request";
-    if (rawMessage != null && rawMessage.contains(":")) {
-      cleanMessage = rawMessage.split(":")[1].trim();
-
-      if (cleanMessage.contains(";")) {
-        cleanMessage = cleanMessage.split(";")[0].trim();
-      }
-    }
-    ApiResponse<Void> response = ApiResponse.error(cleanMessage, "ERR_JSON_PARSE");
+    log.debug("Malformed JSON request: {}", ex.getMessage());
+    ApiResponse<Void> response =
+        ApiResponse.error("Malformed JSON request", "ERR_JSON_PARSE");
     return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
   }
 
@@ -150,6 +148,15 @@ public class GlobalExceptionHandler {
   public ResponseEntity<ApiResponse<Void>> handleLockedException(LockedException ex) {
     ApiResponse<Void> response =
         ApiResponse.error("User account is temporarily suspended", "ACCOUNT_SUSPENDED");
+    return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
+  }
+
+  /** Catcher for EXPIRED CREDENTIALS status (isCredentialsNonExpired = false) */
+  @ExceptionHandler(CredentialsExpiredException.class)
+  public ResponseEntity<ApiResponse<Void>> handleCredentialsExpiredException(
+      CredentialsExpiredException ex) {
+    ApiResponse<Void> response =
+        ApiResponse.error("User credentials have expired", "AUTH_CREDENTIALS_EXPIRED");
     return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
   }
 }

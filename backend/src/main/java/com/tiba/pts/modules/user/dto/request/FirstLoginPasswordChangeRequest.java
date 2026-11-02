@@ -4,19 +4,15 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import lombok.Getter;
-import lombok.Setter;
 
-@Getter
-@Setter
-public class FirstLoginPasswordChangeRequest {
+public record FirstLoginPasswordChangeRequest(
+    @NotBlank(message = "USER_NEW_PASSWORD_REQUIRED")
+    @Size(min = 8, max = 128, message = "USER_PASSWORD_INVALID_LENGTH")
+    String newPassword,
 
-  @NotBlank(message = "NEW_PASSWORD_REQUIRED")
-  @Size(min = 6, message = "PASSWORD_TOO_SHORT")
-  private String newPassword;
-
-  @NotBlank(message = "CONFIRM_PASSWORD_REQUIRED")
-  private String confirmNewPassword;
+    @NotBlank(message = "USER_CONFIRM_PASSWORD_REQUIRED")
+    String confirmNewPassword
+) {
 
   @JsonIgnore
   @AssertTrue(message = "PASSWORDS_DO_NOT_MATCH")

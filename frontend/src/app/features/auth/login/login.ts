@@ -30,15 +30,18 @@ export class Login implements OnInit {
   });
 
   ngOnInit(): void {
-    if (this.authService.hasValidToken()) {
-      const role = localStorage.getItem('role');
-      this.redirectByRole(role);
+    if (this.authService.isAuthenticated()) {
+      const role = this.authService.getUserRole();
+      if (role || this.authService.isForcePasswordChange()) {
+        this.redirectByRole(role);
+      } else {
+        this.authService.clearAuthData();
+      }
     }
   }
 
   private redirectByRole(role: string | null): void {
-    const forceChange = localStorage.getItem('forcePasswordChange') === 'true';
-    if (forceChange) {
+    if (this.authService.isForcePasswordChange()) {
       this.router.navigate(['/auth/change-password']);
       return;
     }
@@ -57,7 +60,10 @@ export class Login implements OnInit {
         this.router.navigate(['/teacher/dashboard']);
         break;
       default:
-        this.router.navigate(['/']);
+        this.authService.clearAuthData();
+        this.errorMessage.set(
+          "Rôle utilisateur non reconnu. Veuillez contacter l'administration."
+        );
         break;
     }
   }
@@ -71,6 +77,7 @@ export class Login implements OnInit {
   onSubmit() {
     if (this.loginForm.valid) {
       this.isLoading.set(true);
+      this.errorMessage.set('');
 
       const request: AuthRequest = {
         username: this.loginForm.value.username!,
@@ -79,16 +86,27 @@ export class Login implements OnInit {
 
       this.authService.login(request).subscribe({
         next: response => {
-          console.log(response);
-          const role = response.data?.user?.role || null;
+          this.isLoading.set(false);
+          const role = this.authService.getUserRole() || response.data?.user?.role || null;
           this.redirectByRole(role);
         },
         error: err => {
           this.isLoading.set(false);
-          if (err.error && err.error.errorCode === 'BAD_CREDENTIALS') {
+          const errorCode = err.error?.errorCode;
+          if (errorCode === 'BAD_CREDENTIALS') {
             this.errorMessage.set('Identifiant ou mot de passe incorrect.');
-          } else if (err.error && err.error.errorCode === 'ACCOUNT_SUSPENDED') {
-            this.errorMessage.set('Votre compte est temporairement suspendu. Veuillez contacter l\'administration.');
+          } else if (errorCode === 'ACCOUNT_SUSPENDED') {
+            this.errorMessage.set(
+              "Votre compte est temporairement suspendu. Veuillez contacter l'administration."
+            );
+          } else if (errorCode === 'ACCOUNT_DISABLED') {
+            this.errorMessage.set(
+              "Votre compte est désactivé ou archivé. Veuillez contacter l'administration."
+            );
+          } else if (err.status === 429) {
+            this.errorMessage.set(
+              'Trop de tentatives de connexion. Veuillez patienter quelques instants avant de réessayer.'
+            );
           } else if (err.status === 0) {
             this.errorMessage.set('Impossible de contacter le serveur. Vérifiez votre connexion.');
           } else {
