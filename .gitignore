@@ -1,4 +1,5 @@
 # --- System & IDE files (IntelliJ, VS Code, Mac, Windows) ---
+node_modules/
 .idea/
 .vscode/
 *.iml

@@ -150,11 +150,13 @@ public class TeacherService {
             throw new RuntimeException("EMAIL_REQUIRED_FOR_ACTIVATION");
           }
 
-          UserCreateRequest userRequest = new UserCreateRequest();
-          userRequest.setUsername(teacher.getEmail());
-          userRequest.setPassword("1234568"); // Default password
-          userRequest.setRole(Role.ROLE_TEACHER);
-          userRequest.setPersonId(teacher.getId());
+          UserCreateRequest userRequest =
+              UserCreateRequest.builder()
+                  .username(teacher.getEmail())
+                  .password("12345678") // Default password
+                  .role(Role.ROLE_TEACHER)
+                  .personId(teacher.getId())
+                  .build();
 
           userService.createUser(userRequest);
         } else {

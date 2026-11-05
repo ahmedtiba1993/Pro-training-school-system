@@ -7,7 +7,8 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "generate-api": "openapi-generator-cli generate -g typescript-angular -i http://localhost:8080/v3/api-docs -o src/app/core/api --additional-properties=ngVersion=17,fileNaming=kebab-case,withInterfaces=true"
+    "generate-api": "openapi-generator-cli generate -g typescript-angular -i http://localhost:8080/v3/api-docs -o src/app/core/api --additional-properties=ngVersion=17,fileNaming=kebab-case,withInterfaces=true",
+    "generate-api:file": "openapi-generator-cli generate -g typescript-angular -i ../backend/target/openapi.json -o src/app/core/api --additional-properties=ngVersion=17,fileNaming=kebab-case,withInterfaces=true"
   },
   "prettier": {
     "printWidth": 100,

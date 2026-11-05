@@ -242,7 +242,7 @@ class UserControllerTest {
                 .content(requestBody))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.success").value(true))
-        .andExpect(jsonPath("$.message").value("PASSWORD_CHANGED_SUCCESSFULLY"));
+        .andExpect(jsonPath("$.message").value("USER_PASSWORD_CHANGED_SUCCESSFULLY"));
 
     verify(userService).changePassword(eq(1L), any(ChangePasswordRequest.class));
   }

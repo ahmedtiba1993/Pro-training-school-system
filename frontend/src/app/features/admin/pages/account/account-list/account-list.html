@@ -40,9 +40,215 @@
   </header>
 
   <!-- Scrollable Area -->
-  <div class="flex-1 overflow-y-auto p-4 lg:p-8 bg-slate-50/50">
-    @if (activeMenuUserId() !== null) {
-    <div class="fixed inset-0 z-20" (click)="closeMenu()"></div>
+  <div class="flex-1 overflow-y-auto p-4 lg:p-8 bg-slate-50/50" (scroll)="closeMenu()">
+    @if (activeMenuUserId() !== null && activeUser() && menuPosition()) {
+    <div class="fixed inset-0 z-40 bg-transparent" (click)="closeMenu()"></div>
+
+    <!-- Status Dropdown Menu (Floating Fixed) -->
+    <div
+      class="fixed w-52 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-50 animate-in fade-in zoom-in-95 duration-150 origin-top-right text-left"
+      [style.top.px]="menuPosition()?.top"
+      [style.right.px]="menuPosition()?.right"
+    >
+      <!-- View details -->
+      <div class="py-1 border-b border-slate-100">
+        <button
+          (click)="openDetailModal(activeUser()!)"
+          class="w-full px-4 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 transition-colors"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="text-indigo-600 shrink-0"
+          >
+            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+          Détails du compte
+        </button>
+      </div>
+
+      <!-- IF PENDING: Validate, Archive -->
+      @if (activeUser()!.status === 'PENDING') {
+      <div class="py-1">
+        <button
+          (click)="openConfirmModal('VALIDATE', activeUser()!.id!)"
+          class="w-full px-4 py-2 text-left text-xs font-medium text-emerald-600 hover:bg-emerald-50 flex items-center gap-2.5 transition-colors"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="text-emerald-500 shrink-0"
+          >
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          Valider le compte
+        </button>
+
+        <button
+          (click)="openConfirmModal('ARCHIVE', activeUser()!.id!)"
+          class="w-full px-4 py-2 text-left text-xs font-medium text-red-600 hover:bg-red-50 flex items-center gap-2.5 transition-colors"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="text-red-500 shrink-0"
+          >
+            <polyline points="21 8 21 21 3 21 3 8"></polyline>
+            <rect x="1" y="3" width="22" height="5"></rect>
+            <line x1="10" y1="12" x2="14" y2="12"></line>
+          </svg>
+          Archiver le compte
+        </button>
+      </div>
+      }
+
+      <!-- IF ACTIVE: Suspend, Archive -->
+      @else if (activeUser()!.status === 'ACTIVE') {
+      <div class="py-1">
+        <button
+          (click)="openConfirmModal('SUSPEND', activeUser()!.id!)"
+          class="w-full px-4 py-2 text-left text-xs font-medium text-orange-600 hover:bg-orange-50 flex items-center gap-2.5 transition-colors"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="text-orange-500 shrink-0"
+          >
+            <rect x="6" y="4" width="4" height="16"></rect>
+            <rect x="14" y="4" width="4" height="16"></rect>
+          </svg>
+          Suspendre le compte
+        </button>
+
+        <button
+          (click)="openConfirmModal('ARCHIVE', activeUser()!.id!)"
+          class="w-full px-4 py-2 text-left text-xs font-medium text-red-600 hover:bg-red-50 flex items-center gap-2.5 transition-colors"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="text-red-500 shrink-0"
+          >
+            <polyline points="21 8 21 21 3 21 3 8"></polyline>
+            <rect x="1" y="3" width="22" height="5"></rect>
+            <line x1="10" y1="12" x2="14" y2="12"></line>
+          </svg>
+          Archiver le compte
+        </button>
+      </div>
+      }
+
+      <!-- IF SUSPENDED: Activate, Archive -->
+      @else if (activeUser()!.status === 'SUSPENDED') {
+      <div class="py-1">
+        <button
+          (click)="openConfirmModal('REACTIVATE', activeUser()!.id!)"
+          class="w-full px-4 py-2 text-left text-xs font-medium text-emerald-600 hover:bg-emerald-50 flex items-center gap-2.5 transition-colors"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="text-emerald-500 shrink-0"
+          >
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+          Activer le compte
+        </button>
+
+        <button
+          (click)="openConfirmModal('ARCHIVE', activeUser()!.id!)"
+          class="w-full px-4 py-2 text-left text-xs font-medium text-red-600 hover:bg-red-50 flex items-center gap-2.5 transition-colors"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="text-red-500 shrink-0"
+          >
+            <polyline points="21 8 21 21 3 21 3 8"></polyline>
+            <rect x="1" y="3" width="22" height="5"></rect>
+            <line x1="10" y1="12" x2="14" y2="12"></line>
+          </svg>
+          Archiver le compte
+        </button>
+      </div>
+      }
+
+      <!-- IF ARCHIVED: Reactivate -->
+      @else if (activeUser()!.status === 'ARCHIVED') {
+      <div class="py-1">
+        <button
+          (click)="openConfirmModal('REACTIVATE', activeUser()!.id!)"
+          class="w-full px-4 py-2 text-left text-xs font-medium text-emerald-600 hover:bg-emerald-50 flex items-center gap-2.5 transition-colors"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="text-emerald-500 shrink-0"
+          >
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+          Réactiver le compte
+        </button>
+      </div>
+      }
+    </div>
     }
 
     @if (error()) {
@@ -69,73 +275,20 @@
     </div>
     }
 
-    <!-- Filters & Search -->
-    <div class="bg-white rounded-t-2xl border border-slate-200 border-b-0 p-5 shadow-sm">
-      <div class="flex flex-col lg:flex-row gap-4 items-center justify-between">
-        <!-- Search Input -->
-        <div class="relative w-full lg:w-96">
-          <svg
-            class="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-            xmlns="http://www.w3.org/2000/svg"
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-          <input
-            type="text"
-            [value]="searchKeyword()"
-            (input)="updateKeyword($event)"
-            (keyup.enter)="onSearch()"
-            placeholder="Rechercher par nom, email, ID..."
-            class="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
-          />
-        </div>
-
-        <!-- Selectors & Button -->
-        <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto">
-          <!-- Role Filter -->
-          <select
-            [value]="searchRole()"
-            (change)="updateRole($event)"
-            class="px-3 py-2 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 text-slate-600 font-medium bg-slate-50"
-          >
-            <option value="">Tous les Rôles</option>
-            <option value="ROLE_ADMIN">Administrateur</option>
-            <option value="ROLE_TEACHER">Professeur</option>
-            <option value="ROLE_STUDENT">Étudiant</option>
-            <option value="ROLE_PARENT">Parent</option>
-          </select>
-
-          <!-- Status Filter -->
-          <select
-            [value]="searchStatus()"
-            (change)="updateStatus($event)"
-            class="px-3 py-2 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 text-slate-600 font-medium bg-slate-50"
-          >
-            <option value="">Tous les Statuts</option>
-            <option value="ACTIVE">Actif</option>
-            <option value="PENDING">En attente</option>
-            <option value="SUSPENDED">Suspendu</option>
-            <option value="ARCHIVED">Archivé</option>
-          </select>
-
-          <!-- Search Button -->
-          <button
-            (click)="onSearch()"
-            class="px-4 py-2 bg-indigo-600 text-white rounded-xl text-sm font-medium hover:bg-indigo-700 transition-colors flex items-center gap-2 shadow-sm shadow-indigo-600/20"
-          >
+    <!-- Main Card Container: Filters + Table + Pagination -->
+    <div
+      class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden relative flex flex-col"
+    >
+      <!-- Filters & Search -->
+      <div class="p-5 border-b border-slate-200">
+        <div class="flex flex-col lg:flex-row gap-4 items-center justify-between">
+          <!-- Search Input -->
+          <div class="relative w-full lg:w-96">
             <svg
+              class="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
               xmlns="http://www.w3.org/2000/svg"
-              width="16"
-              height="16"
+              width="24"
+              height="24"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -146,16 +299,70 @@
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
-            Rechercher
-          </button>
+            <input
+              type="text"
+              [value]="searchKeyword()"
+              (input)="updateKeyword($event)"
+              (keyup.enter)="onSearch()"
+              placeholder="Rechercher par nom, email, ID..."
+              class="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+            />
+          </div>
+
+          <!-- Selectors & Button -->
+          <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+            <!-- Role Filter -->
+            <select
+              [value]="searchRole()"
+              (change)="updateRole($event)"
+              class="px-3 py-2 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 text-slate-600 font-medium bg-slate-50"
+            >
+              <option value="">Tous les Rôles</option>
+              <option value="ROLE_ADMIN">Administrateur</option>
+              <option value="ROLE_TEACHER">Professeur</option>
+              <option value="ROLE_STUDENT">Étudiant</option>
+              <option value="ROLE_PARENT">Parent</option>
+            </select>
+
+            <!-- Status Filter -->
+            <select
+              [value]="searchStatus()"
+              (change)="updateStatus($event)"
+              class="px-3 py-2 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 text-slate-600 font-medium bg-slate-50"
+            >
+              <option value="">Tous les Statuts</option>
+              <option value="ACTIVE">Actif</option>
+              <option value="PENDING">En attente</option>
+              <option value="SUSPENDED">Suspendu</option>
+              <option value="ARCHIVED">Archivé</option>
+            </select>
+
+            <!-- Search Button -->
+            <button
+              (click)="onSearch()"
+              class="px-4 py-2 bg-indigo-600 text-white rounded-xl text-sm font-medium hover:bg-indigo-700 transition-colors flex items-center gap-2 shadow-sm shadow-indigo-600/20"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              Rechercher
+            </button>
+          </div>
         </div>
       </div>
-    </div>
 
-    <!-- Table -->
-    <div
-      class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden relative flex flex-col"
-    >
+      <!-- Table Section -->
       @if (isLoading() && users().length > 0) {
       <div
         class="absolute inset-0 bg-white/50 backdrop-blur-[1px] z-10 flex items-center justify-center"
@@ -166,7 +373,7 @@
       </div>
       }
 
-      <div class="overflow-x-auto min-h-[380px]">
+      <div class="overflow-x-auto w-full">
         <table class="w-full text-left text-sm whitespace-nowrap">
           <thead
             class="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px] tracking-widest"
@@ -180,24 +387,25 @@
           </thead>
           <tbody class="divide-y divide-slate-100">
           @for (user of users(); track user.id) {
-          <tr
-            class="hover:bg-slate-50/50 transition-colors group"
-            [class.relative]="activeMenuUserId() === user.id"
-            [class.z-20]="activeMenuUserId() === user.id"
-          >
+          <tr class="hover:bg-slate-50/50 transition-colors group">
             <!-- USER -->
             <td class="px-6 py-4">
-              <div class="flex items-center gap-3">
+              <button
+                type="button"
+                (click)="openDetailModal(user)"
+                class="flex items-center gap-3 text-left group/user cursor-pointer focus:outline-none"
+                title="Consulter les détails du compte"
+              >
                 <div
-                  class="w-9 h-9 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 flex items-center justify-center font-bold text-xs shrink-0 shadow-sm"
+                  class="w-9 h-9 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 flex items-center justify-center font-bold text-xs shrink-0 shadow-sm group-hover/user:scale-105 transition-transform"
                 >
                   {{ getInitials(user) }}
                 </div>
                 <div>
-                  <p class="font-bold text-slate-800">{{ getFullName(user) }}</p>
+                  <p class="font-bold text-slate-800 group-hover/user:text-indigo-600 transition-colors">{{ getFullName(user) }}</p>
                   <p class="text-[11px] text-slate-500 mt-0.5 font-mono">{{ user.username }}</p>
                 </div>
-              </div>
+              </button>
             </td>
 
             <!-- ROLE -->
@@ -266,6 +474,30 @@
             <!-- ACTIONS -->
             <td class="px-6 py-4 text-right">
               <div class="flex items-center justify-end gap-1.5">
+                <!-- View Details Button -->
+                <button
+                  type="button"
+                  (click)="openDetailModal(user)"
+                  [disabled]="processingUserId() === user.id"
+                  class="p-2 rounded-xl text-slate-400 hover:text-indigo-600 hover:bg-slate-100 transition-colors disabled:opacity-50"
+                  title="Consulter les détails du compte"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+
                 <!-- Password Change Button -->
                 <button
                   (click)="openPasswordModal(user.id!)"
@@ -296,164 +528,30 @@
                 </button>
 
                 <!-- Status Context Menu (⋮) -->
-                @if (user.status !== 'PENDING') {
-                <div class="relative inline-block text-left" [class.z-30]="activeMenuUserId() === user.id">
-                  <button
-                    (click)="toggleMenu(user.id!, $event)"
-                    [disabled]="processingUserId() === user.id"
-                    class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors disabled:opacity-50"
-                    title="Changer le statut"
+                <button
+                  (click)="toggleMenu(user.id!, $event)"
+                  [disabled]="processingUserId() === user.id"
+                  class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors disabled:opacity-50"
+                  [class.bg-slate-100]="activeMenuUserId() === user.id"
+                  [class.text-slate-700]="activeMenuUserId() === user.id"
+                  title="Changer le statut"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
                   >
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    >
-                      <circle cx="12" cy="12" r="1.5"></circle>
-                      <circle cx="12" cy="5" r="1.5"></circle>
-                      <circle cx="12" cy="19" r="1.5"></circle>
-                    </svg>
-                  </button>
-
-                  <!-- Status Dropdown Menu -->
-                  @if (activeMenuUserId() === user.id) {
-                  <div
-                    class="absolute right-0 mt-1 w-52 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-40 animate-in fade-in zoom-in-95 duration-150 origin-top-right text-left"
-                  >
-                    <!-- IF ACTIVE: Suspend, Archive -->
-                    @if (user.status === 'ACTIVE') {
-                    <div class="py-1">
-                      <button
-                        (click)="openConfirmModal('SUSPEND', user.id!)"
-                        class="w-full px-4 py-2 text-left text-xs font-medium text-orange-600 hover:bg-orange-50 flex items-center gap-2.5 transition-colors"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="15"
-                          height="15"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          class="text-orange-500 shrink-0"
-                        >
-                          <rect x="6" y="4" width="4" height="16"></rect>
-                          <rect x="14" y="4" width="4" height="16"></rect>
-                        </svg>
-                        Suspendre le compte
-                      </button>
-
-                      <button
-                        (click)="openConfirmModal('ARCHIVE', user.id!)"
-                        class="w-full px-4 py-2 text-left text-xs font-medium text-red-600 hover:bg-red-50 flex items-center gap-2.5 transition-colors"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="15"
-                          height="15"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          class="text-red-500 shrink-0"
-                        >
-                          <polyline points="21 8 21 21 3 21 3 8"></polyline>
-                          <rect x="1" y="3" width="22" height="5"></rect>
-                          <line x1="10" y1="12" x2="14" y2="12"></line>
-                        </svg>
-                        Archiver le compte
-                      </button>
-                    </div>
-                    }
-
-                    <!-- IF SUSPENDED: Activate, Archive -->
-                    @else if (user.status === 'SUSPENDED') {
-                    <div class="py-1">
-                      <button
-                        (click)="openConfirmModal('REACTIVATE', user.id!)"
-                        class="w-full px-4 py-2 text-left text-xs font-medium text-emerald-600 hover:bg-emerald-50 flex items-center gap-2.5 transition-colors"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="15"
-                          height="15"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          class="text-emerald-500 shrink-0"
-                        >
-                          <polygon points="5 3 19 12 5 21 5 3"></polygon>
-                        </svg>
-                        Activer le compte
-                      </button>
-
-                      <button
-                        (click)="openConfirmModal('ARCHIVE', user.id!)"
-                        class="w-full px-4 py-2 text-left text-xs font-medium text-red-600 hover:bg-red-50 flex items-center gap-2.5 transition-colors"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="15"
-                          height="15"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          class="text-red-500 shrink-0"
-                        >
-                          <polyline points="21 8 21 21 3 21 3 8"></polyline>
-                          <rect x="1" y="3" width="22" height="5"></rect>
-                          <line x1="10" y1="12" x2="14" y2="12"></line>
-                        </svg>
-                        Archiver le compte
-                      </button>
-                    </div>
-                    }
-
-                    <!-- IF ARCHIVED: Reactivate option -->
-                    @else if (user.status === 'ARCHIVED') {
-                    <div class="py-1">
-                      <button
-                        (click)="openConfirmModal('REACTIVATE', user.id!)"
-                        class="w-full px-4 py-2 text-left text-xs font-medium text-emerald-600 hover:bg-emerald-50 flex items-center gap-2.5 transition-colors"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="15"
-                          height="15"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          class="text-emerald-500 shrink-0"
-                        >
-                          <polygon points="5 3 19 12 5 21 5 3"></polygon>
-                        </svg>
-                        Réactiver le compte
-                      </button>
-                    </div>
-                    }
-                  </div>
-                  }
-                </div>
-                }
+                    <circle cx="12" cy="12" r="1.5"></circle>
+                    <circle cx="12" cy="5" r="1.5"></circle>
+                    <circle cx="12" cy="19" r="1.5"></circle>
+                  </svg>
+                </button>
               </div>
             </td>
           </tr>
@@ -470,7 +568,7 @@
       </div>
 
       <!-- PAGINATION -->
-      <div class="bg-white border-t border-slate-100 rounded-b-xl mt-auto w-full z-10 relative">
+      <div class="bg-white border-t border-slate-100 rounded-b-2xl w-full z-10 relative">
         <app-pagination
           class="block w-full"
           [currentPage]="currentPage()"
@@ -597,10 +695,10 @@
             class="w-full px-4 py-2 border rounded-xl text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600"
             [ngClass]="{
               'border-red-300':
-                passwordForm.get('confirmNewPasswd')?.invalid &&
+                (passwordForm.get('confirmNewPasswd')?.invalid || passwordForm.hasError('passwordMismatch')) &&
                 passwordForm.get('confirmNewPasswd')?.touched,
               'border-slate-200': !(
-                passwordForm.get('confirmNewPasswd')?.invalid &&
+                (passwordForm.get('confirmNewPasswd')?.invalid || passwordForm.hasError('passwordMismatch')) &&
                 passwordForm.get('confirmNewPasswd')?.touched
               )
             }"
@@ -609,7 +707,7 @@
           @if (passwordForm.get('confirmNewPasswd')?.touched) { @if
           (passwordForm.get('confirmNewPasswd')?.hasError('required')) {
           <p class="text-xs text-red-500 mt-1">Ce champ est requis.</p>
-          } @else if (passwordForm.get('confirmNewPasswd')?.hasError('passwordMismatch')) {
+          } @else if (passwordForm.hasError('passwordMismatch')) {
           <p class="text-xs text-red-500 mt-1">Les mots de passe ne correspondent pas.</p>
           } }
         </div>
@@ -699,8 +797,9 @@
         @switch (confirmModal().type) { @case ('SUSPEND') { L'utilisateur ne pourra plus se
         connecter à la plateforme. } @case ('REACTIVATE') { L'utilisateur retrouvera immédiatement
         tous ses accès. } @case ('VALIDATE') { Le compte sera activé et l'utilisateur aura
-        immédiatement accès à ses fonctionnalités. } @case ('ARCHIVE') { Cette action va clôturer
-        définitivement le compte. Cette action est irréversible. } }
+        immédiatement accès à ses fonctionnalités. } @case ('ARCHIVE') { Cette action va désactiver
+        le compte et révoquer tous ses accès. Le compte pourra être réactivé ultérieurement si
+        nécessaire. } }
       </p>
 
       <!-- Buttons -->
@@ -725,6 +824,309 @@
           }"
         >
           Confirmer
+        </button>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- ===================================== -->
+  <!-- USER DETAILS MODAL                    -->
+  <!-- ===================================== -->
+  @if (isDetailModalOpen() && selectedUserForDetail()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-0">
+    <div
+      class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity"
+      (click)="closeDetailModal()"
+    ></div>
+    <div
+      class="relative bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+    >
+      <!-- Loading Overlay -->
+      @if (isLoadingDetail()) {
+      <div
+        class="absolute inset-0 bg-white/70 backdrop-blur-[1px] z-20 flex flex-col items-center justify-center gap-3 animate-in fade-in duration-150"
+      >
+        <span
+          class="w-9 h-9 border-3 border-slate-200 border-t-indigo-600 rounded-full animate-spin"
+        ></span>
+        <p class="text-xs font-medium text-slate-600">Chargement des détails...</p>
+      </div>
+      }
+
+      <!-- Modal Header -->
+      <div
+        class="p-6 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-slate-50 to-indigo-50/40"
+      >
+        <div class="flex items-center gap-3">
+          <div
+            class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-bold text-base shadow-sm shadow-indigo-600/30"
+          >
+            {{ getInitials(selectedUserForDetail()!) }}
+          </div>
+          <div>
+            <h3 class="text-lg font-bold text-slate-900 leading-tight">
+              {{ getFullName(selectedUserForDetail()!) }}
+            </h3>
+            <p class="text-xs text-slate-500 font-mono mt-0.5">
+              @{{ selectedUserForDetail()!.username }}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          (click)="closeDetailModal()"
+          class="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+          title="Fermer"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-6 space-y-6 max-h-[75vh] overflow-y-auto">
+        <!-- Status & Role Badges -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span
+            class="px-2.5 py-1 text-xs font-semibold rounded-lg border"
+            [ngClass]="getRoleFormat(selectedUserForDetail()!.role).class"
+          >
+            {{ getRoleFormat(selectedUserForDetail()!.role).label }}
+          </span>
+          <span
+            class="px-2.5 py-1 text-xs font-semibold rounded-lg border"
+            [ngClass]="getStatusFormat(selectedUserForDetail()!.status).class"
+          >
+            {{ getStatusFormat(selectedUserForDetail()!.status).label }}
+          </span>
+          @if (selectedUserForDetail()!.forcePasswordChange) {
+          <span
+            class="px-2.5 py-1 text-xs font-semibold rounded-lg border bg-amber-50 text-amber-700 border-amber-200"
+          >
+            Changement mot de passe requis
+          </span>
+          }
+        </div>
+
+        <!-- System / Account Information -->
+        <div>
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">
+            Identifiants & Accès
+          </h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+            <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
+              <span class="block text-xs text-slate-400 mb-0.5">Nom d'utilisateur</span>
+              <span class="font-semibold text-slate-800 font-mono">{{ selectedUserForDetail()!.username }}</span>
+            </div>
+            <div class="p-3 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between text-sm">
+              <div>
+                <span class="block text-xs text-slate-400 mb-0.5">Dernière Connexion</span>
+                @if (selectedUserForDetail()!.lastLoginAt) {
+                <span class="font-medium text-slate-800">
+                  {{ selectedUserForDetail()!.lastLoginAt | date:'dd/MM/yyyy à HH:mm' }}
+                </span>
+                } @else {
+                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-semibold rounded-md bg-amber-50 text-amber-700 border border-amber-200">
+                  <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                  Jamais connecté
+                </span>
+                }
+              </div>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="text-slate-400 shrink-0"
+              >
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+            </div>
+          </div>
+
+          <div class="mt-3 p-3 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between text-sm">
+            <div>
+              <span class="block text-xs text-slate-400 mb-0.5">Dernier Changement de Mot de Passe</span>
+              @if (selectedUserForDetail()!.passwordChangedAt) {
+              <span class="font-medium text-slate-800">
+                {{ selectedUserForDetail()!.passwordChangedAt | date:'dd/MM/yyyy à HH:mm' }}
+              </span>
+              } @else {
+              <span class="inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-semibold rounded-md bg-slate-100 text-slate-600 border border-slate-200">
+                Mot de passe initial (non modifié)
+              </span>
+              }
+            </div>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="text-slate-400 shrink-0"
+            >
+              <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Personal Information / Linked Profile -->
+        <div>
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">
+            Fiche Personne Associée
+          </h4>
+          @if (selectedUserForDetail()!.personId) {
+          <div class="space-y-3">
+            <div class="grid grid-cols-2 gap-3 text-sm">
+              <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                <span class="block text-xs text-slate-400 mb-0.5">Prénom</span>
+                <span class="font-medium text-slate-800">{{ selectedUserForDetail()!.firstName || '—' }}</span>
+              </div>
+              <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                <span class="block text-xs text-slate-400 mb-0.5">Nom</span>
+                <span class="font-medium text-slate-800">{{ selectedUserForDetail()!.lastName || '—' }}</span>
+              </div>
+            </div>
+
+            <div class="p-3 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between text-sm">
+              <div>
+                <span class="block text-xs text-slate-400 mb-0.5">Adresse Email</span>
+                <span class="font-medium text-slate-800">{{ selectedUserForDetail()!.email || 'Non renseigné' }}</span>
+              </div>
+              @if (selectedUserForDetail()!.email) {
+              <a
+                [href]="'mailto:' + selectedUserForDetail()!.email"
+                class="text-indigo-600 hover:text-indigo-800 p-1.5 rounded-lg hover:bg-indigo-50 transition-colors"
+                title="Envoyer un email"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <rect width="20" height="16" x="2" y="4" rx="2"></rect>
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+                </svg>
+              </a>
+              }
+            </div>
+
+            <div class="p-3 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between text-sm">
+              <div>
+                <span class="block text-xs text-slate-400 mb-0.5">Téléphone</span>
+                <span class="font-medium text-slate-800">{{ selectedUserForDetail()!.phone || 'Non renseigné' }}</span>
+              </div>
+              @if (selectedUserForDetail()!.phone) {
+              <a
+                [href]="'tel:' + selectedUserForDetail()!.phone"
+                class="text-indigo-600 hover:text-indigo-800 p-1.5 rounded-lg hover:bg-indigo-50 transition-colors"
+                title="Appeler"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                </svg>
+              </a>
+              }
+            </div>
+          </div>
+          } @else {
+          <div
+            class="p-4 bg-amber-50/70 border border-amber-200/70 rounded-xl text-xs text-amber-800 flex items-center gap-2.5"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="shrink-0 text-amber-600"
+            >
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+            Compte technique autonome (non relié à une fiche Personne physique).
+          </div>
+          }
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div
+        class="p-4 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between"
+      >
+        <button
+          type="button"
+          (click)="openPasswordModal(selectedUserForDetail()!.id!); closeDetailModal()"
+          class="px-3.5 py-2 text-xs font-medium text-indigo-600 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-xl transition-colors flex items-center gap-1.5"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"
+            ></path>
+          </svg>
+          Changer mot de passe
+        </button>
+        <button
+          type="button"
+          (click)="closeDetailModal()"
+          class="px-4 py-2 text-sm font-medium text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-xl transition-colors"
+        >
+          Fermer
         </button>
       </div>
     </div>

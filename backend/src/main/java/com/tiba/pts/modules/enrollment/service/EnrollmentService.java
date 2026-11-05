@@ -257,7 +257,7 @@ public class EnrollmentService {
     // If the account hasn't been created yet, display "NOT_DEFINED" (or your preference).
     String username =
         userService
-            .findByPersonId(enrollment.getStudent().getId())
+            .findByPersonIdAndRole(enrollment.getStudent().getId(), Role.ROLE_STUDENT)
             .map(User::getUsername)
             .orElse("NON_DEFINI");
 

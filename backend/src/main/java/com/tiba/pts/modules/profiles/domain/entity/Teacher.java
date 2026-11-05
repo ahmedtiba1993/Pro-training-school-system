@@ -3,6 +3,7 @@ package com.tiba.pts.modules.profiles.domain.entity;
 import com.tiba.pts.modules.profiles.domain.enums.ContractType;
 import com.tiba.pts.modules.profiles.domain.enums.AcademicDegree;
 import com.tiba.pts.modules.profiles.domain.enums.TeacherStatus;
+import com.tiba.pts.modules.user.domain.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
@@ -53,4 +54,9 @@ public class Teacher extends Person {
               foreignKey = @ForeignKey(name = "fk_teacher_specialties_specialty")))
   @Builder.Default
   private Set<RefTeacherSpecialty> specialties = new HashSet<>();
+
+  @Override
+  public User getUser() {
+    return getUserByRole(com.tiba.pts.modules.user.domain.enums.Role.ROLE_TEACHER);
+  }
 }

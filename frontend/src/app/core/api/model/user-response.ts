@@ -15,6 +15,8 @@ export interface UserResponse {
     role?: UserResponse.RoleEnum;
     status?: UserResponse.StatusEnum;
     forcePasswordChange?: boolean;
+    lastLoginAt?: string;
+    passwordChangedAt?: string;
     personId?: number;
     firstName?: string;
     lastName?: string;
@@ -37,5 +39,3 @@ export namespace UserResponse {
     } as const;
     export type StatusEnum = typeof StatusEnum[keyof typeof StatusEnum];
 }
-
-

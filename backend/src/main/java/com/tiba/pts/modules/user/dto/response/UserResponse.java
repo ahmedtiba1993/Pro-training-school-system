@@ -4,6 +4,8 @@ import com.tiba.pts.modules.user.domain.enums.Role;
 import com.tiba.pts.modules.user.domain.enums.UserStatus;
 import lombok.*;
 
+import java.time.Instant;
+
 @Getter
 @Setter
 @Builder
@@ -15,6 +17,8 @@ public class UserResponse {
   private Role role;
   private UserStatus status;
   private boolean forcePasswordChange;
+  private Instant lastLoginAt;
+  private Instant passwordChangedAt;
 
   // --- Profile Information ---
   private Long personId;

@@ -5,6 +5,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.Instant;
+
 @Data
 @Builder
 @NoArgsConstructor
@@ -14,4 +16,5 @@ public class UserInfo {
   private String username;
   private String role;
   private boolean forcePasswordChange;
+  private Instant lastLoginAt;
 }

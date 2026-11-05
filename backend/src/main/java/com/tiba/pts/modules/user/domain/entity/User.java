@@ -10,6 +10,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 
@@ -19,7 +20,13 @@ import java.util.List;
 @Setter
 @Builder
 @Entity
-@Table(name = "users")
+@Table(
+    name = "users",
+    uniqueConstraints = {
+      @UniqueConstraint(
+          name = "uk_users_person_role",
+          columnNames = {"person_id", "role"})
+    })
 public class User implements UserDetails {
 
   @Id
@@ -40,25 +47,32 @@ public class User implements UserDetails {
   @ColumnDefault("'PENDING'")
   private UserStatus status;
 
-  @OneToOne(fetch = FetchType.LAZY)
+  @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(
       name = "person_id",
       referencedColumnName = "id",
-      unique = true,
       foreignKey = @ForeignKey(name = "fk_users_person"))
   private Person person;
 
   @Column(nullable = false)
+  @Builder.Default
   @ColumnDefault("true")
-  private boolean forcePasswordChange;
+  private boolean forcePasswordChange = true;
+
+  @Column(name = "last_login_at")
+  private Instant lastLoginAt;
+
+  @Column(name = "password_changed_at")
+  private Instant passwordChangedAt;
 
   @Override
   public Collection<? extends GrantedAuthority> getAuthorities() {
     return role != null ? List.of(new SimpleGrantedAuthority(role.name())) : List.of();
   }
 
+  @Override
   public boolean isAccountNonExpired() {
-    return status != UserStatus.ARCHIVED;
+    return true;
   }
 
   @Override

@@ -3,6 +3,9 @@ package com.tiba.pts.modules.profiles.domain.entity;
 import com.tiba.pts.core.domain.BaseEntity;
 import com.tiba.pts.modules.profiles.domain.enums.Gender;
 import com.tiba.pts.modules.user.domain.entity.User;
+import com.tiba.pts.modules.user.domain.enums.Role;
+import java.util.ArrayList;
+import java.util.List;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
@@ -44,6 +47,21 @@ public abstract class Person extends BaseEntity {
   @Enumerated(EnumType.STRING)
   private Gender gender;
 
-  @OneToOne(mappedBy = "person", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-  private User user;
+  @OneToMany(mappedBy = "person", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+  @Builder.Default
+  private List<User> users = new ArrayList<>();
+
+  public User getUserByRole(Role role) {
+    if (users == null || role == null) {
+      return null;
+    }
+    return users.stream().filter(u -> u.getRole() == role).findFirst().orElse(null);
+  }
+
+  public User getUser() {
+    if (users == null || users.isEmpty()) {
+      return null;
+    }
+    return users.get(0);
+  }
 }

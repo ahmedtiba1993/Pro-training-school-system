@@ -1,13 +1,13 @@
 package com.tiba.pts.modules.user.mapper;
 
-import com.tiba.pts.modules.user.dto.request.UserCreateRequest;
 import com.tiba.pts.modules.user.domain.entity.User;
+import com.tiba.pts.modules.user.dto.request.UserCreateRequest;
 import com.tiba.pts.modules.user.dto.response.UserResponse;
+import org.mapstruct.Builder;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
-import org.mapstruct.MappingConstants;
 
-@Mapper(componentModel = MappingConstants.ComponentModel.SPRING)
+@Mapper(componentModel = "spring", builder = @Builder(disableBuilder = true))
 public interface UserMapper {
 
   @Mapping(target = "id", ignore = true)

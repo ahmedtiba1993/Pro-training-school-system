@@ -3,25 +3,18 @@ package com.tiba.pts.modules.user.dto.request;
 import com.tiba.pts.modules.user.domain.enums.Role;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
 
-@Data
 @Builder
-@NoArgsConstructor
-@AllArgsConstructor
-public class UserCreateRequest {
+public record UserCreateRequest(
+    @NotBlank(message = "USER_USERNAME_REQUIRED")
+    String username,
 
-  @NotBlank(message = "USERNAME_REQUIRED")
-  private String username;
+    @NotBlank(message = "USER_PASSWORD_REQUIRED")
+    String password,
 
-  @NotBlank(message = "PASSWORD_REQUIRED")
-  private String password;
+    @NotNull(message = "USER_ROLE_REQUIRED")
+    Role role,
 
-  @NotNull(message = "ROLE_REQUIRED")
-  private Role role;
-
-  private Long personId;
-}
+    Long personId
+) {}

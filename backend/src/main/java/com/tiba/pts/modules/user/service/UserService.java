@@ -17,7 +17,6 @@ import com.tiba.pts.modules.user.domain.entity.User;
 import com.tiba.pts.modules.user.dto.response.UserResponse;
 import com.tiba.pts.modules.user.mapper.UserMapper;
 import com.tiba.pts.modules.user.repository.UserRepository;
-import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -31,6 +30,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 @Slf4j
@@ -44,28 +45,37 @@ public class UserService {
   private final PersonRepository personRepository;
   private final RefreshTokenService refreshTokenService;
 
+  /** Creates a new user account. */
   @Transactional
   public void createUser(UserCreateRequest request) {
     // Check existence
-    if (userRepository.existsByUsername(request.getUsername())) {
-      throw new EntityAlreadyExistsException("USERNAME_ALREADY_EXISTS");
+    if (userRepository.existsByUsername(request.username())) {
+      throw new EntityAlreadyExistsException("USER_USERNAME_ALREADY_EXISTS");
+    }
+
+    // Link the Person (Student, Parent, etc.) if an ID is provided
+    Person person = null;
+    if (request.personId() != null) {
+      if (userRepository.existsByPersonIdAndRole(request.personId(), request.role())) {
+        throw new EntityAlreadyExistsException("USER_PERSON_ROLE_ALREADY_EXISTS");
+      }
+      person =
+          personRepository
+              .findById(request.personId())
+              .orElseThrow(() -> new ResourceNotFoundException("USER_PERSON_NOT_FOUND"));
     }
 
     // Mapping
     User user = userMapper.toEntity(request);
 
     // Security: Password encoding
-    user.setPassword(passwordEncoder.encode(request.getPassword()));
+    user.setPassword(passwordEncoder.encode(request.password()));
 
     // Assign default role
-    user.setRole(request.getRole());
+    user.setRole(request.role());
     user.setStatus(UserStatus.PENDING);
-    // Link the Person (Student, Parent, etc.) if an ID is provided
-    if (request.getPersonId() != null) {
-      Person person =
-          personRepository
-              .findById(request.getPersonId())
-              .orElseThrow(() -> new EntityNotFoundException("PERSON_NOT_FOUND"));
+    user.setForcePasswordChange(true);
+    if (person != null) {
       user.setPerson(person);
     }
 
@@ -73,15 +83,30 @@ public class UserService {
     userRepository.save(user);
   }
 
+  /** Checks if a username already exists. */
   public boolean existsByUsername(String username) {
     return userRepository.existsByUsername(username);
   }
 
+  /** Finds a user by person ID. */
   @Transactional(readOnly = true)
   public Optional<User> findByPersonId(Long personId) {
     return userRepository.findByPersonId(personId);
   }
 
+  /** Finds a user by person ID and role. */
+  @Transactional(readOnly = true)
+  public Optional<User> findByPersonIdAndRole(Long personId, Role role) {
+    return userRepository.findByPersonIdAndRole(personId, role);
+  }
+
+  /** Finds all users associated with a person ID. */
+  @Transactional(readOnly = true)
+  public List<User> findAllByPersonId(Long personId) {
+    return userRepository.findAllByPersonId(personId);
+  }
+
+  /** Retrieves a user by ID. */
   @Transactional(readOnly = true)
   public UserResponse getUserById(Long id) {
     validateUserOwnership(id, null);
@@ -91,6 +116,7 @@ public class UserService {
         .orElseThrow(() -> new ResourceNotFoundException("USER_NOT_FOUND"));
   }
 
+  /** Retrieves a user by username. */
   @Transactional(readOnly = true)
   public UserResponse getUserByUsername(String username) {
     validateUserOwnership(null, username);
@@ -100,21 +126,23 @@ public class UserService {
         .orElseThrow(() -> new ResourceNotFoundException("USER_NOT_FOUND"));
   }
 
-  /**
-   * Retrieves the filtered and paginated list of users. Transactional in readOnly to optimize
-   * database access.
-   */
+  /** Retrieves filtered and paginated users. */
   @Transactional(readOnly = true)
   public PageResponse<UserResponse> getAllUsersPaged(
       String keyword, Role role, UserStatus status, int page, int size) {
 
+    String normalizedKeyword =
+        (keyword != null && !keyword.trim().isEmpty()) ? keyword.trim() : null;
+
     Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
 
-    Page<User> pageResult = userRepository.findAllFiltered(keyword, role, status, pageable);
+    Page<User> pageResult =
+        userRepository.findAllFiltered(normalizedKeyword, role, status, pageable);
 
     return PageResponse.of(pageResult, userMapper::toResponse);
   }
 
+  /** Resets a user password by an administrator. */
   @Transactional
   public void resetPassword(Long userId, AdminChangePasswordRequest request) {
 
@@ -131,10 +159,11 @@ public class UserService {
     }
 
     // Hashing and update
-    user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+    user.setPassword(passwordEncoder.encode(request.newPassword()));
 
     // Security: Force change at next login
     user.setForcePasswordChange(true);
+    user.setPasswordChangedAt(Instant.now());
 
     userRepository.save(user);
 
@@ -149,13 +178,7 @@ public class UserService {
         adminUsername);
   }
 
-  /**
-   * Changes the password for the given user after validating the old password,
-   * complexity, and preventing reuse. Revokes all active refresh tokens.
-   *
-   * @param userId the ID of the user changing their password
-   * @param request the ChangePasswordRequest containing old and new passwords
-   */
+  /** Changes user password. */
   @Transactional
   public void changePassword(Long userId, ChangePasswordRequest request) {
     // 1. Lookup user
@@ -177,6 +200,7 @@ public class UserService {
     // 4. Update password and workflow flags
     user.setPassword(passwordEncoder.encode(request.newPassword()));
     user.setForcePasswordChange(false);
+    user.setPasswordChangedAt(Instant.now());
     if (user.getStatus() == UserStatus.PENDING) {
       user.setStatus(UserStatus.ACTIVE);
     }
@@ -189,12 +213,7 @@ public class UserService {
     log.info("SECURITY: Password successfully changed for user ID {}", userId);
   }
 
-  /**
-   * Temporarily suspends a user's access with administrative protections and immediate token
-   * revocation.
-   *
-   * @param userId the ID of the user to suspend
-   */
+  /** Suspends a user account. */
   @Transactional
   public void suspendUser(Long userId) {
     // 1. Admin Protection: An administrator cannot suspend themselves
@@ -211,9 +230,13 @@ public class UserService {
             .findById(userId)
             .orElseThrow(() -> new ResourceNotFoundException("USER_NOT_FOUND"));
 
-    // Check if already suspended
+    // Check if already suspended or not active
     if (user.getStatus() == UserStatus.SUSPENDED) {
       throw new BusinessValidationException("USER_ALREADY_SUSPENDED");
+    }
+
+    if (user.getStatus() != UserStatus.ACTIVE) {
+      throw new BusinessValidationException("USER_INVALID_STATUS_FOR_SUSPENSION");
     }
 
     // 3. System Protection: At least one active Administrator must remain
@@ -233,12 +256,7 @@ public class UserService {
     refreshTokenService.revokeAllUserTokens(user);
   }
 
-  /**
-   * Activates a user account. State condition: only applicable if the user is currently PENDING or
-   * SUSPENDED.
-   *
-   * @param userId the ID of the user to activate
-   */
+  /** Activates or reactivates a user account. */
   @Transactional
   public void activateUser(Long userId) {
     User user =
@@ -246,7 +264,9 @@ public class UserService {
             .findById(userId)
             .orElseThrow(() -> new ResourceNotFoundException("USER_NOT_FOUND"));
 
-    if (user.getStatus() != UserStatus.PENDING && user.getStatus() != UserStatus.SUSPENDED) {
+    if (user.getStatus() != UserStatus.PENDING
+        && user.getStatus() != UserStatus.SUSPENDED
+        && user.getStatus() != UserStatus.ARCHIVED) {
       throw new BusinessValidationException("USER_INVALID_STATUS_FOR_ACTIVATION");
     }
 
@@ -254,11 +274,7 @@ public class UserService {
     userRepository.save(user);
   }
 
-  /**
-   * Permanently archives a user account (Soft Delete) and revokes all active tokens.
-   *
-   * @param userId the ID of the user to archive
-   */
+  /** Archives a user account. */
   @Transactional
   public void archiveUser(Long userId) {
     // 1. Admin Protection: An administrator cannot archive themselves
@@ -297,27 +313,20 @@ public class UserService {
     refreshTokenService.revokeAllUserTokens(user);
   }
 
-  /** Private method (DRY) to centralize the status change logic */
-  public void updateUserStatus(Long userId, UserStatus newStatus) {
-    User user =
-        userRepository
-            .findById(userId)
-            .orElseThrow(() -> new EntityNotFoundException("USER_NOT_FOUND"));
-
-    user.setStatus(newStatus);
-    userRepository.save(user);
-  }
-
+  /** Updates user status for all accounts linked to a person. */
   @Transactional
   public void updateUserStatusByPersonIdSafe(Long personId, UserStatus newStatus) {
-    Optional<User> userOpt = userRepository.findByPersonId(personId);
-    if (userOpt.isPresent()) {
-      User user = userOpt.get();
+    List<User> users = userRepository.findAllByPersonId(personId);
+    for (User user : users) {
       user.setStatus(newStatus);
       userRepository.save(user);
+      if (newStatus == UserStatus.SUSPENDED || newStatus == UserStatus.ARCHIVED) {
+        refreshTokenService.revokeAllUserTokens(user);
+      }
     }
   }
 
+  /** Changes password upon first login. */
   @Transactional
   public void changePasswordFirstLogin(Long userId, FirstLoginPasswordChangeRequest request) {
     User user =
@@ -335,6 +344,7 @@ public class UserService {
 
     user.setPassword(passwordEncoder.encode(request.newPassword()));
     user.setForcePasswordChange(false);
+    user.setPasswordChangedAt(Instant.now());
 
     if (user.getStatus() == UserStatus.PENDING) {
       user.setStatus(UserStatus.ACTIVE);
@@ -345,10 +355,7 @@ public class UserService {
     log.info("SECURITY: First-login password changed for user ID {}", userId);
   }
 
-  /**
-   * BOLA / IDOR protection: Non-admin users are strictly restricted to accessing their own
-   * profile (either by ID or username). Administrators have full access.
-   */
+  /** Validates user ownership or administrator privileges. */
   private void validateUserOwnership(Long targetId, String targetUsername) {
     Authentication auth = SecurityContextHolder.getContext().getAuthentication();
     if (auth == null || !(auth.getPrincipal() instanceof User currentUser)) {

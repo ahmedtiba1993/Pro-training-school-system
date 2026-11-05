@@ -10,6 +10,7 @@ import com.tiba.pts.modules.auth.service.RefreshTokenService.RotatedRefreshToken
 import com.tiba.pts.modules.user.domain.entity.User;
 import com.tiba.pts.modules.user.domain.enums.Role;
 import com.tiba.pts.modules.user.domain.enums.UserStatus;
+import com.tiba.pts.modules.user.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -42,6 +43,9 @@ class AuthServiceTest {
 
   @Mock
   private AuthMapper authMapper;
+
+  @Mock
+  private UserRepository userRepository;
 
   @InjectMocks
   private AuthService authService;
@@ -76,6 +80,7 @@ class AuthServiceTest {
     when(jwtService.getExpirationInSeconds()).thenReturn(1800L);
     when(refreshTokenService.createRefreshToken(user)).thenReturn(issuedRefreshToken);
     when(authMapper.toUserInfo(user)).thenReturn(userInfo);
+    when(userRepository.save(user)).thenReturn(user);
 
     AuthService.LoginResult result = authService.login(request);
 
@@ -89,8 +94,10 @@ class AuthServiceTest {
     assertEquals("ROLE_ADMIN", result.authData().getUser().getRole());
     assertFalse(result.authData().getUser().isForcePasswordChange());
     assertEquals("mock.raw.refresh.token", result.refreshToken().rawToken());
+    assertNotNull(user.getLastLoginAt());
 
     verify(authenticationManager).authenticate(any(UsernamePasswordAuthenticationToken.class));
+    verify(userRepository).save(user);
     verify(jwtService).generateToken(user);
     verify(jwtService).getExpirationInSeconds();
     verify(refreshTokenService).createRefreshToken(user);
@@ -106,6 +113,7 @@ class AuthServiceTest {
     assertThrows(BadCredentialsException.class, () -> authService.login(request));
     verify(jwtService, never()).generateToken(any());
     verify(refreshTokenService, never()).createRefreshToken(any());
+    verify(userRepository, never()).save(any());
   }
 
   @Test
@@ -117,6 +125,7 @@ class AuthServiceTest {
     assertThrows(LockedException.class, () -> authService.login(request));
     verify(jwtService, never()).generateToken(any());
     verify(refreshTokenService, never()).createRefreshToken(any());
+    verify(userRepository, never()).save(any());
   }
 
   @Test
@@ -128,6 +137,7 @@ class AuthServiceTest {
     assertThrows(DisabledException.class, () -> authService.login(request));
     verify(jwtService, never()).generateToken(any());
     verify(refreshTokenService, never()).createRefreshToken(any());
+    verify(userRepository, never()).save(any());
   }
 
   @Test

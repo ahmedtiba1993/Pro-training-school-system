@@ -1,5 +1,5 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { NgClass } from '@angular/common';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { DatePipe, NgClass } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   AbstractControl,
@@ -20,7 +20,7 @@ type ActionType = 'SUSPEND' | 'REACTIVATE' | 'ARCHIVE' | 'VALIDATE';
 @Component({
   selector: 'app-account-list',
   standalone: true,
-  imports: [NgClass, PaginationComponent, ReactiveFormsModule],
+  imports: [NgClass, DatePipe, PaginationComponent, ReactiveFormsModule],
   templateUrl: './account-list.html'
 })
 export class AccountList implements OnInit {
@@ -48,14 +48,23 @@ export class AccountList implements OnInit {
   selectedUserIdForPassword = signal<number | null>(null);
   passwordError = signal<string | null>(null);
 
+  isDetailModalOpen = signal<boolean>(false);
+  selectedUserForDetail = signal<UserResponse | null>(null);
+  isLoadingDetail = signal<boolean>(false);
+
   confirmModal = signal<{ isOpen: boolean; type: ActionType | null; userId: number | null }>({
     isOpen: false,
     type: null,
     userId: null
   });
 
-  // --- CONTEXT MENU (Signal) ---
+  // --- CONTEXT MENU (Signals) ---
   activeMenuUserId = signal<number | null>(null);
+  menuPosition = signal<{ top: number; right: number } | null>(null);
+  readonly activeUser = computed(() => {
+    const id = this.activeMenuUserId();
+    return id ? this.users().find(u => u.id === id) ?? null : null;
+  });
 
   // --- FORM ---
   passwordForm = new FormGroup(
@@ -131,11 +140,29 @@ export class AccountList implements OnInit {
     if (event) {
       event.stopPropagation();
     }
-    this.activeMenuUserId.update(current => (current === userId ? null : userId));
+    if (this.activeMenuUserId() === userId) {
+      this.closeMenu();
+      return;
+    }
+    if (event) {
+      const button = (event.currentTarget || event.target) as HTMLElement;
+      const rect = button.getBoundingClientRect();
+      const menuHeight = 110;
+      const spaceBelow = window.innerHeight - rect.bottom;
+
+      const top = spaceBelow < menuHeight
+        ? Math.max(10, rect.top - menuHeight - 4)
+        : rect.bottom + 4;
+      const right = Math.max(10, window.innerWidth - rect.right);
+
+      this.menuPosition.set({ top, right });
+    }
+    this.activeMenuUserId.set(userId);
   }
 
   closeMenu(): void {
     this.activeMenuUserId.set(null);
+    this.menuPosition.set(null);
   }
 
   // --- STATUS ACTIONS ---
@@ -205,6 +232,34 @@ export class AccountList implements OnInit {
     });
   }
 
+  // --- USER DETAIL ACTIONS ---
+  openDetailModal(user: UserResponse): void {
+    this.closeMenu();
+    this.selectedUserForDetail.set(user);
+    this.isDetailModalOpen.set(true);
+
+    if (user.id) {
+      this.isLoadingDetail.set(true);
+      this.userApiService.getUserById(user.id).subscribe({
+        next: response => {
+          if (response.data) {
+            this.selectedUserForDetail.set(response.data);
+          }
+          this.isLoadingDetail.set(false);
+        },
+        error: () => {
+          this.isLoadingDetail.set(false);
+        }
+      });
+    }
+  }
+
+  closeDetailModal(): void {
+    this.isDetailModalOpen.set(false);
+    this.selectedUserForDetail.set(null);
+    this.isLoadingDetail.set(false);
+  }
+
   // --- PASSWORD ACTIONS ---
   openPasswordModal(userId: number): void {
     this.closeMenu();
@@ -251,11 +306,7 @@ export class AccountList implements OnInit {
     const password = form.get('newPassword')?.value;
     const confirm = form.get('confirmNewPasswd')?.value;
     if (password && confirm && password !== confirm) {
-      form.get('confirmNewPasswd')?.setErrors({ passwordMismatch: true });
       return { passwordMismatch: true };
-    }
-    if (form.get('confirmNewPasswd')?.hasError('passwordMismatch')) {
-      form.get('confirmNewPasswd')?.setErrors(null);
     }
     return null;
   }

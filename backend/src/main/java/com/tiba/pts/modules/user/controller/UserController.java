@@ -63,7 +63,7 @@ public class UserController {
       @PathVariable Long id, @Valid @RequestBody AdminChangePasswordRequest request) {
 
     userService.resetPassword(id, request);
-    ApiResponse<Void> response = ApiResponse.success("PASSWORD_CHANGED_SUCCESSFULLY", null);
+    ApiResponse<Void> response = ApiResponse.success("USER_PASSWORD_CHANGED_SUCCESSFULLY", null);
     return ResponseEntity.ok(response);
   }
 
@@ -74,7 +74,7 @@ public class UserController {
       @Valid @RequestBody ChangePasswordRequest request) {
 
     userService.changePassword(currentUser.getId(), request);
-    return ResponseEntity.ok(ApiResponse.success("PASSWORD_CHANGED_SUCCESSFULLY", null));
+    return ResponseEntity.ok(ApiResponse.success("USER_PASSWORD_CHANGED_SUCCESSFULLY", null));
   }
 
   @PostMapping("/change-password-first-login")
@@ -84,7 +84,7 @@ public class UserController {
       @Valid @RequestBody FirstLoginPasswordChangeRequest request) {
 
     userService.changePasswordFirstLogin(currentUser.getId(), request);
-    ApiResponse<Void> response = ApiResponse.success("PASSWORD_CHANGED_SUCCESSFULLY", null);
+    ApiResponse<Void> response = ApiResponse.success("USER_PASSWORD_CHANGED_SUCCESSFULLY", null);
     return ResponseEntity.ok(response);
   }
 

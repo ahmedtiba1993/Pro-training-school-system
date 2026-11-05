@@ -9,12 +9,15 @@ import com.tiba.pts.modules.auth.mapper.AuthMapper;
 import com.tiba.pts.modules.auth.service.RefreshTokenService.IssuedRefreshToken;
 import com.tiba.pts.modules.auth.service.RefreshTokenService.RotatedRefreshToken;
 import com.tiba.pts.modules.user.domain.entity.User;
+import com.tiba.pts.modules.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
 
 @Service
 @RequiredArgsConstructor
@@ -26,6 +29,7 @@ public class AuthService {
   private final JwtService jwtService;
   private final RefreshTokenService refreshTokenService;
   private final AuthMapper authMapper;
+  private final UserRepository userRepository;
 
   /** Internal login result: JSON response body + refresh token to be set as an HttpOnly cookie. */
   public record LoginResult(AuthData authData, IssuedRefreshToken refreshToken) {}
@@ -41,6 +45,10 @@ public class AuthService {
                 request.username(), request.password()));
 
     User user = (User) authentication.getPrincipal();
+
+    user.setLastLoginAt(Instant.now());
+    userRepository.save(user);
+
     IssuedRefreshToken refreshToken = refreshTokenService.createRefreshToken(user);
 
     AuthData authData =
