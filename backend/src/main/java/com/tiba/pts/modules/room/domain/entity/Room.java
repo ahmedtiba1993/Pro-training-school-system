@@ -1,11 +1,11 @@
 package com.tiba.pts.modules.room.domain.entity;
 
 import com.tiba.pts.core.domain.BaseEntity;
-import com.tiba.pts.core.exception.BusinessValidationException;
 import com.tiba.pts.modules.room.domain.enums.RoomStatus;
 import com.tiba.pts.modules.room.domain.enums.RoomType;
 import jakarta.persistence.*;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 
 @Entity
 @Table(name = "rooms")
@@ -13,7 +13,7 @@ import lombok.*;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
+@SuperBuilder
 public class Room extends BaseEntity {
 
   @Id
@@ -41,17 +41,4 @@ public class Room extends BaseEntity {
   @Column(nullable = false)
   @Builder.Default
   private RoomStatus status = RoomStatus.DRAFT;
-
-  public void activate() {
-    switch (this.status) {
-      case DRAFT, MAINTENANCE -> {
-        if (this.capacity == null || this.capacity <= 0) {
-          throw new BusinessValidationException("ROOM_CAPACITY_MUST_BE_GREATER_THAN_ZERO");
-        }
-        this.status = RoomStatus.ACTIVE;
-      }
-      case ACTIVE -> throw new BusinessValidationException("ROOM_ALREADY_ACTIVE");
-      case ARCHIVED -> throw new BusinessValidationException("ROOM_CANNOT_ACTIVATE_ARCHIVED");
-    }
-  }
 }

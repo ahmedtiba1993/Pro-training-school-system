@@ -1,5 +1,7 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { Component, HostListener, OnInit, inject, signal, computed } from '@angular/core';
 import { FormBuilder, Validators, ReactiveFormsModule } from '@angular/forms';
+import { forkJoin } from 'rxjs';
+import { finalize } from 'rxjs/operators';
 import {
   RoomControllerService,
   RoomStatusStatsResponse,
@@ -9,19 +11,21 @@ import {
 } from '../../../../core/api';
 import { ToastService } from '../../../../shared/services/toast.service';
 
-export enum RoomType {
-  CLASSROOM = 'CLASSROOM',
-  COMPUTER_LAB = 'COMPUTER_LAB',
-  WORKSHOP = 'WORKSHOP',
-  MEETING_ROOM = 'MEETING_ROOM'
-}
+export const RoomType = {
+  CLASSROOM: RoomResponse.TypeEnum.Classroom,
+  COMPUTER_LAB: RoomResponse.TypeEnum.ComputerLab,
+  WORKSHOP: RoomResponse.TypeEnum.Workshop,
+  MEETING_ROOM: RoomResponse.TypeEnum.MeetingRoom
+} as const;
+export type RoomType = RoomResponse.TypeEnum;
 
-export enum RoomStatus {
-  DRAFT = 'DRAFT',
-  ACTIVE = 'ACTIVE',
-  MAINTENANCE = 'MAINTENANCE',
-  ARCHIVED = 'ARCHIVED'
-}
+export const RoomStatus = {
+  DRAFT: RoomResponse.StatusEnum.Draft,
+  ACTIVE: RoomResponse.StatusEnum.Active,
+  MAINTENANCE: RoomResponse.StatusEnum.Maintenance,
+  ARCHIVED: RoomResponse.StatusEnum.Archived
+} as const;
+export type RoomStatus = RoomResponse.StatusEnum;
 
 @Component({
   selector: 'app-room',
@@ -59,12 +63,30 @@ export class Room implements OnInit {
     ROOM_NAME_ALREADY_EXISTS: 'Une salle avec ce nom existe déjà.',
     ROOM_CODE_ALREADY_EXISTS: 'Une salle avec ce code existe déjà.',
     ROOM_NOT_FOUND: 'Salle introuvable.',
-    ROOM_ROOM_NOT_FOUND: 'Salle introuvable.'
+    ROOM_ROOM_NOT_FOUND: 'Salle introuvable.',
+    ROOM_CANNOT_MODIFY_ARCHIVED: 'Une salle archivée ne peut plus être modifiée.',
+    ROOM_CANNOT_SET_MAINTENANCE_NON_ACTIVE: 'Seule une salle active peut être mise en maintenance.',
+    ROOM_CANNOT_ARCHIVE_INVALID_STATUS: 'Seule une salle active ou en maintenance peut être archivée.',
+    ROOM_CANNOT_DELETE_NON_DRAFT: "Seule une salle en cours d'aménagement peut être supprimée.",
+    ROOM_ALREADY_ACTIVE: 'Cette salle est déjà active.',
+    ROOM_CANNOT_ACTIVATE_ARCHIVED: 'Une salle archivée ne peut pas être réactivée.',
+    ROOM_CODE_REQUIRED: 'Le code de la salle est obligatoire.',
+    ROOM_CODE_TOO_LONG: 'Le code ne doit pas dépasser 50 caractères.',
+    ROOM_NAME_REQUIRED: 'Le nom de la salle est obligatoire.',
+    ROOM_NAME_TOO_LONG: 'Le nom ne doit pas dépasser 100 caractères.',
+    ROOM_EMPLACEMENT_REQUIRED: "L'emplacement de la salle est obligatoire.",
+    ROOM_EMPLACEMENT_TOO_LONG: "L'emplacement ne doit pas dépasser 255 caractères.",
+    ROOM_CAPACITY_REQUIRED: 'La capacité est obligatoire.',
+    ROOM_CAPACITY_MUST_BE_GREATER_THAN_ZERO: 'La capacité doit être supérieure à zéro.',
+    ROOM_CAPACITY_EXCEEDS_MAXIMUM_LIMIT: 'La capacité ne peut pas dépasser 2000 places.',
+    ROOM_TYPE_REQUIRED: 'Le type de salle est obligatoire.',
+    DATA_INTEGRITY_VIOLATION: "Une contrainte d'unicité a été violée (code ou nom déjà existant)."
   };
 
   // --- MAIN STATE SIGNALS ---
   roomStats = signal<RoomStatusStatsResponse | null>(null);
   rooms = signal<RoomResponse[]>([]);
+  isLoading = signal<boolean>(true);
 
   isModalOpen = signal<boolean>(false);
   isEditModalOpen = signal<boolean>(false);
@@ -106,12 +128,11 @@ export class Room implements OnInit {
   ];
 
   roomForm = this.fb.nonNullable.group({
-    code: ['', [Validators.required]],
-    name: ['', [Validators.required]],
-    emplacement: ['', [Validators.required]],
-    capacity: [30, [Validators.required, Validators.min(1)]],
-    type: [RoomType.CLASSROOM, [Validators.required]],
-    status: [RoomStatus.ACTIVE, [Validators.required]]
+    code: ['', [Validators.required, Validators.maxLength(50)]],
+    name: ['', [Validators.required, Validators.maxLength(100)]],
+    emplacement: ['', [Validators.required, Validators.maxLength(255)]],
+    capacity: [30, [Validators.required, Validators.min(1), Validators.max(2000)]],
+    type: [RoomType.CLASSROOM as RoomType, [Validators.required]]
   });
 
   filteredRooms = computed(() => {
@@ -141,25 +162,29 @@ export class Room implements OnInit {
   }
 
   refreshDashboard(): void {
-    this.roomsService.getRoomStatusStats().subscribe({
-      next: response => {
-        if (response?.data) this.roomStats.set(response.data);
-      },
-      error: err => console.error('Erreur stats:', err)
-    });
-
-    this.roomsService.getAllRooms().subscribe({
-      next: response => {
-        if (Array.isArray(response?.data)) {
-          this.rooms.set(response.data);
-        } else if ((response?.data as any)?.content) {
-          this.rooms.set((response.data as any).content);
-        } else {
-          this.rooms.set([]);
+    this.isLoading.set(true);
+    forkJoin({
+      stats: this.roomsService.getRoomStatusStats(),
+      rooms: this.roomsService.getAllRooms()
+    })
+      .pipe(finalize(() => this.isLoading.set(false)))
+      .subscribe({
+        next: ({ stats, rooms }) => {
+          if (stats?.data) {
+            this.roomStats.set(stats.data);
+          }
+          if (Array.isArray(rooms?.data)) {
+            this.rooms.set(rooms.data);
+          } else if ((rooms?.data as any)?.content) {
+            this.rooms.set((rooms.data as any).content);
+          } else {
+            this.rooms.set([]);
+          }
+        },
+        error: (err) => {
+          this.handleBackendError(err, 'Impossible de charger les données des salles.');
         }
-      },
-      error: err => console.error('Erreur liste salles:', err)
-    });
+      });
   }
 
   openActivateModal(room: RoomResponse): void {
@@ -292,8 +317,7 @@ export class Room implements OnInit {
       name: '',
       emplacement: '',
       capacity: 30,
-      type: RoomType.CLASSROOM,
-      status: RoomStatus.ACTIVE
+      type: RoomType.CLASSROOM
     });
     this.isModalOpen.set(true);
   }
@@ -311,7 +335,7 @@ export class Room implements OnInit {
       name: formVal.name.trim(),
       emplacement: formVal.emplacement.trim(),
       capacity: formVal.capacity,
-      type: formVal.type as unknown as RoomRequest.TypeEnum
+      type: formVal.type
     };
 
     this.roomsService.createRoom(requestPayload).subscribe({
@@ -330,14 +354,14 @@ export class Room implements OnInit {
   }
 
   openEditModal(room: RoomResponse): void {
+    if (room.status === RoomStatus.ARCHIVED) return;
     this.editingRoomId.set(room.id ?? null);
     this.roomForm.patchValue({
       code: room.code ?? '',
       name: room.name ?? '',
       emplacement: room.emplacement ?? '',
       capacity: room.capacity ?? 30,
-      type: (room.type as RoomType) ?? RoomType.CLASSROOM,
-      status: (room.status as RoomStatus) ?? RoomStatus.ACTIVE
+      type: room.type ?? RoomType.CLASSROOM
     });
     this.isEditModalOpen.set(true);
   }
@@ -345,6 +369,23 @@ export class Room implements OnInit {
   closeEditModal(): void {
     this.isEditModalOpen.set(false);
     this.editingRoomId.set(null);
+  }
+
+  @HostListener('document:keydown.escape')
+  handleEscape(): void {
+    if (this.isModalOpen()) {
+      this.closeModal();
+    } else if (this.isEditModalOpen()) {
+      this.closeEditModal();
+    } else if (this.isDeleteModalOpen()) {
+      this.closeDeleteModal();
+    } else if (this.isActivateModalOpen()) {
+      this.closeActivateModal();
+    } else if (this.isMaintenanceModalOpen()) {
+      this.closeMaintenanceModal();
+    } else if (this.isArchiveModalOpen()) {
+      this.closeArchiveModal();
+    }
   }
 
   handleEditFormSubmit(): void {
@@ -357,7 +398,7 @@ export class Room implements OnInit {
       name: formVal.name.trim(),
       emplacement: formVal.emplacement.trim(),
       capacity: formVal.capacity,
-      type: formVal.type as unknown as RoomUpdateRequest.TypeEnum
+      type: formVal.type
     };
 
     this.roomsService.updateRoom(roomId, requestPayload).subscribe({

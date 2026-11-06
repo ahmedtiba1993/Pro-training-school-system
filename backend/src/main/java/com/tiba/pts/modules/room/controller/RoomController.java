@@ -51,7 +51,7 @@ public class RoomController {
   }
 
   @GetMapping("/active")
-  @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<List<RoomResponse>>> getActiveRooms() {
     List<RoomResponse> rooms = roomService.getActiveRooms();
     ApiResponse<List<RoomResponse>> response =

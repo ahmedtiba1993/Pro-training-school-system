@@ -28,6 +28,12 @@ public class RoomService {
   private final RoomRepository roomRepository;
   private final RoomMapper roomMapper;
 
+  /**
+   * Creates a new room in DRAFT status after verifying that both code and name are unique.
+   *
+   * @param request the room creation request containing code, name, emplacement, capacity, and type
+   * @return the ID of the created room
+   */
   @Transactional
   public Long createRoom(RoomRequest request) {
     if (roomRepository.existsByCodeIgnoreCase(request.code())) {
@@ -44,32 +50,60 @@ public class RoomService {
     return roomRepository.save(room).getId();
   }
 
+  /**
+   * Retrieves the full details of a specific room by its identifier.
+   *
+   * @param id the unique identifier of the room
+   * @return the complete room response DTO
+   */
   @Transactional(readOnly = true)
   public RoomResponse getRoomById(Long id) {
     return roomMapper.toResponse(findRoomOrThrow(id));
   }
 
+  /**
+   * Retrieves all rooms ordered by ID ascending, regardless of their status.
+   *
+   * @return list of all rooms
+   */
   @Transactional(readOnly = true)
   public List<RoomResponse> getAllRooms() {
-    return roomRepository.findAll().stream()
+    return roomRepository.findAllByOrderByIdAsc().stream()
         .map(roomMapper::toResponse)
         .toList();
   }
 
+  /**
+   * Retrieves all rooms with ACTIVE status, ordered by ID ascending.
+   *
+   * @return list of active rooms with full details
+   */
   @Transactional(readOnly = true)
   public List<RoomResponse> getActiveRooms() {
-    return roomRepository.findAllByStatus(RoomStatus.ACTIVE).stream()
+    return roomRepository.findAllByStatusOrderByIdAsc(RoomStatus.ACTIVE).stream()
         .map(roomMapper::toResponse)
         .toList();
   }
 
+  /**
+   * Retrieves a lightweight list of active rooms for display and dropdown selectors (e.g. for teachers).
+   *
+   * @return list of active rooms in simplified response format
+   */
   @Transactional(readOnly = true)
   public List<RoomSimpleResponse> getActiveRoomsSimple() {
-    return roomRepository.findAllByStatus(RoomStatus.ACTIVE).stream()
+    return roomRepository.findAllByStatusOrderByIdAsc(RoomStatus.ACTIVE).stream()
         .map(roomMapper::toSimpleResponse)
         .toList();
   }
 
+  /**
+   * Updates an existing room's details, verifying it is not archived and that the new name is unique.
+   *
+   * @param id the unique identifier of the room to update
+   * @param request the update data
+   * @return the ID of the updated room
+   */
   @Transactional
   public Long updateRoom(Long id, RoomUpdateRequest request) {
     Room room = findRoomOrThrow(id);
@@ -86,12 +120,32 @@ public class RoomService {
     return room.getId();
   }
 
+  /**
+   * Activates a room from DRAFT or MAINTENANCE status, ensuring its capacity is greater than zero.
+   *
+   * @param id the unique identifier of the room to activate
+   */
   @Transactional
   public void activateRoom(Long id) {
     Room room = findRoomOrThrow(id);
-    room.activate();
+
+    switch (room.getStatus()) {
+      case DRAFT, MAINTENANCE -> {
+        if (room.getCapacity() == null || room.getCapacity() <= 0) {
+          throw new BusinessValidationException("ROOM_CAPACITY_MUST_BE_GREATER_THAN_ZERO");
+        }
+        room.setStatus(RoomStatus.ACTIVE);
+      }
+      case ACTIVE -> throw new BusinessValidationException("ROOM_ALREADY_ACTIVE");
+      case ARCHIVED -> throw new BusinessValidationException("ROOM_CANNOT_ACTIVATE_ARCHIVED");
+    }
   }
 
+  /**
+   * Sets an active room into MAINTENANCE status.
+   *
+   * @param id the unique identifier of the room to place in maintenance
+   */
   @Transactional
   public void putRoomInMaintenance(Long id) {
     Room room = findRoomOrThrow(id);
@@ -103,6 +157,11 @@ public class RoomService {
     room.setStatus(RoomStatus.MAINTENANCE);
   }
 
+  /**
+   * Permanently archives a room that is currently in ACTIVE or MAINTENANCE status.
+   *
+   * @param id the unique identifier of the room to archive
+   */
   @Transactional
   public void archiveRoom(Long id) {
     Room room = findRoomOrThrow(id);
@@ -114,6 +173,11 @@ public class RoomService {
     room.setStatus(RoomStatus.ARCHIVED);
   }
 
+  /**
+   * Deletes a room permanently from the database; only allowed for rooms in DRAFT status.
+   *
+   * @param id the unique identifier of the room to delete
+   */
   @Transactional
   public void deleteRoom(Long id) {
     Room room = findRoomOrThrow(id);
@@ -125,12 +189,23 @@ public class RoomService {
     roomRepository.delete(room);
   }
 
+  /**
+   * Helper method to look up a room by ID or throw a ResourceNotFoundException if it does not exist.
+   *
+   * @param id the unique identifier of the room
+   * @return the matching Room entity
+   */
   private Room findRoomOrThrow(Long id) {
     return roomRepository
         .findById(id)
         .orElseThrow(() -> new ResourceNotFoundException("ROOM_NOT_FOUND"));
   }
 
+  /**
+   * Computes status counts and operational totals for all rooms in the system.
+   *
+   * @return aggregated room status statistics
+   */
   @Transactional(readOnly = true)
   public RoomStatusStatsResponse getRoomStatusStats() {
     List<RoomStatusCountProjection> rows = roomRepository.countGroupByStatus();

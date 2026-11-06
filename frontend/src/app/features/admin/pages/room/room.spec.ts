@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Room, RoomStatus, RoomType } from './room';
 import { RoomControllerService } from '../../../../core/api';
@@ -13,17 +13,15 @@ describe('Room', () => {
 
   beforeEach(async () => {
     roomServiceMock = {
-      getRoomStatusStats: vi.fn().mockReturnValue(of({ success: true, data: { activeCount: 5, maintenanceCount: 1, totalOperationalCount: 6 } })),
+      getRoomStatusStats: vi.fn().mockReturnValue(of({
+        success: true,
+        data: { activeCount: 5, draftCount: 2, maintenanceCount: 1, totalCount: 8, totalOperationalCount: 6 }
+      })),
       getAllRooms: vi.fn().mockReturnValue(of({
         success: true,
         data: [
-
           { id: 1, code: 'R101', name: 'Salle 101', emplacement: 'Bloc A', capacity: 30, type: RoomType.CLASSROOM, status: RoomStatus.ACTIVE }
         ]
-
-
-
-
       })),
       createRoom: vi.fn().mockReturnValue(of({ success: true, message: 'ROOM_ROOM_CREATED_SUCCESSFULLY', data: 1 })),
       updateRoom: vi.fn().mockReturnValue(of({ success: true, message: 'ROOM_ROOM_UPDATED_SUCCESSFULLY', data: 1 })),
@@ -73,15 +71,51 @@ describe('Room', () => {
     expect(component.roomForm.valid).toBe(true);
   });
 
-  it('should call createRoom with code and display success message', () => {
+  it('should validate capacity and string length constraints in roomForm', () => {
+    component.openModal();
+    const form = component.roomForm;
+
+    // Test capacity > 2000
+    form.controls.capacity.setValue(2001);
+    expect(form.controls.capacity.errors?.['max']).toBeTruthy();
+
+    // Test capacity < 1
+    form.controls.capacity.setValue(0);
+    expect(form.controls.capacity.errors?.['min']).toBeTruthy();
+
+    form.controls.capacity.setValue(50);
+    expect(form.controls.capacity.errors).toBeNull();
+
+    // Test code max length (50)
+    form.controls.code.setValue('A'.repeat(51));
+    expect(form.controls.code.errors?.['maxlength']).toBeTruthy();
+
+    form.controls.code.setValue('A'.repeat(50));
+    expect(form.controls.code.errors).toBeNull();
+
+    // Test name max length (100)
+    form.controls.name.setValue('A'.repeat(101));
+    expect(form.controls.name.errors?.['maxlength']).toBeTruthy();
+
+    form.controls.name.setValue('A'.repeat(100));
+    expect(form.controls.name.errors).toBeNull();
+
+    // Test emplacement max length (255)
+    form.controls.emplacement.setValue('A'.repeat(256));
+    expect(form.controls.emplacement.errors?.['maxlength']).toBeTruthy();
+
+    form.controls.emplacement.setValue('A'.repeat(255));
+    expect(form.controls.emplacement.errors).toBeNull();
+  });
+
+  it('should call createRoom without status and display success message', () => {
     component.openModal();
     component.roomForm.setValue({
       code: 'R102',
       name: 'Salle 102',
       emplacement: 'Bloc B',
       capacity: 25,
-      type: RoomType.CLASSROOM,
-      status: RoomStatus.ACTIVE
+      type: RoomType.CLASSROOM
     });
 
     component.handleFormSubmit();
@@ -254,5 +288,112 @@ describe('Room', () => {
     expect(toastServiceMock.success).toHaveBeenCalledWith('La salle a été archivée avec succès.');
     expect(component.isArchiveModalOpen()).toBe(false);
     expect(component.roomToArchive()).toBeNull();
+  });
+
+  it('should render archived banner and hide edit button for ARCHIVED room', () => {
+    const archivedRoom = {
+      id: 99,
+      code: 'R-ARCH-1',
+      name: 'Salle Archivee',
+      emplacement: 'Bloc C',
+      capacity: 15,
+      type: RoomType.CLASSROOM,
+      status: RoomStatus.ARCHIVED
+    };
+
+    component.rooms.set([archivedRoom]);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('Cet espace est archivé définitivement');
+    expect(compiled.textContent).not.toContain('Espace pleinement opérationnel et disponible');
+
+    const editBtn = compiled.querySelector('button[title="Modifier"]');
+    expect(editBtn).toBeNull();
+    component.openEditModal(archivedRoom);
+    expect(component.isEditModalOpen()).toBe(false);
+  });
+
+  it('should translate backend error codes correctly into French toasts', () => {
+    const activeRoom = {
+      id: 55,
+      code: 'R-ACT',
+      name: 'Salle Active',
+      emplacement: 'Bloc A',
+      capacity: 30,
+      type: RoomType.CLASSROOM,
+      status: RoomStatus.ACTIVE
+    };
+
+    // Test business error on putRoomInMaintenance
+    roomServiceMock.putRoomInMaintenance.mockReturnValue(
+      throwError(() => ({ error: { message: 'ROOM_CANNOT_SET_MAINTENANCE_NON_ACTIVE' } }))
+    );
+
+    component.openMaintenanceModal(activeRoom);
+    component.confirmMaintenance();
+
+    expect(toastServiceMock.error).toHaveBeenCalledWith('Seule une salle active peut être mise en maintenance.');
+
+    // Test field validation error (array of errors) handled via handleBackendError
+    (component as any).handleBackendError(
+      { error: { errors: [{ field: 'capacity', message: 'ROOM_CAPACITY_EXCEEDS_MAXIMUM_LIMIT' }] } },
+      'Erreur'
+    );
+    expect(toastServiceMock.error).toHaveBeenCalledWith('La capacité ne peut pas dépasser 2000 places.');
+  });
+
+  it('should manage isLoading signal during refreshDashboard and show toast on load failure', () => {
+    expect(component.isLoading()).toBe(false);
+
+    roomServiceMock.getAllRooms.mockReturnValue(
+      throwError(() => ({ error: { message: 'ROOM_NOT_FOUND' } }))
+    );
+    component.refreshDashboard();
+
+    expect(component.isLoading()).toBe(false);
+    expect(toastServiceMock.error).toHaveBeenCalledWith('Salle introuvable.');
+  });
+
+  it('should close open modals when handleEscape is invoked', () => {
+    const testRoom = {
+      id: 1,
+      code: 'R101',
+      name: 'Salle 1',
+      emplacement: 'Bloc A',
+      capacity: 30,
+      type: RoomType.CLASSROOM,
+      status: RoomStatus.ACTIVE
+    };
+
+    component.openModal();
+    expect(component.isModalOpen()).toBe(true);
+    component.handleEscape();
+    expect(component.isModalOpen()).toBe(false);
+
+    component.openEditModal(testRoom);
+    expect(component.isEditModalOpen()).toBe(true);
+    component.handleEscape();
+    expect(component.isEditModalOpen()).toBe(false);
+
+    component.openDeleteModal(testRoom);
+    expect(component.isDeleteModalOpen()).toBe(true);
+    component.handleEscape();
+    expect(component.isDeleteModalOpen()).toBe(false);
+
+    component.openActivateModal(testRoom);
+    expect(component.isActivateModalOpen()).toBe(true);
+    component.handleEscape();
+    expect(component.isActivateModalOpen()).toBe(false);
+
+    component.openMaintenanceModal(testRoom);
+    expect(component.isMaintenanceModalOpen()).toBe(true);
+    component.handleEscape();
+    expect(component.isMaintenanceModalOpen()).toBe(false);
+
+    component.openArchiveModal(testRoom);
+    expect(component.isArchiveModalOpen()).toBe(true);
+    component.handleEscape();
+    expect(component.isArchiveModalOpen()).toBe(false);
   });
 });

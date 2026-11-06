@@ -146,7 +146,7 @@ class RoomServiceTest {
     Room room = Room.builder().id(1L).code("A101").name("Salle 1").build();
     RoomResponse response = RoomResponse.builder().id(1L).code("A101").name("Salle 1").build();
 
-    when(roomRepository.findAll()).thenReturn(List.of(room));
+    when(roomRepository.findAllByOrderByIdAsc()).thenReturn(List.of(room));
     when(roomMapper.toResponse(room)).thenReturn(response);
 
     List<RoomResponse> result = roomService.getAllRooms();
@@ -161,14 +161,14 @@ class RoomServiceTest {
     Room room = Room.builder().id(1L).code("A101").status(RoomStatus.ACTIVE).build();
     RoomResponse response = RoomResponse.builder().id(1L).code("A101").status(RoomStatus.ACTIVE).build();
 
-    when(roomRepository.findAllByStatus(RoomStatus.ACTIVE)).thenReturn(List.of(room));
+    when(roomRepository.findAllByStatusOrderByIdAsc(RoomStatus.ACTIVE)).thenReturn(List.of(room));
     when(roomMapper.toResponse(room)).thenReturn(response);
 
     List<RoomResponse> result = roomService.getActiveRooms();
 
     assertNotNull(result);
     assertEquals(1, result.size());
-    verify(roomRepository).findAllByStatus(RoomStatus.ACTIVE);
+    verify(roomRepository).findAllByStatusOrderByIdAsc(RoomStatus.ACTIVE);
   }
 
   @Test
@@ -184,7 +184,7 @@ class RoomServiceTest {
             .type(RoomType.CLASSROOM)
             .build();
 
-    when(roomRepository.findAllByStatus(RoomStatus.ACTIVE)).thenReturn(List.of(room));
+    when(roomRepository.findAllByStatusOrderByIdAsc(RoomStatus.ACTIVE)).thenReturn(List.of(room));
     when(roomMapper.toSimpleResponse(room)).thenReturn(simpleResponse);
 
     List<RoomSimpleResponse> result = roomService.getActiveRoomsSimple();
@@ -192,7 +192,7 @@ class RoomServiceTest {
     assertNotNull(result);
     assertEquals(1, result.size());
     assertEquals("A101", result.get(0).getCode());
-    verify(roomRepository).findAllByStatus(RoomStatus.ACTIVE);
+    verify(roomRepository).findAllByStatusOrderByIdAsc(RoomStatus.ACTIVE);
     verify(roomMapper).toSimpleResponse(room);
   }
 

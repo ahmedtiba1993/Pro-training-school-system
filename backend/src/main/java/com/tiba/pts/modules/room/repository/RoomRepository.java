@@ -18,7 +18,9 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
 
   boolean existsByNameIgnoreCaseAndIdNot(String name, Long id);
 
-  List<Room> findAllByStatus(RoomStatus status);
+  List<Room> findAllByOrderByIdAsc();
+
+  List<Room> findAllByStatusOrderByIdAsc(RoomStatus status);
 
   @Query("SELECT r.status AS status, COUNT(r) AS count FROM Room r GROUP BY r.status")
   List<RoomStatusCountProjection> countGroupByStatus();
