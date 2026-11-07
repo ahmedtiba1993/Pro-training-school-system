@@ -14,5 +14,6 @@ export interface UserInfo {
     username?: string;
     role?: string;
     forcePasswordChange?: boolean;
+    lastLoginAt?: string;
 }
 

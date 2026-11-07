@@ -163,6 +163,28 @@
             <td class="px-6 py-4 text-right">
               <div class="flex justify-end gap-2">
                 <!-- STATUS CHANGE BUTTON -->
+                @if (training.status === 'ARCHIVED') {
+                <button
+                  class="p-2 text-slate-300 cursor-not-allowed"
+                  title="Formation archivée (État définitif)"
+                  disabled
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke-width="2"
+                    stroke="currentColor"
+                    class="w-4 h-4 opacity-40"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"
+                    />
+                  </svg>
+                </button>
+                } @else {
                 <button
                   (click)="openStatusModal(training)"
                   class="p-2 text-slate-400 hover:text-amber-500 transition-colors"
@@ -183,7 +205,8 @@
                     />
                   </svg>
                 </button>
-
+                }
+                
                 <!-- VIEW BUTTON -->
                 <button
                   (click)="openViewModal(training)"
@@ -475,9 +498,21 @@
         <textarea
           formControlName="description"
           rows="3"
+          maxlength="1000"
           placeholder="Détaillez le contenu, les objectifs ou toute autre information pertinente de la formation..."
-          class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm outline-none transition-all bg-slate-50 focus:bg-white font-medium resize-none"
+          class="w-full px-4 py-3 border rounded-xl text-sm outline-none transition-all bg-slate-50 focus:bg-white font-medium resize-none"
+          [class.border-rose-500]="
+            trainingForm.controls['description'].invalid && trainingForm.controls['description'].touched
+          "
+          [class.border-slate-200]="
+            !(trainingForm.controls['description'].invalid && trainingForm.controls['description'].touched)
+          "
         ></textarea>
+        @if (trainingForm.controls['description'].invalid && trainingForm.controls['description'].touched) {
+          @if (trainingForm.controls['description'].errors?.['maxlength']) {
+            <p class="text-[10px] text-rose-500 font-medium mt-1">1000 caractères maximum.</p>
+          }
+        }
       </div>
     </div>
 
@@ -870,11 +905,17 @@
       >
         Cette formation sera publiée et accessible. Ses paramètres fondamentaux seront verrouillés.
       </div>
+      } @if (statusControl.value === 'SUSPENDED') {
+      <div
+        class="bg-amber-50 border border-amber-100 p-3 rounded-xl text-xs text-amber-700 font-medium"
+      >
+        Cette formation sera temporairement suspendue. Aucune nouvelle promotion ne pourra être ouverte.
+      </div>
       } @if (statusControl.value === 'ARCHIVED') {
       <div
         class="bg-rose-50 border border-rose-100 p-3 rounded-xl text-xs text-rose-700 font-medium"
       >
-        Attention : Le passage en Archivé est définitif. Plus aucune modification ne sera possible.
+        Attention : Le passage en Archivé est définitif. Cette formation ne pourra plus être modifiée ni réactivée.
       </div>
       }
     </div>

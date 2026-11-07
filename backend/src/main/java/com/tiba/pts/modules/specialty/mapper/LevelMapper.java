@@ -12,6 +12,7 @@ import org.mapstruct.MappingTarget;
 public interface LevelMapper {
 
   @Mapping(target = "id", ignore = true)
+  @Mapping(target = "isActive", ignore = true)
   @Mapping(target = "createdDate", ignore = true)
   @Mapping(target = "modifiedDate", ignore = true)
   @Mapping(target = "trainings", ignore = true)
@@ -20,6 +21,7 @@ public interface LevelMapper {
   LevelResponse toResponse(Level level);
 
   @Mapping(target = "id", ignore = true)
+  @Mapping(target = "isActive", ignore = true)
   @Mapping(target = "createdDate", ignore = true)
   @Mapping(target = "modifiedDate", ignore = true)
   @Mapping(target = "trainings", ignore = true)

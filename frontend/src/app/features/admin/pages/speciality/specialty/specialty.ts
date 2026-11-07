@@ -8,7 +8,9 @@ import { ToastService } from '../../../../../shared/services/toast.service';
 import {
   SpecialtyControllerService,
   SpecialtyRequest,
-  SpecialtyResponse
+  SpecialtyResponse,
+  ApiResponseListSpecialtyResponse,
+  ApiResponseLong
 } from '../../../../../core/api';
 
 @Component({
@@ -38,13 +40,13 @@ export class Specialty implements OnInit {
 
   // --- COMPUTED ---
   modalTitle = computed(() =>
-    this.editingSpecialtyId() !== null ? 'Modifier la spécialité' : 'Ajouter une spécialité'
+    this.editingSpecialtyId() !== null ? 'Modifier la Spécialité' : 'Nouvelle Spécialité'
   );
 
   // --- FORM ---
   specialtyForm: FormGroup = this.fb.group({
-    code: ['', [Validators.required]],
-    label: ['', [Validators.required]]
+    code: ['', [Validators.required, Validators.maxLength(10)]],
+    label: ['', [Validators.required, Validators.maxLength(100)]]
   });
 
   ngOnInit(): void {
@@ -57,8 +59,8 @@ export class Specialty implements OnInit {
       .getAllSpecialties()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (response: any) => {
-          if (response.success) {
+        next: (response: ApiResponseListSpecialtyResponse) => {
+          if (response.success && response.data) {
             this.specialties.set(response.data);
           } else {
             this.handleBackendError(response);
@@ -117,7 +119,7 @@ export class Specialty implements OnInit {
       .updateSpecialtyStatus(specialty.id, newStatus)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (res: any) => {
+        next: (res: ApiResponseLong) => {
           if (res.success) {
             const successMessages: Record<string, string> = {
               SPECIALTY_STATUS_UPDATED: `Spécialité ${newStatus ? 'activée' : 'désactivée'} avec succès`
@@ -144,6 +146,7 @@ export class Specialty implements OnInit {
 
   onSubmit(): void {
     if (this.specialtyForm.invalid) {
+      this.specialtyForm.markAllAsTouched();
       this.toastService.error('Veuillez remplir tous les champs obligatoires.');
       return;
     }
@@ -160,7 +163,7 @@ export class Specialty implements OnInit {
         : this.specialtyService.createSpecialty(requestPayload);
 
     request$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (res: any) => {
+      next: (res: ApiResponseLong) => {
         if (res.success) {
           const successMessages: Record<string, string> = {
             SPECIALTY_CREATED: 'Spécialité ajoutée avec succès',
@@ -186,15 +189,17 @@ export class Specialty implements OnInit {
     });
   }
 
-  private handleBackendError(payload: any): void {
+  private handleBackendError(
+    payload: { message?: string; errors?: Array<{ field?: string; message?: string }> } | null | undefined
+  ): void {
     if (!payload) {
       this.toastService.error('Erreur de connexion au serveur.');
       return;
     }
 
     if (payload.errors && Array.isArray(payload.errors) && payload.errors.length > 0) {
-      payload.errors.forEach((err: { field: string; message: string }) => {
-        this.toastService.error(this.translateErrorCode(err.message));
+      payload.errors.forEach(err => {
+        this.toastService.error(this.translateErrorCode(err.message || ''));
       });
     } else if (payload.message) {
       this.toastService.error(this.translateErrorCode(payload.message));
@@ -211,6 +216,12 @@ export class Specialty implements OnInit {
       LABEL_ALREADY_EXISTS: 'Ce libellé de spécialité est déjà utilisé.',
       SPECIALTY_CODE_ALREADY_EXISTS: 'Ce code de spécialité est déjà utilisé.',
       CODE_ALREADY_EXISTS: 'Ce code de spécialité est déjà utilisé.',
+      SPECIALTY_CODE_LOCKED_TRAININGS_EXIST:
+        'Impossible de modifier le code car des formations y sont déjà rattachées.',
+      SPECIALTY_CODE_TOO_LONG: 'Le code de spécialité ne doit pas dépasser 10 caractères.',
+      SPECIALTY_LABEL_TOO_LONG: 'Le libellé de spécialité ne doit pas dépasser 100 caractères.',
+      SPECIALTY_CODE_REQUIRED: 'Le code de spécialité est obligatoire.',
+      SPECIALTY_LABEL_REQUIRED: 'Le libellé de spécialité est obligatoire.',
       VALIDATION_ERREUR: 'Veuillez corriger les erreurs de validation.'
     };
     return errorDictionary[errorCode] || errorCode;

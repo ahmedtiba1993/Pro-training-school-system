@@ -9,13 +9,13 @@ import java.util.List;
 @Repository
 public interface LevelRepository extends JpaRepository<Level, Long> {
 
-  boolean existsByCode(String code);
+  boolean existsByCodeIgnoreCase(String code);
 
-  boolean existsByCodeAndIdNot(String code, Long id);
+  boolean existsByCodeIgnoreCaseAndIdNot(String code, Long id);
 
-  boolean existsByLabel(String label);
+  boolean existsByLabelIgnoreCase(String label);
 
-  boolean existsByLabelAndIdNot(String label, Long id);
+  boolean existsByLabelIgnoreCaseAndIdNot(String label, Long id);
 
   List<Level> findByIsActiveTrue();
 }

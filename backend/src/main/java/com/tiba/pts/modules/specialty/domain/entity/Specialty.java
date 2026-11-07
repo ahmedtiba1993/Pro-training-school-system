@@ -18,7 +18,7 @@ public class Specialty extends BaseEntity {
   @SequenceGenerator(name = "specialty_seq", sequenceName = "specialty_seq", allocationSize = 1)
   private Long id;
 
-  @Column(nullable = false)
+  @Column(nullable = false, unique = true)
   private String label;
 
   @Column(nullable = false, unique = true)

@@ -86,12 +86,25 @@ public class TrainingController {
     return ResponseEntity.ok(ApiResponse.success("SPECIALTY_TRAINING_UPDATED", updatedId));
   }
 
-  @PatchMapping("/{id}/status")
+  @PatchMapping("/{id}/activate")
   @PreAuthorize("hasRole('ADMIN')")
-  public ResponseEntity<ApiResponse<Long>> updateTrainingStatus(
-      @PathVariable Long id, @RequestParam TrainingStatus status) {
-    Long updatedId = trainingService.updateStatus(id, status);
-    return ResponseEntity.ok(ApiResponse.success("SPECIALTY_TRAINING_STATUS_UPDATED", updatedId));
+  public ResponseEntity<ApiResponse<Long>> activateTraining(@PathVariable Long id) {
+    Long activatedId = trainingService.activateTraining(id);
+    return ResponseEntity.ok(ApiResponse.success("SPECIALTY_TRAINING_ACTIVATED", activatedId));
+  }
+
+  @PatchMapping("/{id}/suspend")
+  @PreAuthorize("hasRole('ADMIN')")
+  public ResponseEntity<ApiResponse<Long>> suspendTraining(@PathVariable Long id) {
+    Long suspendedId = trainingService.suspendTraining(id);
+    return ResponseEntity.ok(ApiResponse.success("SPECIALTY_TRAINING_SUSPENDED", suspendedId));
+  }
+
+  @PatchMapping("/{id}/archive")
+  @PreAuthorize("hasRole('ADMIN')")
+  public ResponseEntity<ApiResponse<Long>> archiveTraining(@PathVariable Long id) {
+    Long archivedId = trainingService.archiveTraining(id);
+    return ResponseEntity.ok(ApiResponse.success("SPECIALTY_TRAINING_ARCHIVED", archivedId));
   }
 
   @GetMapping("/level/{levelId}/ongoing")

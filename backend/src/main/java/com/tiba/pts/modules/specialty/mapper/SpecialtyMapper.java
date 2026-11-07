@@ -14,6 +14,7 @@ import java.util.List;
 public interface SpecialtyMapper {
 
   @Mapping(target = "id", ignore = true)
+  @Mapping(target = "isActive", ignore = true)
   @Mapping(target = "createdDate", ignore = true)
   @Mapping(target = "modifiedDate", ignore = true)
   Specialty toEntity(SpecialtyRequest request);
@@ -23,6 +24,7 @@ public interface SpecialtyMapper {
   List<SpecialtyResponse> toResponseList(List<Specialty> specialties);
 
   @Mapping(target = "id", ignore = true)
+  @Mapping(target = "isActive", ignore = true)
   @Mapping(target = "createdDate", ignore = true)
   @Mapping(target = "modifiedDate", ignore = true)
   void updateEntityFromRequest(SpecialtyRequest request, @MappingTarget Specialty specialty);

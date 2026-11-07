@@ -31,6 +31,22 @@ export interface TrainingControllerServiceInterface {
     /**
      * 
      * 
+     * @endpoint patch /api/v1/trainings/{id}/activate
+     * @param id 
+     */
+    activateTraining(id: number, extraHttpRequestParams?: any): Observable<ApiResponseLong>;
+
+    /**
+     * 
+     * 
+     * @endpoint patch /api/v1/trainings/{id}/archive
+     * @param id 
+     */
+    archiveTraining(id: number, extraHttpRequestParams?: any): Observable<ApiResponseLong>;
+
+    /**
+     * 
+     * 
      * @endpoint post /api/v1/trainings
      * @param trainingRequest 
      */
@@ -87,19 +103,18 @@ export interface TrainingControllerServiceInterface {
     /**
      * 
      * 
+     * @endpoint patch /api/v1/trainings/{id}/suspend
+     * @param id 
+     */
+    suspendTraining(id: number, extraHttpRequestParams?: any): Observable<ApiResponseLong>;
+
+    /**
+     * 
+     * 
      * @endpoint put /api/v1/trainings/{id}
      * @param id 
      * @param trainingRequest 
      */
     updateTraining(id: number, trainingRequest: TrainingRequest, extraHttpRequestParams?: any): Observable<ApiResponseLong>;
-
-    /**
-     * 
-     * 
-     * @endpoint patch /api/v1/trainings/{id}/status
-     * @param id 
-     * @param status 
-     */
-    updateTrainingStatus(id: number, status: 'DRAFT' | 'ACTIVE' | 'SUSPENDED' | 'ARCHIVED', extraHttpRequestParams?: any): Observable<ApiResponseLong>;
 
 }

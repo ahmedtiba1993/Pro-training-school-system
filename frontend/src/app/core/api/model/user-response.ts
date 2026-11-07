@@ -39,3 +39,5 @@ export namespace UserResponse {
     } as const;
     export type StatusEnum = typeof StatusEnum[keyof typeof StatusEnum];
 }
+
+

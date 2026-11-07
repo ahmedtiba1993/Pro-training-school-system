@@ -36,10 +36,13 @@ public class TrainingService {
   private final SpecialtyRepository specialtyRepository;
   private final PromotionRepository promotionRepository;
 
+  /**
+   * Creates a new training.
+   */
   @Transactional
   public Long createTraining(TrainingRequest request) {
     Level level = getActiveLevelOrThrow(request.levelId());
-    Specialty specialty = getSpecialtyOrThrow(request.specialtyId());
+    Specialty specialty = getActiveSpecialtyOrThrow(request.specialtyId());
 
     validateDurationRules(request.trainingType(), request.durationUnit());
     checkUniqueness(level.getId(), specialty.getId(), request.trainingType(), null);
@@ -59,12 +62,18 @@ public class TrainingService {
     return trainingRepository.save(training).getId();
   }
 
+  /**
+   * Retrieves a paginated list of all trainings.
+   */
   @Transactional(readOnly = true)
   public PageResponse<TrainingResponse> getAllPaged(Pageable pageable) {
     Page<Training> pageResult = trainingRepository.findAll(pageable);
     return PageResponse.of(pageResult, trainingMapper::toResponse);
   }
 
+  /**
+   * Retrieves a training by its ID.
+   */
   @Transactional(readOnly = true)
   public TrainingResponse getById(Long id) {
     return trainingRepository
@@ -73,6 +82,9 @@ public class TrainingService {
         .orElseThrow(() -> new ResourceNotFoundException("SPECIALTY_TRAINING_NOT_FOUND"));
   }
 
+  /**
+   * Retrieves all active trainings.
+   */
   @Transactional(readOnly = true)
   public List<TrainingResponse> getAllActive(TrainingType type) {
     List<Training> activeTrainings =
@@ -83,6 +95,9 @@ public class TrainingService {
     return activeTrainings.stream().map(trainingMapper::toResponse).toList();
   }
 
+  /**
+   * Retrieves active trainings for a specific level.
+   */
   @Transactional(readOnly = true)
   public List<TrainingResponse> getActiveTrainingsByLevelId(Long levelId, TrainingType type) {
     if (!levelRepository.existsById(levelId)) {
@@ -98,19 +113,21 @@ public class TrainingService {
     return trainings.stream().map(trainingMapper::toResponse).toList();
   }
 
+  /**
+   * Retrieves statistics and counts of active trainings by type.
+   */
   @Transactional(readOnly = true)
   public List<TrainingTypeCountResponse> getActiveTrainingStats() {
-    return trainingRepository.countTrainingsByTypeAndStatus(TrainingStatus.ACTIVE).stream()
-        .map(p -> new TrainingTypeCountResponse(p.getTrainingType(), p.getCount()))
-        .toList();
+    return trainingMapper.toTrainingTypeCountResponseList(
+        trainingRepository.countTrainingsByTypeAndStatus(TrainingStatus.ACTIVE));
   }
 
+  /**
+   * Updates an existing training.
+   */
   @Transactional
   public Long updateTraining(Long id, TrainingRequest request) {
-    Training existingTraining =
-        trainingRepository
-            .findById(id)
-            .orElseThrow(() -> new ResourceNotFoundException("SPECIALTY_TRAINING_NOT_FOUND"));
+    Training existingTraining = getTrainingOrThrow(id);
 
     TrainingStatus currentStatus = existingTraining.getStatus();
 
@@ -133,7 +150,7 @@ public class TrainingService {
 
     if (currentStatus == TrainingStatus.DRAFT) {
       Level level = getActiveLevelOrThrow(request.levelId());
-      Specialty specialty = getSpecialtyOrThrow(request.specialtyId());
+      Specialty specialty = getActiveSpecialtyOrThrow(request.specialtyId());
 
       validateDurationRules(request.trainingType(), request.durationUnit());
       checkUniqueness(level.getId(), specialty.getId(), request.trainingType(), id);
@@ -141,10 +158,7 @@ public class TrainingService {
       String generatedCode =
           generateTechnicalCode(level.getCode(), specialty.getCode(), request.trainingType());
 
-      existingTraining.setDescription(request.description());
-      existingTraining.setTrainingType(request.trainingType());
-      existingTraining.setDurationValue(request.durationValue());
-      existingTraining.setDurationUnit(request.durationUnit());
+      trainingMapper.updateEntityFromRequest(request, existingTraining);
       existingTraining.setLevel(level);
       existingTraining.setSpecialty(specialty);
       existingTraining.setCode(generatedCode);
@@ -155,21 +169,83 @@ public class TrainingService {
     return existingTraining.getId();
   }
 
+  /**
+   * Activates a training.
+   */
   @Transactional
-  public Long updateStatus(Long id, TrainingStatus newStatus) {
-    if (newStatus == null) {
-      throw new BusinessValidationException("SPECIALTY_TRAINING_STATUS_REQUIRED");
+  public Long activateTraining(Long id) {
+    Training training = getTrainingOrThrow(id);
+
+    if (training.getStatus() == TrainingStatus.ARCHIVED) {
+      throw new BusinessValidationException("SPECIALTY_TRAINING_ARCHIVED_CANNOT_BE_ACTIVATED");
     }
 
-    Training training =
-        trainingRepository
-            .findById(id)
-            .orElseThrow(() -> new ResourceNotFoundException("SPECIALTY_TRAINING_NOT_FOUND"));
+    if (training.getStatus() == TrainingStatus.ACTIVE) {
+      return training.getId();
+    }
 
-    training.setStatus(newStatus);
+    if (!Boolean.TRUE.equals(training.getLevel().getIsActive())) {
+      throw new BusinessValidationException("SPECIALTY_LEVEL_NOT_ACTIVE");
+    }
+
+    if (!Boolean.TRUE.equals(training.getSpecialty().getIsActive())) {
+      throw new BusinessValidationException("SPECIALTY_NOT_ACTIVE");
+    }
+
+    training.setStatus(TrainingStatus.ACTIVE);
     return trainingRepository.save(training).getId();
   }
 
+  /**
+   * Suspends an active training.
+   */
+  @Transactional
+  public Long suspendTraining(Long id) {
+    Training training = getTrainingOrThrow(id);
+
+    if (training.getStatus() == TrainingStatus.ARCHIVED) {
+      throw new BusinessValidationException("SPECIALTY_TRAINING_ARCHIVED_CANNOT_BE_MODIFIED");
+    }
+
+    if (training.getStatus() == TrainingStatus.DRAFT) {
+      throw new BusinessValidationException("SPECIALTY_TRAINING_DRAFT_CANNOT_BE_SUSPENDED");
+    }
+
+    if (training.getStatus() == TrainingStatus.SUSPENDED) {
+      return training.getId();
+    }
+
+    training.setStatus(TrainingStatus.SUSPENDED);
+    return trainingRepository.save(training).getId();
+  }
+
+  /**
+   * Archives a training.
+   */
+  @Transactional
+  public Long archiveTraining(Long id) {
+    Training training = getTrainingOrThrow(id);
+
+    if (training.getStatus() == TrainingStatus.ARCHIVED) {
+      return training.getId();
+    }
+
+    training.setStatus(TrainingStatus.ARCHIVED);
+    return trainingRepository.save(training).getId();
+  }
+
+  /**
+   * Retrieves a training by ID or throws an exception if not found.
+   */
+  private Training getTrainingOrThrow(Long id) {
+    return trainingRepository
+        .findById(id)
+        .orElseThrow(() -> new ResourceNotFoundException("SPECIALTY_TRAINING_NOT_FOUND"));
+  }
+
+  /**
+   * Retrieves trainings for a level filtered by status.
+   */
   @Transactional(readOnly = true)
   public List<TrainingResponse> getTrainingsByLevelAndStatuses(
       Long levelId, List<TrainingStatus> statuses) {
@@ -185,6 +261,9 @@ public class TrainingService {
     return trainings.stream().map(trainingMapper::toResponse).toList();
   }
 
+  /**
+   * Retrieves an active level by ID.
+   */
   private Level getActiveLevelOrThrow(Long levelId) {
     Level level =
         levelRepository
@@ -196,12 +275,23 @@ public class TrainingService {
     return level;
   }
 
-  private Specialty getSpecialtyOrThrow(Long specialtyId) {
-    return specialtyRepository
-        .findById(specialtyId)
-        .orElseThrow(() -> new ResourceNotFoundException("SPECIALTY_NOT_FOUND"));
+  /**
+   * Retrieves an active specialty by ID.
+   */
+  private Specialty getActiveSpecialtyOrThrow(Long specialtyId) {
+    Specialty specialty =
+        specialtyRepository
+            .findById(specialtyId)
+            .orElseThrow(() -> new ResourceNotFoundException("SPECIALTY_NOT_FOUND"));
+    if (!Boolean.TRUE.equals(specialty.getIsActive())) {
+      throw new BusinessValidationException("SPECIALTY_NOT_ACTIVE");
+    }
+    return specialty;
   }
 
+  /**
+   * Checks if a training combination already exists.
+   */
   private void checkUniqueness(Long levelId, Long specialtyId, TrainingType type, Long excludeId) {
     boolean exists =
         (excludeId == null)
@@ -215,6 +305,9 @@ public class TrainingService {
     }
   }
 
+  /**
+   * Checks if the core fields of a training were modified.
+   */
   private boolean isCoreFieldsModified(Training existing, TrainingRequest request) {
     return !existing.getLevel().getId().equals(request.levelId())
         || !existing.getSpecialty().getId().equals(request.specialtyId())
@@ -223,6 +316,9 @@ public class TrainingService {
         || existing.getDurationUnit() != request.durationUnit();
   }
 
+  /**
+   * Validates duration unit rules for a training type.
+   */
   private void validateDurationRules(TrainingType type, DurationUnit unit) {
     switch (type) {
       case ACCELERATED -> {
@@ -244,6 +340,9 @@ public class TrainingService {
     }
   }
 
+  /**
+   * Generates a technical code for a training.
+   */
   String generateTechnicalCode(String levelCode, String specialtyCode, TrainingType type) {
     if (levelCode == null || specialtyCode == null || type == null) {
       throw new BusinessValidationException("SPECIALTY_TRAINING_CODE_GENERATION_FAILED");

@@ -112,7 +112,7 @@
                   class="p-2 text-slate-400 hover:text-indigo-600 transition-colors rounded-lg hover:bg-slate-100"
                   title="Modifier"
                 >
-                  <svg class="w-4 h-4" stroke-width="2">
+                  <svg class="w-5 h-5" stroke-width="2">
                     <use href="icons.svg#icon-edit"></use>
                   </svg>
                 </button>
@@ -132,7 +132,7 @@
   </div>
 </main>
 
-<!-- Shared Modal (Add / Edit) -->
+<!-- Add / Edit Modal -->
 @if (isModalOpen()) {
 <div
   class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
@@ -158,7 +158,7 @@
           }
         </div>
         <h3 class="font-bold text-slate-800 text-lg">
-          {{ editingSpecialtyId() ? 'Modifier la Spécialité' : 'Nouvelle Spécialité' }}
+          {{ modalTitle() }}
         </h3>
       </div>
       <button
@@ -181,6 +181,7 @@
         <input
           type="text"
           formControlName="label"
+          maxlength="100"
           placeholder="Ex: Informatique de Gestion..."
           class="w-full px-4 py-2.5 border rounded-xl text-sm outline-none focus:ring-4 focus:border-indigo-500 transition-all"
           [class.border-rose-500]="
@@ -194,9 +195,16 @@
           "
         />
         @if (specialtyForm.controls['label'].invalid && specialtyForm.controls['label'].touched) {
-        <p class="text-[10px] text-rose-500 font-medium mt-1">
-          Le nom de la spécialité est requis.
-        </p>
+          @if (specialtyForm.controls['label'].errors?.['required']) {
+            <p class="text-[10px] text-rose-500 font-medium mt-1">
+              Le nom de la spécialité est requis.
+            </p>
+          }
+          @if (specialtyForm.controls['label'].errors?.['maxlength']) {
+            <p class="text-[10px] text-rose-500 font-medium mt-1">
+              100 caractères maximum.
+            </p>
+          }
         }
       </div>
 
@@ -208,6 +216,7 @@
         <input
           type="text"
           formControlName="code"
+          maxlength="10"
           placeholder="Ex: IG, ELEC, MKT..."
           class="w-full px-4 py-2.5 border rounded-xl text-sm outline-none focus:ring-4 focus:border-indigo-500 transition-all uppercase"
           [class.border-rose-500]="
@@ -221,7 +230,12 @@
           "
         />
         @if (specialtyForm.controls['code'].invalid && specialtyForm.controls['code'].touched) {
-        <p class="text-[10px] text-rose-500 font-medium mt-1">Le code est requis.</p>
+          @if (specialtyForm.controls['code'].errors?.['required']) {
+            <p class="text-[10px] text-rose-500 font-medium mt-1">Le code est requis.</p>
+          }
+          @if (specialtyForm.controls['code'].errors?.['maxlength']) {
+            <p class="text-[10px] text-rose-500 font-medium mt-1">10 caractères maximum.</p>
+          }
         }
       </div>
     </div>

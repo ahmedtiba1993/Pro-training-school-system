@@ -25,7 +25,7 @@ public class Level extends BaseEntity {
   @Column(nullable = false, unique = true)
   private String code;
 
-  @Column(nullable = false)
+  @Column(nullable = false, unique = true)
   private String label;
 
   @Column(nullable = false)

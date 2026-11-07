@@ -112,4 +112,60 @@ describe('Specialty Component', () => {
     expect(mockToastService.error).toHaveBeenCalledWith('Spécialité introuvable.');
     expect(component.isTogglingStatus()).toBe(false);
   });
+
+  it('should validate max length constraints on code and label', () => {
+    component.specialtyForm.patchValue({
+      code: '12345678901', // 11 chars > 10
+      label: 'A'.repeat(101) // 101 chars > 100
+    });
+
+    expect(component.specialtyForm.controls['code'].hasError('maxlength')).toBe(true);
+    expect(component.specialtyForm.controls['label'].hasError('maxlength')).toBe(true);
+    expect(component.specialtyForm.invalid).toBe(true);
+
+    component.specialtyForm.patchValue({
+      code: '1234567890', // 10 chars
+      label: 'A'.repeat(100) // 100 chars
+    });
+
+    expect(component.specialtyForm.controls['code'].hasError('maxlength')).toBe(false);
+    expect(component.specialtyForm.controls['label'].hasError('maxlength')).toBe(false);
+  });
+
+  it('should handle SPECIALTY_CODE_LOCKED_TRAININGS_EXIST error on update', () => {
+    mockSpecialtyService.updateSpecialty = vi.fn().mockReturnValue(
+      throwError(() => ({
+        error: { message: 'SPECIALTY_CODE_LOCKED_TRAININGS_EXIST' }
+      }))
+    );
+
+    component.openEditModal(mockSpecialties[0]);
+    component.specialtyForm.patchValue({ code: 'INFO_MOD' });
+
+    component.onSubmit();
+
+    expect(mockToastService.error).toHaveBeenCalledWith(
+      'Impossible de modifier le code car des formations y sont déjà rattachées.'
+    );
+    expect(component.isSubmitting()).toBe(false);
+  });
+
+  it('should handle SPECIALTY_CODE_TOO_LONG backend error', () => {
+    mockSpecialtyService.createSpecialty = vi.fn().mockReturnValue(
+      throwError(() => ({
+        error: { message: 'SPECIALTY_CODE_TOO_LONG' }
+      }))
+    );
+
+    component.specialtyForm.patchValue({
+      code: 'INFO_LONG',
+      label: 'Valid label'
+    });
+
+    component.onSubmit();
+
+    expect(mockToastService.error).toHaveBeenCalledWith(
+      'Le code de spécialité ne doit pas dépasser 10 caractères.'
+    );
+  });
 });

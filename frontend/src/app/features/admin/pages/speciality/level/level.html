@@ -113,15 +113,12 @@
                   </svg>
                   }
                 </button>
-
                 <button
                   (click)="openEditModal(level)"
                   class="p-2 text-slate-400 hover:text-indigo-600 transition-colors rounded-lg hover:bg-slate-100"
                   title="Modifier"
                 >
-                  <svg class="w-5 h-5" stroke="currentColor" stroke-width="2">
-                    <use href="icons.svg#icon-edit"></use>
-                  </svg>
+                  <svg class="w-5 h-5" stroke-width="2"><use href="icons.svg#icon-edit"></use></svg>
                 </button>
               </div>
             </td>
@@ -145,24 +142,20 @@
   <form
     [formGroup]="levelForm"
     (ngSubmit)="onSubmit()"
-    class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden transform transition-all"
+    class="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden transform transition-all"
   >
+    <!-- MODAL HEADER -->
     <div class="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
       <div class="flex items-center gap-3">
         <div
           class="w-10 h-10 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center"
         >
-          @if (editingLevelId()) {
-          <svg class="w-5 h-5" stroke-width="2"><use href="icons.svg#icon-edit-alt"></use></svg>
-          } @else {
-          <svg class="w-5 h-5" stroke-width="2"><use href="icons.svg#icon-settings"></use></svg>
-          }
+          <svg class="w-6 h-6" stroke-width="2"><use href="icons.svg#icon-certificate"></use></svg>
         </div>
         <h3 class="font-bold text-slate-800 text-lg">
-          {{ editingLevelId() ? 'Modifier le Niveau' : 'Ajouter un Niveau' }}
+          {{ editingLevelId() ? 'Modifier le Niveau' : 'Nouveau Niveau' }}
         </h3>
       </div>
-      <!-- Close Button -->
       <button
         type="button"
         (click)="closeModal()"
@@ -182,6 +175,7 @@
           <input
             type="text"
             formControlName="code"
+            maxlength="10"
             placeholder="Ex: BTS"
             class="w-full px-4 py-2.5 border rounded-xl text-sm outline-none focus:ring-4 focus:border-indigo-500 transition-all uppercase"
             [class.border-rose-500]="
@@ -195,7 +189,12 @@
             "
           />
           @if (levelForm.controls['code'].invalid && levelForm.controls['code'].touched) {
-          <p class="text-[10px] text-rose-500 font-medium mt-1">Requis.</p>
+            @if (levelForm.controls['code'].errors?.['required']) {
+              <p class="text-[10px] text-rose-500 font-medium mt-1">Requis.</p>
+            }
+            @if (levelForm.controls['code'].errors?.['maxlength']) {
+              <p class="text-[10px] text-rose-500 font-medium mt-1">10 caractères max.</p>
+            }
           }
         </div>
         <div class="col-span-2">
@@ -205,6 +204,7 @@
           <input
             type="text"
             formControlName="label"
+            maxlength="100"
             placeholder="Ex: Brevet Technicien Supérieur"
             class="w-full px-4 py-2.5 border rounded-xl text-sm outline-none focus:ring-4 focus:border-indigo-500 transition-all"
             [class.border-rose-500]="
@@ -218,7 +218,12 @@
             "
           />
           @if (levelForm.controls['label'].invalid && levelForm.controls['label'].touched) {
-          <p class="text-[10px] text-rose-500 font-medium mt-1">Requis.</p>
+            @if (levelForm.controls['label'].errors?.['required']) {
+              <p class="text-[10px] text-rose-500 font-medium mt-1">Requis.</p>
+            }
+            @if (levelForm.controls['label'].errors?.['maxlength']) {
+              <p class="text-[10px] text-rose-500 font-medium mt-1">100 caractères max.</p>
+            }
           }
         </div>
       </div>

@@ -26,7 +26,9 @@ public interface TrainingRepository extends JpaRepository<Training, Long> {
   @EntityGraph(attributePaths = {"level", "specialty"})
   Page<Training> findAll(Pageable pageable);
 
-  boolean existsByLevelIdAndSpecialtyId(Long levelId, Long specialtyId);
+  boolean existsByLevelId(Long levelId);
+
+  boolean existsBySpecialtyId(Long specialtyId);
 
   boolean existsByLevelIdAndSpecialtyIdAndTrainingType(
       Long levelId, Long specialtyId, TrainingType trainingType);
