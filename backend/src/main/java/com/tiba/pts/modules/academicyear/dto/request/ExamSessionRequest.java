@@ -25,6 +25,6 @@ public record ExamSessionRequest(
   @JsonIgnore
   @AssertTrue(message = "END_DATE_MUST_BE_AFTER_START_DATE")
   public boolean isDateRangeValid() {
-    return startDate == null || endDate == null || endDate.isAfter(startDate);
+    return startDate == null || endDate == null || !endDate.isBefore(startDate);
   }
 }

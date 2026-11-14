@@ -101,11 +101,22 @@
       <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-100 shadow-sm relative overflow-hidden">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div class="space-y-3">
-            <div class="flex items-center gap-3">
-              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                <span class="w-2 h-2 rounded-full bg-indigo-600 animate-pulse"></span>
-                Année Scolaire Active
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span
+                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border"
+                [ngClass]="getYearStatusBadgeClass(cal.status)"
+              >
+                <span class="w-2 h-2 rounded-full bg-current animate-pulse"></span>
+                {{ getYearStatusLabel(cal.status) }}
               </span>
+              @if (cal.isLocked) {
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                  </svg>
+                  Année verrouillée
+                </span>
+              }
             </div>
 
             <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
@@ -191,8 +202,176 @@
         </div>
       </div>
 
+      <!-- BANDEAU TEMPS FORTS & PILOTAGE ACADÉMIQUE -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Carte 1 : Avancement Période & Année (BF-PROF-01) -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+                </svg>
+              </div>
+              <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Avancement & Rythme</span>
+            </div>
+            @if (activeYearStats(); as stats) {
+              <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                Année : {{ stats.yearProgress ?? 0 }}%
+              </span>
+            }
+          </div>
+
+          @if (activeYearStats(); as stats) {
+            <div class="space-y-2.5">
+              <div>
+                <div class="flex items-center justify-between text-xs mb-1">
+                  <span class="font-semibold text-slate-700 truncate">
+                    {{ stats.currentPeriodLabel || 'Hors période active' }}
+                  </span>
+                  @if (stats.currentPeriodLabel) {
+                    <span class="font-bold text-emerald-700">{{ stats.periodProgress ?? 0 }}%</span>
+                  }
+                </div>
+                @if (stats.currentPeriodLabel) {
+                  <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div class="h-full bg-emerald-500 rounded-full transition-all duration-500" [style.width.%]="stats.periodProgress ?? 0"></div>
+                  </div>
+                }
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
+                <span>Année : <strong class="text-slate-700">{{ stats.remainingDaysInYear ?? 0 }} j</strong> restants</span>
+                @if (stats.currentPeriodLabel) {
+                  <span>Période : <strong class="text-slate-700">{{ stats.remainingDaysInCurrentPeriod ?? 0 }} j</strong> restants</span>
+                }
+              </div>
+            </div>
+          } @else {
+            <div class="space-y-1.5">
+              <p class="text-sm font-bold text-slate-800">{{ getYearStatusLabel(cal.status) }}</p>
+              <p class="text-xs text-slate-500">
+                Les indicateurs détaillés d'avancement s'affichent lorsque l'année scolaire est en cours.
+              </p>
+            </div>
+          }
+        </div>
+
+        <!-- Carte 2 : Prochaine Session d'Examen (BF-PROF-03 / BF-PAR-02) -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25zM6.75 12h.008v.008H6.75V12zm0 3h.008v.008H6.75V15zm0 3h.008v.008H6.75V18z" />
+                </svg>
+              </div>
+              <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Prochaine Session</span>
+            </div>
+            @if (nextUpcomingSession(); as nextSess) {
+              <span
+                class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border"
+                [ngClass]="nextSess.isOngoing ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-sky-50 text-sky-700 border-sky-200'"
+              >
+                @if (nextSess.isOngoing) {
+                  En cours
+                } @else if (nextSess.daysUntilStart === 0) {
+                  Aujourd'hui
+                } @else if (nextSess.daysUntilStart === 1) {
+                  Demain
+                } @else {
+                  Dans {{ nextSess.daysUntilStart }} j
+                }
+              </span>
+            }
+          </div>
+
+          @if (nextUpcomingSession(); as nextSess) {
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-sm font-bold text-slate-900 truncate">{{ nextSess.session.label || 'Session d\'examen' }}</p>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0" [ngClass]="getSessionBadgeClass(nextSess.session.sessionType)">
+                  {{ getSessionTypeLabel(nextSess.session.sessionType) }}
+                </span>
+              </div>
+              <p class="text-xs text-slate-500">{{ nextSess.periodLabel }}</p>
+              <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
+                <span>{{ nextSess.session.startDate | date:'dd/MM/yyyy' }} → {{ nextSess.session.endDate | date:'dd/MM/yyyy' }}</span>
+                <span class="font-semibold" [class.text-rose-600]="nextSess.session.isLocked" [class.text-emerald-600]="!nextSess.session.isLocked">
+                  {{ nextSess.session.isLocked ? 'Verrouillée' : 'Ouverte' }}
+                </span>
+              </div>
+            </div>
+          } @else {
+            <div class="space-y-1">
+              <p class="text-sm font-semibold text-slate-700">Aucune session à venir</p>
+              <p class="text-xs text-slate-400">Toutes les sessions d'examens planifiées pour cette année sont terminées.</p>
+            </div>
+          }
+        </div>
+
+        <!-- Carte 3 : Prochain Congé / Vacances (BF-PROF-04 / BF-PAR-01) -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+                </svg>
+              </div>
+              <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Prochain Congé</span>
+            </div>
+            @if (nextUpcomingHoliday(); as nextHol) {
+              <span
+                class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border"
+                [ngClass]="nextHol.isOngoing ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-teal-50 text-teal-700 border-teal-200'"
+              >
+                @if (nextHol.isOngoing) {
+                  En cours
+                } @else if (nextHol.daysUntilStart === 0) {
+                  Aujourd'hui
+                } @else if (nextHol.daysUntilStart === 1) {
+                  Demain
+                } @else {
+                  Dans {{ nextHol.daysUntilStart }} j
+                }
+              </span>
+            }
+          </div>
+
+          @if (nextUpcomingHoliday(); as nextHol) {
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-sm font-bold text-slate-900 truncate">{{ nextHol.holiday.label }}</p>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0" [ngClass]="getHolidayBadgeClass(nextHol.holiday.type)">
+                  {{ getHolidayTypeLabel(nextHol.holiday.type) }}
+                </span>
+              </div>
+              @if (nextHol.holiday.labelAr) {
+                <p class="text-xs font-medium text-slate-600 font-arabic" dir="rtl">{{ nextHol.holiday.labelAr }}</p>
+              }
+              <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
+                <span>
+                  {{ nextHol.holiday.startDate | date:'dd/MM/yyyy' }}
+                  @if (nextHol.holiday.endDate && nextHol.holiday.endDate !== nextHol.holiday.startDate) {
+                    → {{ nextHol.holiday.endDate | date:'dd/MM/yyyy' }}
+                  }
+                </span>
+                @if (nextHol.holiday.numberOfDays) {
+                  <span class="font-bold text-slate-700">{{ nextHol.holiday.numberOfDays }} j</span>
+                }
+              </div>
+            </div>
+          } @else {
+            <div class="space-y-1">
+              <p class="text-sm font-semibold text-slate-700">Aucun congé à venir</p>
+              <p class="text-xs text-slate-400">Aucun jour férié ou période de vacances à venir sur cette année.</p>
+            </div>
+          }
+        </div>
+      </div>
+
       <!-- MAIN CALENDAR SECTIONS -->
-      <div class="grid grid-cols-1" [class.lg:grid-cols-2]="activeTab() === 'ALL'" gap-6>
+      <div class="grid grid-cols-1 gap-6" [class.lg:grid-cols-2]="activeTab() === 'ALL'">
         <!-- PERIODS & EXAM SESSIONS -->
         @if (activeTab() === 'ALL' || activeTab() === 'PERIODS') {
           <div class="space-y-4">
@@ -205,7 +384,7 @@
                 </div>
                 <div>
                   <h3 class="text-lg font-bold text-slate-800">Périodes d'Enseignement</h3>
-                  <p class="text-xs text-slate-400">Semestres, trimestres et sessions d'examens officielles</p>
+                  <p class="text-xs text-slate-400">Semestres, trimestres, sessions d'examens et état de clôture</p>
                 </div>
               </div>
               <span class="text-xs font-bold px-2.5 py-1 bg-slate-100 text-slate-600 rounded-lg">
@@ -217,9 +396,9 @@
               @for (period of sortedPeriods(); track period.id || period.orderIndex || $index) {
                 <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm space-y-4 transition hover:border-indigo-100">
                   <!-- Period Header -->
-                  <div class="flex items-start justify-between gap-4">
+                  <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                     <div>
-                      <div class="flex items-center gap-2">
+                      <div class="flex flex-wrap items-center gap-2">
                         <span class="px-2 py-0.5 text-[11px] font-bold rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">
                           Ordre {{ period.orderIndex ?? ($index + 1) }}
                         </span>
@@ -235,7 +414,46 @@
                         </span>
                       </div>
                     </div>
+
+                    <!-- Period Status & Lock Badges (BF-PROF-03 / BF-PAR-02) -->
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                      <span
+                        class="text-[11px] font-bold px-2.5 py-1 rounded-full border"
+                        [ngClass]="getTemporalBadgeClass(period.startDate, period.endDate)"
+                      >
+                        {{ getTemporalLabel(period.startDate, period.endDate) }}
+                      </span>
+
+                      @if (period.isLocked) {
+                        <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200" title="Période clôturée et verrouillée">
+                          <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                          </svg>
+                          Verrouillée
+                        </span>
+                      } @else {
+                        <span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" />
+                          </svg>
+                          Ouverte
+                        </span>
+                      }
+                    </div>
                   </div>
+
+                  @if (getTemporalStatus(period.startDate, period.endDate) === 'ONGOING') {
+                    @let progress = getPeriodProgress(period);
+                    <div class="bg-emerald-50/50 rounded-xl p-3 border border-emerald-100 space-y-1.5">
+                      <div class="flex items-center justify-between text-xs">
+                        <span class="font-semibold text-emerald-800">Avancement de la période en cours</span>
+                        <span class="font-bold text-emerald-700">{{ progress }}%</span>
+                      </div>
+                      <div class="w-full h-1.5 bg-emerald-100 rounded-full overflow-hidden">
+                        <div class="h-full bg-emerald-500 rounded-full transition-all duration-500" [style.width.%]="progress"></div>
+                      </div>
+                    </div>
+                  }
 
                   <!-- Sessions of the Period -->
                   <div class="pt-3 border-t border-slate-100 space-y-2">
@@ -248,7 +466,7 @@
                     } @else {
                       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         @for (session of period.sessions; track session.id || $index) {
-                          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex flex-col justify-between space-y-2">
+                          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100 flex flex-col justify-between space-y-2.5">
                             <div class="flex items-center justify-between gap-2">
                               <span class="text-xs font-bold text-slate-800 truncate" [title]="session.label">
                                 {{ session.label || 'Session d\'évaluation' }}
@@ -261,10 +479,30 @@
                               </span>
                             </div>
                             <div class="text-[11px] text-slate-500 flex items-center gap-1.5">
-                              <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                              <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
                               </svg>
                               <span>{{ session.startDate ? (session.startDate | date:'dd/MM/yyyy') : '?' }} → {{ session.endDate ? (session.endDate | date:'dd/MM/yyyy') : '?' }}</span>
+                            </div>
+                            <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/60">
+                              <span
+                                class="text-[10px] font-bold px-2 py-0.5 rounded-full border"
+                                [ngClass]="getTemporalBadgeClass(session.startDate, session.endDate)"
+                              >
+                                {{ getTemporalLabel(session.startDate, session.endDate) }}
+                              </span>
+                              @if (session.isLocked) {
+                                <span class="inline-flex items-center gap-1 text-[10px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200">
+                                  <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                                  </svg>
+                                  Verrouillée
+                                </span>
+                              } @else {
+                                <span class="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                                  Ouverte
+                                </span>
+                              }
                             </div>
                           </div>
                         }
@@ -284,7 +522,7 @@
         <!-- HOLIDAYS & VACATIONS -->
         @if (activeTab() === 'ALL' || activeTab() === 'HOLIDAYS') {
           <div class="space-y-4">
-            <div class="flex items-center justify-between px-1">
+            <div class="flex items-center justify-between px-1 flex-wrap gap-2">
               <div class="flex items-center gap-2">
                 <div class="p-2 bg-teal-100 text-teal-700 rounded-xl">
                   <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -293,18 +531,59 @@
                 </div>
                 <div>
                   <h3 class="text-lg font-bold text-slate-800">Vacances & Jours Fériés</h3>
-                  <p class="text-xs text-slate-400">Périodes de fermeture et congés scolaires officiels</p>
+                  <p class="text-xs text-slate-400">Périodes de fermeture, jours fériés (FR/AR) et congés exceptionnels</p>
                 </div>
               </div>
-              <span class="text-xs font-bold px-2.5 py-1 bg-slate-100 text-slate-600 rounded-lg">
-                {{ holidaysCount() }} congé(s)
-              </span>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold px-2.5 py-1 bg-teal-50 text-teal-700 border border-teal-200 rounded-lg">
+                  {{ totalHolidayDays() }} jour(s) chômé(s)
+                </span>
+                <span class="text-xs font-bold px-2.5 py-1 bg-slate-100 text-slate-600 rounded-lg">
+                  {{ holidaysCount() }} congé(s)
+                </span>
+              </div>
+            </div>
+
+            <!-- Category Filter Pills (BF-PROF-04 / BF-PAR-01) -->
+            <div class="flex flex-wrap items-center gap-2 px-1" role="group" aria-label="Filtrer par type de congé">
+              <button
+                type="button"
+                (click)="setHolidayTypeFilter('ALL')"
+                [ngClass]="selectedHolidayType() === 'ALL' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'"
+                class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer"
+              >
+                Tous ({{ holidaysCount() }})
+              </button>
+              <button
+                type="button"
+                (click)="setHolidayTypeFilter('PUBLIC_HOLIDAY')"
+                [ngClass]="selectedHolidayType() === 'PUBLIC_HOLIDAY' ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-purple-50'"
+                class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer"
+              >
+                Jours Fériés
+              </button>
+              <button
+                type="button"
+                (click)="setHolidayTypeFilter('SCHOOL_BREAK')"
+                [ngClass]="selectedHolidayType() === 'SCHOOL_BREAK' ? 'bg-teal-600 text-white border-teal-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-teal-50'"
+                class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer"
+              >
+                Vacances Scolaires
+              </button>
+              <button
+                type="button"
+                (click)="setHolidayTypeFilter('EXCEPTIONAL')"
+                [ngClass]="selectedHolidayType() === 'EXCEPTIONAL' ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-amber-50'"
+                class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer"
+              >
+                Congés Exceptionnels
+              </button>
             </div>
 
             <div class="space-y-3">
-              @for (holiday of sortedHolidays(); track holiday.id || $index) {
+              @for (holiday of filteredHolidays(); track holiday.id || $index) {
                 <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center justify-between gap-4 transition hover:border-teal-100">
-                  <div class="space-y-1.5">
+                  <div class="space-y-1.5 min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
                       <span
                         class="text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0"
@@ -312,15 +591,23 @@
                       >
                         {{ getHolidayTypeLabel(holiday.type) }}
                       </span>
+                      <span
+                        class="text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0"
+                        [ngClass]="getTemporalBadgeClass(holiday.startDate, holiday.endDate)"
+                      >
+                        {{ getTemporalLabel(holiday.startDate, holiday.endDate) }}
+                      </span>
+                    </div>
+                    <div class="flex items-baseline gap-2 flex-wrap">
                       <h4 class="text-sm font-bold text-slate-900">{{ holiday.label || 'Jour de congé' }}</h4>
                       @if (holiday.labelAr) {
-                        <span class="text-xs font-medium text-slate-500 font-arabic" dir="rtl">
+                        <span class="text-xs font-semibold text-slate-600 font-arabic" dir="rtl">
                           ({{ holiday.labelAr }})
                         </span>
                       }
                     </div>
                     <div class="flex items-center gap-2 text-xs text-slate-500">
-                      <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
                       </svg>
                       <span>
@@ -342,7 +629,11 @@
                 </div>
               } @empty {
                 <div class="bg-white rounded-2xl p-8 border border-slate-100 text-center">
-                  <p class="text-sm text-slate-500">Aucun jour férié ou vacances enregistrés.</p>
+                  @if (holidaysCount() === 0) {
+                    <p class="text-sm text-slate-500">Aucun jour férié ou vacances enregistrés.</p>
+                  } @else {
+                    <p class="text-sm text-slate-500">Aucun congé trouvé pour cette catégorie.</p>
+                  }
                 </div>
               }
             </div>

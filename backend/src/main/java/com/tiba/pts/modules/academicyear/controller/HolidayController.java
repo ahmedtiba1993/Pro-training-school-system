@@ -20,6 +20,7 @@ public class HolidayController {
 
   private final HolidayService holidayService;
 
+  /** Creates a new holiday. */
   @PostMapping
   @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<Long>> createHoliday(
@@ -29,17 +30,9 @@ public class HolidayController {
     return ResponseEntity.status(HttpStatus.CREATED).body(response);
   }
 
-  @GetMapping("/all")
-  @PreAuthorize("hasRole('ADMIN')")
-  public ResponseEntity<ApiResponse<List<HolidayResponse>>> getAllHolidaysUnpaged() {
-    List<HolidayResponse> data = holidayService.getAllHolidays();
-    ApiResponse<List<HolidayResponse>> response =
-        ApiResponse.success("HOLIDAY_LIST_RETRIEVED", data);
-    return ResponseEntity.ok(response);
-  }
-
+  /** Retrieves all holidays for a specific academic year. */
   @GetMapping("/academic-year/{academicYearId}")
-  @PreAuthorize("hasRole('ADMIN')")
+  @PreAuthorize("isAuthenticated()")
   public ResponseEntity<ApiResponse<List<HolidayResponse>>> getHolidaysByAcademicYearId(
       @PathVariable Long academicYearId) {
     List<HolidayResponse> data = holidayService.getHolidaysByAcademicYear(academicYearId);
@@ -48,6 +41,7 @@ public class HolidayController {
     return ResponseEntity.ok(response);
   }
 
+  /** Updates an existing holiday. */
   @PutMapping("/{id}")
   @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<HolidayResponse>> updateHoliday(
@@ -58,6 +52,7 @@ public class HolidayController {
     return ResponseEntity.ok(response);
   }
 
+  /** Deletes an existing holiday. */
   @DeleteMapping("/{id}")
   @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<Void>> deleteHoliday(@PathVariable Long id) {

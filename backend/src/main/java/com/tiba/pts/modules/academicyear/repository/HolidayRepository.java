@@ -16,6 +16,9 @@ public interface HolidayRepository extends JpaRepository<Holiday, Long> {
   // Prevent adding duplicate for the same year
   boolean existsByLabelIgnoreCaseAndAcademicYearId(String label, Long academicYearId);
 
+  // Check if holidays exist for an academic year
+  boolean existsByAcademicYearId(Long academicYearId);
+
   // Retrieve all holidays for an academic year, sorted chronologically
   List<Holiday> findByAcademicYearIdOrderByStartDateAsc(Long academicYearId);
 
@@ -27,7 +30,7 @@ public interface HolidayRepository extends JpaRepository<Holiday, Long> {
   // Anti-Overlap Query (Ready for Creation and Update)
   @Query(
       "SELECT COUNT(h) > 0 FROM Holiday h WHERE h.academicYear.id = :yearId "
-          + "AND h.startDate <= :endDate AND h.endDate >= :startDate "
+          + "AND h.startDate <= :endDate AND COALESCE(h.endDate, h.startDate) >= :startDate "
           + "AND (:id IS NULL OR h.id != :id)")
   boolean existsOverlappingDates(
       @Param("yearId") Long yearId,
@@ -38,6 +41,6 @@ public interface HolidayRepository extends JpaRepository<Holiday, Long> {
   @Query("SELECT MIN(h.startDate) FROM Holiday h WHERE h.academicYear.id = :yearId")
   Optional<LocalDate> findMinStartDateByAcademicYearId(@Param("yearId") Long yearId);
 
-  @Query("SELECT MAX(h.endDate) FROM Holiday h WHERE h.academicYear.id = :yearId")
+  @Query("SELECT MAX(COALESCE(h.endDate, h.startDate)) FROM Holiday h WHERE h.academicYear.id = :yearId")
   Optional<LocalDate> findMaxEndDateByAcademicYearId(@Param("yearId") Long yearId);
 }

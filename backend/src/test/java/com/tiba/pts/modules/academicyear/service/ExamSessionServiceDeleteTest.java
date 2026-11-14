@@ -9,7 +9,10 @@ import com.tiba.pts.modules.academicyear.domain.enums.SessionType;
 import com.tiba.pts.modules.academicyear.domain.enums.YearStatus;
 import com.tiba.pts.modules.academicyear.mapper.ExamSessionMapper;
 import com.tiba.pts.modules.academicyear.repository.ExamSessionRepository;
+import com.tiba.pts.modules.academicyear.domain.event.BeforeExamSessionDeleteEvent;
 import com.tiba.pts.modules.academicyear.repository.PeriodRepository;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,6 +38,9 @@ class ExamSessionServiceDeleteTest {
   @Mock
   private ExamSessionMapper examSessionMapper;
 
+  @Mock
+  private ApplicationEventPublisher eventPublisher;
+
   @InjectMocks
   private ExamSessionService examSessionService;
 
@@ -42,8 +48,8 @@ class ExamSessionServiceDeleteTest {
   @DisplayName("Should successfully delete RETAKE session when unlocked and parent year is PLANNED")
   void deleteExamSession_success_retake() {
     Long sessionId = 1L;
-    AcademicYear year = AcademicYear.builder().status(YearStatus.PLANNED).build();
-    Period period = Period.builder().id(10L).academicYear(year).build();
+    AcademicYear year = AcademicYear.builder().status(YearStatus.PLANNED).isLocked(false).build();
+    Period period = Period.builder().id(10L).isLocked(false).academicYear(year).build();
     ExamSession session = ExamSession.builder()
         .id(sessionId)
         .sessionType(SessionType.RETAKE)
@@ -55,7 +61,9 @@ class ExamSessionServiceDeleteTest {
 
     examSessionService.deleteExamSession(sessionId);
 
+    verify(eventPublisher).publishEvent(new BeforeExamSessionDeleteEvent(sessionId));
     verify(examSessionRepository).delete(session);
+    verify(examSessionRepository).flush();
   }
 
   @Test
@@ -63,8 +71,8 @@ class ExamSessionServiceDeleteTest {
   void deleteExamSession_success_main() {
     Long sessionId = 1L;
     Long periodId = 10L;
-    AcademicYear year = AcademicYear.builder().status(YearStatus.PLANNED).build();
-    Period period = Period.builder().id(periodId).academicYear(year).build();
+    AcademicYear year = AcademicYear.builder().status(YearStatus.PLANNED).isLocked(false).build();
+    Period period = Period.builder().id(periodId).isLocked(false).academicYear(year).build();
     ExamSession session = ExamSession.builder()
         .id(sessionId)
         .sessionType(SessionType.MAIN)
@@ -77,7 +85,9 @@ class ExamSessionServiceDeleteTest {
 
     examSessionService.deleteExamSession(sessionId);
 
+    verify(eventPublisher).publishEvent(new BeforeExamSessionDeleteEvent(sessionId));
     verify(examSessionRepository).delete(session);
+    verify(examSessionRepository).flush();
   }
 
   @Test
@@ -111,16 +121,16 @@ class ExamSessionServiceDeleteTest {
         () -> examSessionService.deleteExamSession(sessionId)
     );
 
-    assertEquals("ACADEMIC_EXAM_SESSION_CANNOT_BE_DELETED_LOCKED", ex.getMessage());
+    assertEquals("EXAM_SESSION_CANNOT_DELETE_LOCKED", ex.getMessage());
     verify(examSessionRepository, never()).delete(any());
   }
 
   @Test
-  @DisplayName("Should throw BusinessValidationException when parent year is not PLANNED")
-  void deleteExamSession_yearNotPlanned() {
+  @DisplayName("Should throw BusinessValidationException when parent period is locked")
+  void deleteExamSession_lockedPeriod() {
     Long sessionId = 1L;
-    AcademicYear year = AcademicYear.builder().status(YearStatus.IN_PROGRESS).build();
-    Period period = Period.builder().id(10L).academicYear(year).build();
+    AcademicYear year = AcademicYear.builder().isLocked(false).build();
+    Period period = Period.builder().id(10L).isLocked(true).academicYear(year).build();
     ExamSession session = ExamSession.builder()
         .id(sessionId)
         .isLocked(false)
@@ -134,7 +144,30 @@ class ExamSessionServiceDeleteTest {
         () -> examSessionService.deleteExamSession(sessionId)
     );
 
-    assertEquals("ACADEMIC_EXAM_SESSION_CANNOT_BE_DELETED_NOT_PLANNED", ex.getMessage());
+    assertEquals("EXAM_SESSION_CANNOT_DELETE_LOCKED", ex.getMessage());
+    verify(examSessionRepository, never()).delete(any());
+  }
+
+  @Test
+  @DisplayName("Should throw BusinessValidationException when parent year is locked")
+  void deleteExamSession_lockedYear() {
+    Long sessionId = 1L;
+    AcademicYear year = AcademicYear.builder().isLocked(true).build();
+    Period period = Period.builder().id(10L).isLocked(false).academicYear(year).build();
+    ExamSession session = ExamSession.builder()
+        .id(sessionId)
+        .isLocked(false)
+        .period(period)
+        .build();
+
+    when(examSessionRepository.findById(sessionId)).thenReturn(Optional.of(session));
+
+    BusinessValidationException ex = assertThrows(
+        BusinessValidationException.class,
+        () -> examSessionService.deleteExamSession(sessionId)
+    );
+
+    assertEquals("EXAM_SESSION_CANNOT_DELETE_LOCKED", ex.getMessage());
     verify(examSessionRepository, never()).delete(any());
   }
 
@@ -143,8 +176,8 @@ class ExamSessionServiceDeleteTest {
   void deleteExamSession_mainWithRetake() {
     Long sessionId = 1L;
     Long periodId = 10L;
-    AcademicYear year = AcademicYear.builder().status(YearStatus.PLANNED).build();
-    Period period = Period.builder().id(periodId).academicYear(year).build();
+    AcademicYear year = AcademicYear.builder().status(YearStatus.PLANNED).isLocked(false).build();
+    Period period = Period.builder().id(periodId).isLocked(false).academicYear(year).build();
     ExamSession session = ExamSession.builder()
         .id(sessionId)
         .sessionType(SessionType.MAIN)
@@ -162,5 +195,34 @@ class ExamSessionServiceDeleteTest {
 
     assertEquals("ACADEMIC_EXAM_SESSION_CANNOT_DELETE_MAIN_WITH_RETAKE", ex.getMessage());
     verify(examSessionRepository, never()).delete(any());
+  }
+
+  @Test
+  @DisplayName("Should throw BusinessValidationException with EXAM_SESSION_CANNOT_DELETE_IN_USE on DataIntegrityViolationException")
+  void deleteExamSession_inUse() {
+    Long sessionId = 1L;
+    Long periodId = 10L;
+    AcademicYear year = AcademicYear.builder().status(YearStatus.PLANNED).isLocked(false).build();
+    Period period = Period.builder().id(periodId).isLocked(false).academicYear(year).build();
+    ExamSession session = ExamSession.builder()
+        .id(sessionId)
+        .sessionType(SessionType.RETAKE)
+        .isLocked(false)
+        .period(period)
+        .build();
+
+    when(examSessionRepository.findById(sessionId)).thenReturn(Optional.of(session));
+    doThrow(new DataIntegrityViolationException("FK constraint"))
+        .when(examSessionRepository)
+        .flush();
+
+    BusinessValidationException ex = assertThrows(
+        BusinessValidationException.class,
+        () -> examSessionService.deleteExamSession(sessionId)
+    );
+
+    assertEquals("EXAM_SESSION_CANNOT_DELETE_IN_USE", ex.getMessage());
+    verify(examSessionRepository).delete(session);
+    verify(examSessionRepository).flush();
   }
 }

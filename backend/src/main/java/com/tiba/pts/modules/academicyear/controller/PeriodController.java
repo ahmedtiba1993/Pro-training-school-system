@@ -21,16 +21,22 @@ public class PeriodController {
 
   private final PeriodService periodService;
 
+  /**
+   * Creates a new academic period.
+   */
   @PostMapping
-  @PreAuthorize("hasRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<Long>> createPeriod(@Valid @RequestBody PeriodRequest request) {
     Long periodId = periodService.createPeriod(request);
     ApiResponse<Long> response = ApiResponse.success("PERIOD_CREATED_SUCCESSFULLY", periodId);
     return ResponseEntity.status(HttpStatus.CREATED).body(response);
   }
 
+  /**
+   * Retrieves all periods for a given academic year, sorted chronologically.
+   */
   @GetMapping("/academic-year/{academicYearId}")
-  @PreAuthorize("hasRole('ROLE_ADMIN')")
+  @PreAuthorize("isAuthenticated()")
   public ResponseEntity<ApiResponse<List<PeriodResponse>>> getPeriodsByAcademicYearId(
       @PathVariable Long academicYearId) {
     List<PeriodResponse> data = periodService.getPeriodsByAcademicYear(academicYearId);
@@ -39,8 +45,11 @@ public class PeriodController {
     return ResponseEntity.ok(response);
   }
 
+  /**
+   * Updates an existing academic period.
+   */
   @PutMapping("/{id}")
-  @PreAuthorize("hasRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<PeriodResponse>> updatePeriod(
       @PathVariable Long id, @Valid @RequestBody PeriodRequest request) {
     PeriodResponse updatedPeriod = periodService.updatePeriod(id, request);
@@ -49,6 +58,9 @@ public class PeriodController {
     return ResponseEntity.ok(response);
   }
 
+  /**
+   * Deletes an academic period by its ID.
+   */
   @DeleteMapping("/{id}")
   @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<Void>> deletePeriod(@PathVariable Long id) {
@@ -56,6 +68,9 @@ public class PeriodController {
     return ResponseEntity.ok(ApiResponse.success("ACADEMIC_PERIOD_DELETED_SUCCESSFULLY"));
   }
 
+  /**
+   * Toggles the lock status of an academic period.
+   */
   @PatchMapping("/{id}/toggle-lock")
   @PreAuthorize("hasAnyRole('ADMIN')")
   public ResponseEntity<ApiResponse<Void>> togglePeriodLock(@PathVariable Long id) {
@@ -63,8 +78,11 @@ public class PeriodController {
     return ResponseEntity.ok(ApiResponse.success("PERIOD_LOCK_STATUS_TOGGLED"));
   }
 
+  /**
+   * Retrieves all periods for the academic year associated with an accredited promotion.
+   */
   @GetMapping("/promotion/{promotionId}")
-  @PreAuthorize("hasRole('ROLE_ADMIN')")
+  @PreAuthorize("isAuthenticated()")
   public ResponseEntity<ApiResponse<List<PeriodResponse>>> getPeriodsByPromotionId(
       @PathVariable Long promotionId) {
     List<PeriodResponse> data = periodService.getPeriodsByPromotion(promotionId);
@@ -73,8 +91,11 @@ public class PeriodController {
     return ResponseEntity.ok(response);
   }
 
+  /**
+   * Retrieves lightweight period summaries for the default academic year.
+   */
   @GetMapping("/default-academic-year")
-  @PreAuthorize("hasAnyRole('ROLE_ADMIN')")
+  @PreAuthorize("isAuthenticated()")
   public ResponseEntity<ApiResponse<List<DefaultPeriodResponse>>>
       getPeriodsOfDefaultAcademicYear() {
     List<DefaultPeriodResponse> data = periodService.getPeriodsOfDefaultAcademicYear();

@@ -36,9 +36,6 @@ class AcademicYearServiceDeleteTest {
   private PeriodRepository periodRepository;
 
   @Mock
-  private ExamSessionRepository examSessionRepository;
-
-  @Mock
   private HolidayRepository holidayRepository;
 
   @Mock
@@ -98,18 +95,18 @@ class AcademicYearServiceDeleteTest {
         () -> academicYearService.deleteAcademicYear(yearId)
     );
 
-    assertEquals("ACADEMIC_YEAR_CANNOT_BE_DELETED_NOT_PLANNED", ex.getMessage());
+    assertEquals("ACADEMIC_YEAR_CANNOT_DELETE", ex.getMessage());
     verify(academicYearRepository, never()).delete(any());
   }
 
   @Test
-  @DisplayName("Should throw BusinessValidationException when year is default")
-  void deleteAcademicYear_isDefault() {
+  @DisplayName("Should throw BusinessValidationException when year is locked")
+  void deleteAcademicYear_whenLocked() {
     Long yearId = 1L;
     AcademicYear year = AcademicYear.builder()
         .id(yearId)
         .status(YearStatus.PLANNED)
-        .isDefault(true)
+        .isLocked(true)
         .build();
 
     when(academicYearRepository.findById(yearId)).thenReturn(Optional.of(year));
@@ -119,7 +116,30 @@ class AcademicYearServiceDeleteTest {
         () -> academicYearService.deleteAcademicYear(yearId)
     );
 
-    assertEquals("ACADEMIC_YEAR_CANNOT_BE_DELETED_IS_DEFAULT", ex.getMessage());
+    assertEquals("ACADEMIC_YEAR_CANNOT_DELETE", ex.getMessage());
+    verify(academicYearRepository, never()).delete(any());
+  }
+
+  @Test
+  @DisplayName("Should throw BusinessValidationException when year has holidays")
+  void deleteAcademicYear_hasHolidays() {
+    Long yearId = 1L;
+    AcademicYear year = AcademicYear.builder()
+        .id(yearId)
+        .status(YearStatus.PLANNED)
+        .isLocked(false)
+        .build();
+
+    when(academicYearRepository.findById(yearId)).thenReturn(Optional.of(year));
+    when(periodRepository.existsByAcademicYearId(yearId)).thenReturn(false);
+    when(holidayRepository.existsByAcademicYearId(yearId)).thenReturn(true);
+
+    BusinessValidationException ex = assertThrows(
+        BusinessValidationException.class,
+        () -> academicYearService.deleteAcademicYear(yearId)
+    );
+
+    assertEquals("ACADEMIC_YEAR_CANNOT_DELETE_HAS_HOLIDAYS", ex.getMessage());
     verify(academicYearRepository, never()).delete(any());
   }
 
@@ -141,7 +161,7 @@ class AcademicYearServiceDeleteTest {
         () -> academicYearService.deleteAcademicYear(yearId)
     );
 
-    assertEquals("ACADEMIC_YEAR_CANNOT_BE_DELETED_HAS_PERIODS", ex.getMessage());
+    assertEquals("ACADEMIC_YEAR_CANNOT_DELETE_HAS_PERIODS", ex.getMessage());
     verify(academicYearRepository, never()).delete(any());
   }
 

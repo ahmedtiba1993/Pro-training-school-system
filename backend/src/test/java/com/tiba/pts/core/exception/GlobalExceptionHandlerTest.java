@@ -49,4 +49,33 @@ class GlobalExceptionHandlerTest {
         "Access denied: Insufficient permissions",
         response.getBody().getMessage());
   }
+
+  @Test
+  void handleJpaEntityNotFound_shouldReturn404WithErrNotFound() {
+    jakarta.persistence.EntityNotFoundException ex =
+        new jakarta.persistence.EntityNotFoundException("ENTITY_NOT_FOUND");
+
+    ResponseEntity<ApiResponse<Void>> response = exceptionHandler.handleJpaEntityNotFound(ex);
+
+    assertNotNull(response);
+    assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+    assertNotNull(response.getBody());
+    assertFalse(response.getBody().isSuccess());
+    assertEquals("ERR_NOT_FOUND", response.getBody().getErrorCode());
+    assertEquals("ENTITY_NOT_FOUND", response.getBody().getMessage());
+  }
+
+  @Test
+  void handleResourceNotFound_shouldReturn404WithErrNotFound() {
+    ResourceNotFoundException ex = new ResourceNotFoundException("RESOURCE_NOT_FOUND");
+
+    ResponseEntity<ApiResponse<Void>> response = exceptionHandler.handleResourceNotFound(ex);
+
+    assertNotNull(response);
+    assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+    assertNotNull(response.getBody());
+    assertFalse(response.getBody().isSuccess());
+    assertEquals("ERR_NOT_FOUND", response.getBody().getErrorCode());
+    assertEquals("RESOURCE_NOT_FOUND", response.getBody().getMessage());
+  }
 }

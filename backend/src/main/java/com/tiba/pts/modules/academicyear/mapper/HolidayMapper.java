@@ -25,7 +25,7 @@ public interface HolidayMapper {
   HolidayResponse toResponse(Holiday entity);
 
   @Mapping(target = "id", ignore = true)
-  @Mapping(target = "academicYear", source = "academicYearId", qualifiedByName = "idToAcademicYear")
+  @Mapping(target = "academicYear", ignore = true)
   void updateEntityFromRequest(HolidayRequest request, @MappingTarget Holiday entity);
 
   @Named("idToAcademicYear")

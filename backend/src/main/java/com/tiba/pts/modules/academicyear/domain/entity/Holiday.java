@@ -4,6 +4,7 @@ import com.tiba.pts.core.domain.BaseEntity;
 import com.tiba.pts.modules.academicyear.domain.enums.HolidayType;
 import jakarta.persistence.*;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
@@ -12,8 +13,7 @@ import java.time.temporal.ChronoUnit;
 @Getter
 @Setter
 @NoArgsConstructor
-@AllArgsConstructor
-@Builder
+@SuperBuilder
 public class Holiday extends BaseEntity {
 
   @Id
@@ -44,9 +44,10 @@ public class Holiday extends BaseEntity {
 
   @Transient
   public long getNumberOfDays() {
-    if (startDate == null || endDate == null) {
+    if (startDate == null) {
       return 0;
     }
-    return ChronoUnit.DAYS.between(startDate, endDate) + 1;
+    LocalDate effectiveEnd = endDate != null ? endDate : startDate;
+    return ChronoUnit.DAYS.between(startDate, effectiveEnd) + 1;
   }
 }

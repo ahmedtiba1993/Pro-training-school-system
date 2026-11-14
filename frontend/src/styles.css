@@ -12,3 +12,12 @@
     opacity: 0.5;
   }
 }
+
+@media (max-width: 1023.98px) {
+  app-admin-layout header,
+  app-teacher-layout header,
+  app-student-layout header,
+  app-parent-layout header {
+    padding-left: 4.25rem !important;
+  }
+}

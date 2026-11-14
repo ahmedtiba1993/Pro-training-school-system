@@ -67,6 +67,10 @@ public class AccreditedPromotionService {
       throw new BusinessValidationException("ACADEMIC_YEAR_MUST_BE_ACTIVE");
     }
 
+    if (Boolean.TRUE.equals(academicYear.getIsLocked())) {
+      throw new BusinessValidationException("ACADEMIC_YEAR_IS_LOCKED");
+    }
+
     // Verify consistency between registration deadline and academic year start date
     if (academicYear.getStartDate() != null
         && request.getRegistrationDeadline() != null
@@ -144,6 +148,10 @@ public class AccreditedPromotionService {
     if (promotion.getStatus() == PromotionStatus.COMPLETED
         || promotion.getStatus() == PromotionStatus.CANCELLED) {
       throw new BusinessValidationException("CANNOT_CHANGE");
+    }
+
+    if (promotion.getAcademicYear() != null && Boolean.TRUE.equals(promotion.getAcademicYear().getIsLocked())) {
+      throw new BusinessValidationException("ACADEMIC_YEAR_IS_LOCKED");
     }
 
     // Pricing Rule: Forbidden to modify if enrollments are ongoing

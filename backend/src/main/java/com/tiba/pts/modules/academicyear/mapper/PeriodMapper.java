@@ -1,9 +1,7 @@
 package com.tiba.pts.modules.academicyear.mapper;
 
 import com.tiba.pts.modules.academicyear.domain.entity.AcademicYear;
-import com.tiba.pts.modules.academicyear.domain.entity.ExamSession;
 import com.tiba.pts.modules.academicyear.domain.entity.Period;
-import com.tiba.pts.modules.academicyear.dto.request.ExamSessionRequest;
 import com.tiba.pts.modules.academicyear.dto.request.PeriodRequest;
 import com.tiba.pts.modules.academicyear.dto.response.DefaultPeriodResponse;
 import com.tiba.pts.modules.academicyear.dto.response.PeriodResponse;
@@ -15,6 +13,8 @@ import java.util.List;
 public interface PeriodMapper {
 
   @Mapping(target = "id", ignore = true)
+  @Mapping(target = "isLocked", ignore = true)
+  @Mapping(target = "orderIndex", ignore = true)
   @Mapping(target = "createdDate", ignore = true)
   @Mapping(target = "modifiedDate", ignore = true)
   @Mapping(target = "sessions", ignore = true)
@@ -22,14 +22,6 @@ public interface PeriodMapper {
   Period toEntity(PeriodRequest request);
 
   PeriodResponse toResponse(Period period);
-
-  @Mapping(target = "id", ignore = true)
-  @Mapping(target = "isLocked", ignore = true)
-  @Mapping(target = "sessionType", ignore = true) // INTERDIT de transformer un MAIN en RETAKE
-  @Mapping(
-      target = "period",
-      ignore = true) // INTERDIT de déplacer la session dans un autre trimestre
-  void updateEntityFromRequest(ExamSessionRequest request, @MappingTarget ExamSession entity);
 
   @Mapping(target = "id", ignore = true)
   @Mapping(target = "isLocked", ignore = true)

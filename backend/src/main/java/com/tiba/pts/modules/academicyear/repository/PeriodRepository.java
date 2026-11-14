@@ -1,8 +1,6 @@
 package com.tiba.pts.modules.academicyear.repository;
 
 import com.tiba.pts.modules.academicyear.domain.entity.Period;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -30,18 +28,8 @@ public interface PeriodRepository extends JpaRepository<Period, Long> {
   // Check if any periods exist for an academic year
   boolean existsByAcademicYearId(Long academicYearId);
 
-  // Retrieve periods with orderIndex greater than a given value
-  List<Period> findByAcademicYearIdAndOrderIndexGreaterThanOrderByOrderIndexAsc(
-      Long academicYearId, Integer orderIndex);
-
-  // Label uniqueness (Excludes the current ID for updates)
-  boolean existsByAcademicYearIdAndLabelIgnoreCaseAndIdNot(Long yearId, String label, Long id);
-
   // For creation (no ID to exclude)
   boolean existsByAcademicYearIdAndLabelIgnoreCase(Long yearId, String label);
-
-  // Check label uniqueness for a specific academic year
-  boolean existsByLabelIgnoreCaseAndAcademicYearId(String label, Long academicYearId);
 
   // For modification (excludes the current period ID)
   boolean existsByLabelIgnoreCaseAndAcademicYearIdAndIdNot(

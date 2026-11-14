@@ -16,7 +16,19 @@ export interface AcademicCalendarResponse {
     label?: string;
     startDate?: string;
     endDate?: string;
+    status?: AcademicCalendarResponse.StatusEnum;
+    isLocked?: boolean;
     periods?: Array<CalendarPeriodResponse>;
     holidays?: Array<CalendarHolidayResponse>;
+}
+export namespace AcademicCalendarResponse {
+    export const StatusEnum = {
+        Planned: 'PLANNED',
+        Enrollment: 'ENROLLMENT',
+        InProgress: 'IN_PROGRESS',
+        Closing: 'CLOSING',
+        Completed: 'COMPLETED'
+    } as const;
+    export type StatusEnum = typeof StatusEnum[keyof typeof StatusEnum];
 }
 

@@ -13,8 +13,9 @@ public record ActiveAcademicYearResponse(
 
     // --- Global Statistics ---
     long remainingDaysInYear, // Days before the end of the school year
+    int yearProgress,
 
     // --- Current Period Statistics ---
     String currentPeriodLabel,
     int periodProgress,
-    long remainingDaysInCurrentPeriod) {}
+    Long remainingDaysInCurrentPeriod) {}

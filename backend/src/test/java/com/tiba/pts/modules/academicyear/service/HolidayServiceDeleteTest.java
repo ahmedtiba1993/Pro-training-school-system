@@ -69,10 +69,10 @@ class HolidayServiceDeleteTest {
   }
 
   @Test
-  @DisplayName("Should throw BusinessValidationException when parent year is not PLANNED")
-  void deleteHoliday_yearNotPlanned() {
+  @DisplayName("Should successfully delete holiday when parent year is IN_PROGRESS and unlocked")
+  void deleteHoliday_success_whenInProgress() {
     Long holidayId = 1L;
-    AcademicYear year = AcademicYear.builder().status(YearStatus.IN_PROGRESS).build();
+    AcademicYear year = AcademicYear.builder().status(YearStatus.IN_PROGRESS).isLocked(false).build();
     Holiday holiday = Holiday.builder()
         .id(holidayId)
         .academicYear(year)
@@ -80,12 +80,43 @@ class HolidayServiceDeleteTest {
 
     when(holidayRepository.findById(holidayId)).thenReturn(Optional.of(holiday));
 
-    BusinessValidationException ex = assertThrows(
+    holidayService.deleteHoliday(holidayId);
+
+    verify(holidayRepository).delete(holiday);
+  }
+
+  @Test
+  @DisplayName("Should throw BusinessValidationException when parent year is CLOSING or COMPLETED")
+  void deleteHoliday_yearClosingOrCompleted() {
+    Long holidayId = 1L;
+    AcademicYear closingYear = AcademicYear.builder().status(YearStatus.CLOSING).isLocked(false).build();
+    Holiday holidayClosing = Holiday.builder()
+        .id(holidayId)
+        .academicYear(closingYear)
+        .build();
+
+    when(holidayRepository.findById(holidayId)).thenReturn(Optional.of(holidayClosing));
+
+    BusinessValidationException exClosing = assertThrows(
         BusinessValidationException.class,
         () -> holidayService.deleteHoliday(holidayId)
     );
+    assertEquals("DELETE_FORBIDDEN_YEAR_IS_CLOSING_OR_COMPLETED", exClosing.getMessage());
 
-    assertEquals("ACADEMIC_HOLIDAY_CANNOT_BE_DELETED_NOT_PLANNED", ex.getMessage());
+    AcademicYear completedYear = AcademicYear.builder().status(YearStatus.COMPLETED).isLocked(false).build();
+    Holiday holidayCompleted = Holiday.builder()
+        .id(holidayId)
+        .academicYear(completedYear)
+        .build();
+
+    when(holidayRepository.findById(holidayId)).thenReturn(Optional.of(holidayCompleted));
+
+    BusinessValidationException exCompleted = assertThrows(
+        BusinessValidationException.class,
+        () -> holidayService.deleteHoliday(holidayId)
+    );
+    assertEquals("DELETE_FORBIDDEN_YEAR_IS_CLOSING_OR_COMPLETED", exCompleted.getMessage());
+
     verify(holidayRepository, never()).delete(any());
   }
 }

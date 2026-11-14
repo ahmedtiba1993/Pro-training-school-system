@@ -74,6 +74,12 @@ public class EnrollmentService {
             .findById(request.getPromotionId())
             .orElseThrow(() -> new ResourceNotFoundException("PROMOTION_NOT_FOUND"));
 
+    if (promotion instanceof com.tiba.pts.modules.trainingsession.domain.entity.AccreditedPromotion accreditedPromotion) {
+      if (accreditedPromotion.getAcademicYear() != null && Boolean.TRUE.equals(accreditedPromotion.getAcademicYear().getIsLocked())) {
+        throw new BusinessValidationException("ACADEMIC_YEAR_IS_LOCKED");
+      }
+    }
+
     Student student = new Student();
     if (request.getExistingStudentId() != null) {
       student =

@@ -15,6 +15,7 @@ export interface CalendarSessionResponse {
     sessionType?: CalendarSessionResponse.SessionTypeEnum;
     startDate?: string;
     endDate?: string;
+    isLocked?: boolean;
 }
 export namespace CalendarSessionResponse {
     export const SessionTypeEnum = {

@@ -20,8 +20,11 @@ public class ExamSessionController {
 
   private final ExamSessionService examSessionService;
 
+  /**
+   * Creates a new exam session for a period.
+   */
   @PostMapping
-  @PreAuthorize("hasRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<Long>> createExamSession(
       @Valid @RequestBody ExamSessionRequest request) {
     Long sessionId = examSessionService.createExamSession(request);
@@ -30,8 +33,11 @@ public class ExamSessionController {
     return ResponseEntity.status(HttpStatus.CREATED).body(response);
   }
 
+  /**
+   * Retrieves all exam sessions for a given period, sorted chronologically.
+   */
   @GetMapping("/period/{periodId}")
-  @PreAuthorize("hasRole('ROLE_ADMIN')")
+  @PreAuthorize("isAuthenticated()")
   public ResponseEntity<ApiResponse<List<ExamSessionResponse>>> getExamSessionsByPeriodId(
       @PathVariable Long periodId) {
     List<ExamSessionResponse> data = examSessionService.getExamSessionsByPeriod(periodId);
@@ -40,8 +46,11 @@ public class ExamSessionController {
     return ResponseEntity.ok(response);
   }
 
+  /**
+   * Updates an existing exam session.
+   */
   @PutMapping("/{id}")
-  @PreAuthorize("hasRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<ExamSessionResponse>> updateExamSession(
       @PathVariable Long id, @Valid @RequestBody ExamSessionRequest request) {
     ExamSessionResponse updatedSession = examSessionService.updateExamSession(id, request);
@@ -50,6 +59,9 @@ public class ExamSessionController {
     return ResponseEntity.ok(response);
   }
 
+  /**
+   * Deletes an exam session by its ID.
+   */
   @DeleteMapping("/{id}")
   @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<Void>> deleteExamSession(@PathVariable Long id) {
@@ -57,8 +69,11 @@ public class ExamSessionController {
     return ResponseEntity.ok(ApiResponse.success("ACADEMIC_EXAM_SESSION_DELETED_SUCCESSFULLY"));
   }
 
+  /**
+   * Toggles the lock status of an exam session.
+   */
   @PatchMapping("/{id}/toggle-lock")
-  @PreAuthorize("hasAnyRole('ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<Void>> toggleSessionLock(@PathVariable Long id) {
     examSessionService.toggleSessionLock(id);
     return ResponseEntity.ok(ApiResponse.success("EXAM_SESSION_LOCK_STATUS_TOGGLED"));

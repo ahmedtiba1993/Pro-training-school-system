@@ -30,13 +30,8 @@ public interface ExamSessionRepository extends JpaRepository<ExamSession, Long> 
   // Check label uniqueness within the same period
   boolean existsByLabelIgnoreCaseAndPeriodId(String label, Long periodId);
 
-  // Check uniqueness of the session type (MAIN, RETAKE) per period
-  boolean existsBySessionTypeAndPeriodId(SessionType sessionType, Long periodId);
-
   // --- FOR MODIFICATION (Excludes the current ID) ---
   boolean existsByLabelIgnoreCaseAndPeriodIdAndIdNot(String label, Long periodId, Long id);
-
-  boolean existsBySessionTypeAndPeriodIdAndIdNot(SessionType sessionType, Long periodId, Long id);
 
   // To find the latest end date for a specific exam type (e.g.: RETAKE)
   @Query(

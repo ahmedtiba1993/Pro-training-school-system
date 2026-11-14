@@ -15,6 +15,13 @@ public record AcademicYearRequest(
         String label,
     @NotNull(message = "START_DATE_REQUIRED") LocalDate startDate,
     @NotNull(message = "END_DATE_REQUIRED") LocalDate endDate) {
+
+  public AcademicYearRequest {
+    if (label != null) {
+      label = label.trim();
+    }
+  }
+
   @JsonIgnore
   @AssertTrue(message = "END_DATE_MUST_BE_AFTER_START_DATE")
   public boolean isDateRangeValid() {
@@ -37,12 +44,13 @@ public record AcademicYearRequest(
   }
 
   @JsonIgnore
-  @AssertTrue(message = "INVALID_DURATION_MUST_BE_8_TO_11_MONTHS")
+  @AssertTrue(message = "INVALID_DURATION_MUST_BE_BETWEEN_210_AND_365_DAYS")
   public boolean isDurationValid() {
     if (startDate == null || endDate == null || !endDate.isAfter(startDate)) {
       return true;
     }
-    long monthsBetween = ChronoUnit.MONTHS.between(startDate, endDate);
-    return monthsBetween >= 8 && monthsBetween <= 11;
+    // More reliable than ChronoUnit.MONTHS, which fails for ranges like Sept 15 -> May 10
+    long daysBetween = ChronoUnit.DAYS.between(startDate, endDate);
+    return daysBetween >= 210 && daysBetween <= 366;
   }
 }

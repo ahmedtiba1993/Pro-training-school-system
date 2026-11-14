@@ -6,8 +6,8 @@ import com.tiba.pts.core.exception.EntityAlreadyExistsException;
 import com.tiba.pts.core.exception.ResourceNotFoundException;
 import com.tiba.pts.modules.academicyear.domain.entity.AcademicYear;
 import com.tiba.pts.modules.academicyear.domain.entity.Holiday;
+import com.tiba.pts.modules.academicyear.domain.entity.ExamSession;
 import com.tiba.pts.modules.academicyear.domain.entity.Period;
-import com.tiba.pts.modules.academicyear.domain.enums.SessionType;
 import com.tiba.pts.modules.academicyear.domain.enums.YearStatus;
 import com.tiba.pts.modules.academicyear.dto.request.AcademicYearRequest;
 import com.tiba.pts.modules.academicyear.dto.response.AcademicCalendarResponse;
@@ -16,8 +16,9 @@ import com.tiba.pts.modules.academicyear.dto.response.ActiveAcademicYearResponse
 import com.tiba.pts.modules.academicyear.dto.response.PublicAcademicYearResponse;
 import com.tiba.pts.modules.academicyear.mapper.AcademicYearMapper;
 import com.tiba.pts.modules.academicyear.repository.AcademicYearRepository;
-import com.tiba.pts.modules.academicyear.repository.ExamSessionRepository;
 import com.tiba.pts.modules.academicyear.repository.HolidayRepository;
+import com.tiba.pts.modules.academicyear.domain.enums.SessionType;
+import com.tiba.pts.modules.academicyear.repository.ExamSessionRepository;
 import com.tiba.pts.modules.academicyear.repository.PeriodRepository;
 import com.tiba.pts.modules.trainingsession.service.AccreditedPromotionService;
 import lombok.RequiredArgsConstructor;
@@ -40,13 +41,14 @@ public class AcademicYearService {
   private final AcademicYearRepository academicYearRepository;
   private final AcademicYearMapper academicYearMapper;
   private final PeriodRepository periodRepository;
-  private final ExamSessionRepository examSessionRepository;
   private final HolidayRepository holidayRepository;
+  private final ExamSessionRepository examSessionRepository;
   private final AccreditedPromotionService accreditedPromotionService;
 
+  /** Creates a new academic year. */
   @Transactional
   public Long createAcademicYear(AcademicYearRequest request) {
-    validateAcademicYear(request, null);
+    validateAcademicYear(request);
     AcademicYear academicYear = academicYearMapper.toEntity(request);
     academicYear.setIsLocked(false);
     academicYear.setIsDefault(false);
@@ -54,50 +56,79 @@ public class AcademicYearService {
     return academicYearRepository.save(academicYear).getId();
   }
 
+  /** Retrieves a paginated list of academic years. */
   @Transactional(readOnly = true)
   public PageResponse<AcademicYearResponse> getAllPaged(int page, int size) {
-    Pageable pageable = PageRequest.of(page, size, Sort.by("startDate").descending());
+    int safePage = Math.max(page, 0);
+    int safeSize = (size <= 0) ? 10 : Math.min(size, 100);
+    Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by("startDate").descending());
     Page<AcademicYear> pageResult = academicYearRepository.findAll(pageable);
     return PageResponse.of(pageResult, academicYearMapper::toResponse);
   }
 
+  /** Updates an existing academic year. */
   @Transactional
   public Long updateAcademicYear(Long id, AcademicYearRequest request) {
     AcademicYear existingYear = getOrThrow(id);
+
+    // 1. Lock check
+    if (Boolean.TRUE.equals(existingYear.getIsLocked())) {
+      throw new BusinessValidationException("ACADEMIC_YEAR_CANNOT_BE_UPDATED_LOCKED");
+    }
+
     YearStatus status = existingYear.getStatus();
 
-    if (status != YearStatus.PLANNED
-        && status != YearStatus.ENROLLMENT
-        && status != YearStatus.IN_PROGRESS) {
+    // 2. Strictly forbidden in CLOSING or COMPLETED status
+    if (status == YearStatus.CLOSING || status == YearStatus.COMPLETED) {
       throw new BusinessValidationException("UPDATE_FORBIDDEN_FOR_CURRENT_STATUS");
     }
 
-    if (status == YearStatus.IN_PROGRESS) {
-      if (!existingYear.getLabel().equals(request.label())) {
+    // 3. In-memory change detection
+    boolean labelChanged = !existingYear.getLabel().equals(request.label());
+    boolean startDateChanged = !existingYear.getStartDate().equals(request.startDate());
+    boolean endDateChanged = !existingYear.getEndDate().equals(request.endDate());
+    boolean datesChanged = startDateChanged || endDateChanged;
+
+    // If nothing changed, return immediately (0 additional SQL queries)
+    if (!labelChanged && !datesChanged) {
+      return existingYear.getId();
+    }
+
+    // 4. Rules for LABEL changes
+    if (labelChanged) {
+      if (status == YearStatus.ENROLLMENT) {
+        throw new BusinessValidationException("LABEL_NOT_MODIFIABLE_WHEN_ENROLLMENT");
+      }
+      if (status == YearStatus.IN_PROGRESS) {
         throw new BusinessValidationException("LABEL_NOT_MODIFIABLE_WHEN_IN_PROGRESS");
       }
-      if (!existingYear.getStartDate().equals(request.startDate())) {
-        throw new BusinessValidationException("START_DATE_NOT_MODIFIABLE_WHEN_IN_PROGRESS");
+      // In PLANNED status: verify that the new label is not already taken
+      if (academicYearRepository.existsByLabelIgnoreCase(request.label())) {
+        throw new EntityAlreadyExistsException("ACADEMIC_YEAR_LABEL_ALREADY_EXISTS");
       }
     }
 
-    //  New method: Protection against destructive shrinkage
-    validateShrinkageProtection(id, request.startDate(), request.endDate());
+    // 5. Rules for DATE changes
+    if (datesChanged) {
+      if (status == YearStatus.IN_PROGRESS && startDateChanged) {
+        throw new BusinessValidationException("START_DATE_NOT_MODIFIABLE_WHEN_IN_PROGRESS");
+      }
 
-    // Classic validation (Uniqueness & Overlapping)
-    validateAcademicYear(request, id);
+      // Shrinkage protection against child entities (Periods, Holidays, Sessions)
+      validateShrinkageProtection(existingYear, request.startDate(), request.endDate());
 
-    // Check if dates have been modified
-    boolean datesChanged =
-        !existingYear.getStartDate().equals(request.startDate())
-            || !existingYear.getEndDate().equals(request.endDate());
+      // Overlap check against other academic years
+      if (academicYearRepository.existsOverlappingDates(
+          request.startDate(), request.endDate(), id)) {
+        throw new EntityAlreadyExistsException("ACADEMIC_YEAR_DATES_OVERLAP");
+      }
+    }
 
-    // Mapping and Saving
+    // 6. Mapping and Save
     academicYearMapper.updateEntityFromRequest(request, existingYear);
-
     AcademicYear savedYear = academicYearRepository.save(existingYear);
 
-    // Immediate synchronization of attached AccreditedPromotions dates
+    // 7. Synchronize attached promotions if dates changed
     if (datesChanged) {
       accreditedPromotionService.syncDatesWithAcademicYear(
           savedYear.getId(), savedYear.getStartDate(), savedYear.getEndDate());
@@ -106,6 +137,7 @@ public class AcademicYearService {
     return savedYear.getId();
   }
 
+  /** Retrieves an academic year by its ID. */
   @Transactional(readOnly = true)
   public AcademicYearResponse getById(Long id) {
     return academicYearRepository
@@ -114,20 +146,22 @@ public class AcademicYearService {
         .orElseThrow(() -> new ResourceNotFoundException("ACADEMIC_YEAR_NOT_FOUND"));
   }
 
+  /** Deletes an academic year by its ID. */
   @Transactional
   public void deleteAcademicYear(Long id) {
     AcademicYear academicYear = getOrThrow(id);
 
-    if (academicYear.getStatus() != YearStatus.PLANNED) {
-      throw new BusinessValidationException("ACADEMIC_YEAR_CANNOT_BE_DELETED_NOT_PLANNED");
-    }
-
-    if (Boolean.TRUE.equals(academicYear.getIsDefault())) {
-      throw new BusinessValidationException("ACADEMIC_YEAR_CANNOT_BE_DELETED_IS_DEFAULT");
+    if (academicYear.getStatus() != YearStatus.PLANNED
+        || Boolean.TRUE.equals(academicYear.getIsLocked())) {
+      throw new BusinessValidationException("ACADEMIC_YEAR_CANNOT_DELETE");
     }
 
     if (periodRepository.existsByAcademicYearId(id)) {
-      throw new BusinessValidationException("ACADEMIC_YEAR_CANNOT_BE_DELETED_HAS_PERIODS");
+      throw new BusinessValidationException("ACADEMIC_YEAR_CANNOT_DELETE_HAS_PERIODS");
+    }
+
+    if (holidayRepository.existsByAcademicYearId(id)) {
+      throw new BusinessValidationException("ACADEMIC_YEAR_CANNOT_DELETE_HAS_HOLIDAYS");
     }
 
     if (accreditedPromotionService.hasPromotionsForAcademicYear(id)) {
@@ -137,6 +171,7 @@ public class AcademicYearService {
     academicYearRepository.delete(academicYear);
   }
 
+  /** Sets the specified academic year as the default one. */
   @Transactional
   public void setDefaultAcademicYear(Long id) {
     // Retrieve the new target year
@@ -156,24 +191,23 @@ public class AcademicYearService {
     // Look for current default year and revoke it
     academicYearRepository
         .findByIsDefaultTrue()
-        .ifPresent(
-            oldYear -> {
-              oldYear.setIsDefault(false);
-              academicYearRepository.save(oldYear);
-            });
+        .ifPresent(oldYear -> {
+          oldYear.setIsDefault(false);
+          academicYearRepository.save(oldYear);
+        });
 
     // Apply the new status
     targetYear.setIsDefault(true);
     academicYearRepository.save(targetYear);
   }
 
+  /** Changes the lifecycle status of an academic year. */
   @Transactional
   public void changeStatus(Long id, YearStatus newStatus) {
     AcademicYear targetYear = getOrThrow(id);
 
     // do nothing if the status is already correct
     if (targetYear.getStatus() == newStatus) {
-      academicYearMapper.toResponse(targetYear);
       return;
     }
 
@@ -183,24 +217,33 @@ public class AcademicYearService {
       case IN_PROGRESS -> processInProgressTransition(targetYear);
       case CLOSING -> processClosingTransition(targetYear);
       case COMPLETED -> processCompletedTransition(targetYear);
-      default -> throw new RuntimeException("INVALID_STATUS_TRANSITION");
+      default -> throw new BusinessValidationException("INVALID_STATUS_TRANSITION");
     }
     academicYearRepository.save(targetYear);
 
     accreditedPromotionService.syncStatusWithAcademicYear(id, newStatus);
   }
 
+  /** Toggles the lock status of an academic year. */
   @Transactional
   public void toggleLock(Long id) {
     AcademicYear targetYear = getOrThrow(id);
 
-    // TOTAL PROHIBITION if the year is closed/completed
-    if (targetYear.getStatus() == YearStatus.COMPLETED) {
-      throw new BusinessValidationException("CANNOT_MODIFY_LOCK_ON_COMPLETED_YEAR");
+    // TOTAL PROHIBITION if the year is in DRAFT (PLANNED)
+    if (targetYear.getStatus() == YearStatus.PLANNED) {
+      throw new BusinessValidationException("ACADEMIC_YEAR_CANNOT_MODIFY_LOCK_IN_DRAFT");
     }
 
-    // Toggle: Reverse current boolean value
-    targetYear.setIsLocked(!targetYear.getIsLocked());
+    // TOTAL PROHIBITION if the year is closing or completed
+    if (targetYear.getStatus() == YearStatus.CLOSING
+        || targetYear.getStatus() == YearStatus.COMPLETED) {
+      throw new BusinessValidationException(
+          "ACADEMIC_YEAR_CANNOT_MODIFY_LOCK_WHEN_CLOSING_OR_COMPLETED");
+    }
+
+    // Toggle: Reverse current boolean value safely avoiding NPE
+    boolean isCurrentlyLocked = Boolean.TRUE.equals(targetYear.getIsLocked());
+    targetYear.setIsLocked(!isCurrentlyLocked);
 
     // Save (always explicit as a best practice)
     academicYearRepository.save(targetYear);
@@ -230,11 +273,18 @@ public class AcademicYearService {
 
     // Overall Year Statistics
     long remainingDaysInYear = Math.max(0, ChronoUnit.DAYS.between(today, year.getEndDate()));
+    long totalDaysInYear = ChronoUnit.DAYS.between(year.getStartDate(), year.getEndDate());
+    long passedDaysInYear = ChronoUnit.DAYS.between(year.getStartDate(), today);
+    int yearProgress = 0;
+    if (totalDaysInYear > 0) {
+      int calculatedYearProgress = (int) ((passedDaysInYear * 100.0) / totalDaysInYear);
+      yearProgress = Math.min(100, Math.max(0, calculatedYearProgress));
+    }
 
     // Period Statistics (Course period)
-    String currentPeriodLabel = "No active period";
+    String currentPeriodLabel = null;
     int periodProgress = 0;
-    long remainingDaysInCurrentPeriod = 0;
+    Long remainingDaysInCurrentPeriod = null;
 
     // Find the term/semester that is active today
     var currentPeriodOpt = periodRepository.findCurrentPeriodByYearId(year.getId(), today);
@@ -244,8 +294,8 @@ public class AcademicYearService {
       currentPeriodLabel = currentPeriod.getLabel();
 
       // Days before the end of courses (End of the term)
-      remainingDaysInCurrentPeriod = ChronoUnit.DAYS.between(today, currentPeriod.getEndDate());
-      remainingDaysInCurrentPeriod = Math.max(0, remainingDaysInCurrentPeriod);
+      long remDays = ChronoUnit.DAYS.between(today, currentPeriod.getEndDate());
+      remainingDaysInCurrentPeriod = Math.max(0, remDays);
 
       // Calculate progress percentage
       long totalDaysInPeriod =
@@ -263,6 +313,7 @@ public class AcademicYearService {
     return academicYearMapper.toActiveResponse(
         year,
         remainingDaysInYear,
+        yearProgress,
         currentPeriodLabel,
         periodProgress,
         remainingDaysInCurrentPeriod);
@@ -297,32 +348,28 @@ public class AcademicYearService {
   //            PRIVATE Functions
   // ==========================================
 
+  /** Retrieves an academic year by its ID or throws ResourceNotFoundException. */
   private AcademicYear getOrThrow(Long id) {
     return academicYearRepository
         .findById(id)
         .orElseThrow(() -> new ResourceNotFoundException("ACADEMIC_YEAR_NOT_FOUND"));
   }
 
-  private void validateAcademicYear(AcademicYearRequest request, Long id) {
-    // Validation of label uniqueness
-    boolean labelExists =
-        (id == null)
-            ? academicYearRepository.existsByLabelIgnoreCase(request.label())
-            : academicYearRepository.existsByLabelIgnoreCaseAndIdNot(request.label().trim(), id);
-
-    if (labelExists) {
+  /** Validates business rules before creating a new academic year. */
+  private void validateAcademicYear(AcademicYearRequest request) {
+    // 1. Label uniqueness
+    if (academicYearRepository.existsByLabelIgnoreCase(request.label())) {
       throw new EntityAlreadyExistsException("ACADEMIC_YEAR_LABEL_ALREADY_EXISTS");
     }
 
-    // Anti-overlapping validation (excludes the current ID if provided)
-    boolean datesOverlap =
-        academicYearRepository.existsOverlappingDates(request.startDate(), request.endDate(), id);
-
-    if (datesOverlap) {
+    // 2. Date overlap prevention
+    if (academicYearRepository.existsOverlappingDates(
+        request.startDate(), request.endDate(), null)) {
       throw new EntityAlreadyExistsException("ACADEMIC_YEAR_DATES_OVERLAP");
     }
   }
 
+  /** Validates and applies the transition to ENROLLMENT status. */
   private void processEnrollmentTransition(AcademicYear existingYear) {
     // Target year must be in PLANNED status
     if (existingYear.getStatus() != YearStatus.PLANNED) {
@@ -334,14 +381,26 @@ public class AcademicYearService {
       throw new BusinessValidationException("ANOTHER_YEAR_IS_ALREADY_IN_ENROLLMENT");
     }
 
-    // Apply new rules
+    // Rule: Must have at least 1 Period
+    List<Period> periods =
+        periodRepository.findByAcademicYearIdOrderByStartDateAsc(existingYear.getId());
+    if (periods == null || periods.isEmpty()) {
+      throw new BusinessValidationException("ACADEMIC_YEAR_MUST_HAVE_PERIODS_FOR_ENROLLMENT");
+    }
+
+    // Rule: Every Period must have a MAIN session
+    for (Period period : periods) {
+      if (!examSessionRepository.existsByPeriodIdAndSessionType(period.getId(), SessionType.MAIN)) {
+        throw new BusinessValidationException("EVERY_PERIOD_MUST_HAVE_MAIN_SESSION_FOR_ENROLLMENT");
+      }
+    }
+
+    // Apply new rules (if coming from PLANNED, isLocked is false)
     existingYear.setStatus(YearStatus.ENROLLMENT);
     existingYear.setIsLocked(false);
-
-    // Save
-    academicYearRepository.save(existingYear);
   }
 
+  /** Validates and applies the transition to IN_PROGRESS status. */
   private void processInProgressTransition(AcademicYear targetYear) {
     // Current status MUST be ENROLLMENT
     if (targetYear.getStatus() != YearStatus.ENROLLMENT) {
@@ -358,13 +417,12 @@ public class AcademicYearService {
       throw new BusinessValidationException("CANNOT_START_YEAR_BEFORE_START_DATE");
     }
 
-    // Apply new status
+    // Apply new status (preserves isLocked as specified)
     targetYear.setStatus(YearStatus.IN_PROGRESS);
-    targetYear.setIsLocked(false);
-    academicYearRepository.save(targetYear);
     setDefaultAcademicYear(targetYear.getId());
   }
 
+  /** Validates and applies the transition to CLOSING status. */
   private void processClosingTransition(AcademicYear targetYear) {
     // Current status MUST be IN_PROGRESS
     if (targetYear.getStatus() != YearStatus.IN_PROGRESS) {
@@ -380,10 +438,11 @@ public class AcademicYearService {
     targetYear.setStatus(YearStatus.CLOSING);
     targetYear.setIsLocked(true);
 
-    // Save
-    academicYearRepository.save(targetYear);
+    // Cascade system LOCK to all child Periods and ExamSessions
+    cascadeLockToPeriodsAndSessions(targetYear.getId());
   }
 
+  /** Validates and applies the transition to COMPLETED status. */
   private void processCompletedTransition(AcademicYear targetYear) {
     // The year MUST be in CLOSING phase to be definitively completed
     if (targetYear.getStatus() != YearStatus.CLOSING) {
@@ -393,62 +452,84 @@ public class AcademicYearService {
     targetYear.setStatus(YearStatus.COMPLETED);
     targetYear.setIsLocked(true);
 
-    // Save
-    academicYearRepository.save(targetYear);
+    // Cascade system LOCK to all child Periods and ExamSessions
+    cascadeLockToPeriodsAndSessions(targetYear.getId());
+  }
+
+  /** Cascades the system lock to all child periods and exam sessions of an academic year. */
+  private void cascadeLockToPeriodsAndSessions(Long academicYearId) {
+    List<Period> periods = periodRepository.findByAcademicYearIdOrderByStartDateAsc(academicYearId);
+    if (periods != null && !periods.isEmpty()) {
+      for (Period period : periods) {
+        period.setIsLocked(true);
+        List<ExamSession> sessions =
+            examSessionRepository.findByPeriodIdOrderByStartDateAsc(period.getId());
+        if (sessions != null && !sessions.isEmpty()) {
+          for (ExamSession session : sessions) {
+            session.setIsLocked(true);
+          }
+          examSessionRepository.saveAll(sessions);
+        } else if (period.getSessions() != null) {
+          for (ExamSession session : period.getSessions()) {
+            session.setIsLocked(true);
+          }
+        }
+      }
+      periodRepository.saveAll(periods);
+    }
   }
 
   /**
-   * Prevents shrinking the dates of an academic year if child entities (Periods, Exams, Holidays)
-   * would fall outside the new boundaries.
+   * Prevents shrinking the academic year date range if child entities (periods, holidays) fall
+   * outside the new bounds.
    */
-  private void validateShrinkageProtection(Long yearId, LocalDate newStart, LocalDate newEnd) {
+  private void validateShrinkageProtection(
+      AcademicYear existingYear, LocalDate newStart, LocalDate newEnd) {
 
-    // The Period Barrier (Terms/Semesters)
-    periodRepository
-        .findMinStartDateByAcademicYearId(yearId)
-        .ifPresent(
-            minStart -> {
-              if (newStart.isAfter(minStart)) {
-                throw new BusinessValidationException("CANNOT_SHRINK_YEAR_BEFORE_FIRST_PERIOD");
-              }
-            });
+    Long yearId = existingYear.getId();
 
-    periodRepository
-        .findMaxEndDateByAcademicYearId(yearId)
-        .ifPresent(
-            maxEnd -> {
-              if (newEnd.isBefore(maxEnd)) {
-                throw new BusinessValidationException("CANNOT_SHRINK_YEAR_AFTER_LAST_PERIOD");
-              }
-            });
+    // A. Check START bounds (MIN) only if startDate was moved forward
+    if (newStart.isAfter(existingYear.getStartDate())) {
 
-    // The Holiday Barrier
-    holidayRepository
-        .findMinStartDateByAcademicYearId(yearId)
-        .ifPresent(
-            minStart -> {
-              if (newStart.isAfter(minStart)) {
-                throw new BusinessValidationException("CANNOT_SHRINK_YEAR_BEFORE_FIRST_HOLIDAY");
-              }
-            });
+      periodRepository
+          .findMinStartDateByAcademicYearId(yearId)
+          .ifPresent(
+              minStart -> {
+                if (newStart.isAfter(minStart)) {
+                  throw new BusinessValidationException("CANNOT_SHRINK_YEAR_BEFORE_FIRST_PERIOD");
+                }
+              });
 
-    holidayRepository
-        .findMaxEndDateByAcademicYearId(yearId)
-        .ifPresent(
-            maxEnd -> {
-              if (newEnd.isBefore(maxEnd)) {
-                throw new BusinessValidationException("CANNOT_SHRINK_YEAR_AFTER_LAST_HOLIDAY");
-              }
-            });
+      holidayRepository
+          .findMinStartDateByAcademicYearId(yearId)
+          .ifPresent(
+              minStart -> {
+                if (newStart.isAfter(minStart)) {
+                  throw new BusinessValidationException("CANNOT_SHRINK_YEAR_BEFORE_FIRST_HOLIDAY");
+                }
+              });
+    }
 
-    // The Retake Exams Barrier (RETAKE)
-    examSessionRepository
-        .findMaxEndDateByAcademicYearIdAndSessionType(yearId, SessionType.RETAKE)
-        .ifPresent(
-            maxRetakeEnd -> {
-              if (newEnd.isBefore(maxRetakeEnd)) {
-                throw new BusinessValidationException("CANNOT_SHRINK_YEAR_BEFORE_RETAKE_EXAMS");
-              }
-            });
+    // B. Check END bounds (MAX) only if endDate was moved backward
+    if (newEnd.isBefore(existingYear.getEndDate())) {
+
+      periodRepository
+          .findMaxEndDateByAcademicYearId(yearId)
+          .ifPresent(
+              maxEnd -> {
+                if (newEnd.isBefore(maxEnd)) {
+                  throw new BusinessValidationException("CANNOT_SHRINK_YEAR_AFTER_LAST_PERIOD");
+                }
+              });
+
+      holidayRepository
+          .findMaxEndDateByAcademicYearId(yearId)
+          .ifPresent(
+              maxEnd -> {
+                if (newEnd.isBefore(maxEnd)) {
+                  throw new BusinessValidationException("CANNOT_SHRINK_YEAR_AFTER_LAST_HOLIDAY");
+                }
+              });
+    }
   }
 }

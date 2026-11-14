@@ -12,7 +12,6 @@ import com.tiba.pts.modules.academicyear.mapper.HolidayMapper;
 import com.tiba.pts.modules.academicyear.repository.AcademicYearRepository;
 import com.tiba.pts.modules.academicyear.repository.HolidayRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,26 +26,31 @@ public class HolidayService {
   private final AcademicYearRepository academicYearRepository;
   private final HolidayMapper holidayMapper;
 
+  /** Creates a new holiday within an academic year. */
   @Transactional
   public Long createHoliday(HolidayRequest request) {
 
-    // Retrieve the Academic Year (Required for rules 4 and 5)
+    // Retrieve the Parent Year
     AcademicYear academicYear =
         academicYearRepository
             .findById(request.academicYearId())
             .orElseThrow(() -> new ResourceNotFoundException("ACADEMIC_YEAR_NOT_FOUND"));
 
-    // Check the Parent Year status
+    // Check the Academic Year status
     YearStatus yearStatus = academicYear.getStatus();
     if (yearStatus == YearStatus.CLOSING || yearStatus == YearStatus.COMPLETED) {
       throw new BusinessValidationException("CREATION_FORBIDDEN_YEAR_IS_CLOSING_OR_COMPLETED");
     }
 
-    // Prepare dates (If endDate is accidentally null, default it to startDate)
+    if (Boolean.TRUE.equals(academicYear.getIsLocked())) {
+      throw new BusinessValidationException("ACADEMIC_YEAR_IS_LOCKED");
+    }
+
+    // Safety fallback: if endDate is null (1-day holiday), we use startDate
     LocalDate hStart = request.startDate();
     LocalDate hEnd = request.endDate() != null ? request.endDate() : hStart;
 
-    // Inclusion Rule (Holiday dates must be WITHIN the academic year)
+    // Inclusion Rule (Parent year boundaries)
     if (hStart.isBefore(academicYear.getStartDate()) || hEnd.isAfter(academicYear.getEndDate())) {
       throw new BusinessValidationException("HOLIDAY_DATES_MUST_BE_WITHIN_ACADEMIC_YEAR_DATES");
     }
@@ -56,7 +60,7 @@ public class HolidayService {
       throw new EntityAlreadyExistsException("HOLIDAY_DATES_OVERLAP_EXISTING_HOLIDAY");
     }
 
-    // Label uniqueness (The rule you already had)
+    // Label uniqueness
     if (holidayRepository.existsByLabelIgnoreCaseAndAcademicYearId(
         request.label(), academicYear.getId())) {
       throw new EntityAlreadyExistsException("HOLIDAY_LABEL_ALREADY_EXISTS_IN_THIS_YEAR");
@@ -65,17 +69,12 @@ public class HolidayService {
     // Mapping and Save
     Holiday holidayToSave = holidayMapper.toEntity(request);
     holidayToSave.setAcademicYear(academicYear);
+    holidayToSave.setEndDate(hEnd);
 
     return holidayRepository.save(holidayToSave).getId();
   }
 
-  @Transactional(readOnly = true)
-  public List<HolidayResponse> getAllHolidays() {
-    return holidayRepository.findAll(Sort.by(Sort.Direction.ASC, "startDate")).stream()
-        .map(holidayMapper::toResponse)
-        .toList();
-  }
-
+  /** Retrieves all holidays for a given academic year, ordered chronologically by start date. */
   @Transactional(readOnly = true)
   public List<HolidayResponse> getHolidaysByAcademicYear(Long academicYearId) {
 
@@ -88,6 +87,7 @@ public class HolidayService {
         .toList();
   }
 
+  /** Updates an existing holiday. */
   @Transactional
   public HolidayResponse updateHoliday(Long id, HolidayRequest request) {
 
@@ -108,6 +108,10 @@ public class HolidayService {
     YearStatus yearStatus = academicYear.getStatus();
     if (yearStatus == YearStatus.CLOSING || yearStatus == YearStatus.COMPLETED) {
       throw new BusinessValidationException("UPDATE_FORBIDDEN_YEAR_IS_CLOSING_OR_COMPLETED");
+    }
+
+    if (Boolean.TRUE.equals(academicYear.getIsLocked())) {
+      throw new BusinessValidationException("ACADEMIC_YEAR_IS_LOCKED");
     }
 
     // Prepare dates
@@ -139,10 +143,10 @@ public class HolidayService {
     // Save
     Holiday savedHoliday = holidayRepository.save(existingHoliday);
 
-    // We assume you have a toResponse method in your mapper
     return holidayMapper.toResponse(savedHoliday);
   }
 
+  /** Deletes a holiday if its parent academic year is open and unlocked. */
   @Transactional
   public void deleteHoliday(Long id) {
     Holiday holiday =
@@ -150,8 +154,13 @@ public class HolidayService {
             .findById(id)
             .orElseThrow(() -> new ResourceNotFoundException("ACADEMIC_HOLIDAY_NOT_FOUND"));
 
-    if (holiday.getAcademicYear().getStatus() != YearStatus.PLANNED) {
-      throw new BusinessValidationException("ACADEMIC_HOLIDAY_CANNOT_BE_DELETED_NOT_PLANNED");
+    YearStatus yearStatus = holiday.getAcademicYear().getStatus();
+    if (yearStatus == YearStatus.CLOSING || yearStatus == YearStatus.COMPLETED) {
+      throw new BusinessValidationException("DELETE_FORBIDDEN_YEAR_IS_CLOSING_OR_COMPLETED");
+    }
+
+    if (Boolean.TRUE.equals(holiday.getAcademicYear().getIsLocked())) {
+      throw new BusinessValidationException("ACADEMIC_YEAR_IS_LOCKED");
     }
 
     holidayRepository.delete(holiday);

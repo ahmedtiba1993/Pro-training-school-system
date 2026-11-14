@@ -1,8 +1,10 @@
 package com.tiba.pts.modules.academicyear.domain.entity;
 
+import com.tiba.pts.core.domain.BaseEntity;
 import com.tiba.pts.modules.academicyear.domain.enums.SessionType;
 import jakarta.persistence.*;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDate;
 
@@ -11,9 +13,8 @@ import java.time.LocalDate;
 @Getter
 @Setter
 @NoArgsConstructor
-@AllArgsConstructor
-@Builder
-public class ExamSession {
+@SuperBuilder
+public class ExamSession extends BaseEntity {
 
   @Id
   @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "exam_session_seq")
@@ -37,7 +38,8 @@ public class ExamSession {
   private LocalDate endDate;
 
   @Column(nullable = false)
-  private Boolean isLocked;
+  @Builder.Default
+  private Boolean isLocked = false;
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(

@@ -1,5 +1,7 @@
 <aside
-  class="fixed lg:sticky top-0 left-0 h-screen w-72 bg-white border-r border-slate-100 z-30 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out flex flex-col shadow-sm"
+  class="fixed lg:sticky top-0 left-0 h-screen w-72 bg-white border-r border-slate-100 z-30 transform lg:translate-x-0 transition-transform duration-300 ease-in-out flex flex-col shadow-sm"
+  [class.translate-x-0]="isOpen()"
+  [class.-translate-x-full]="!isOpen()"
 >
   <!-- LOGO -->
   <div class="p-6 flex items-center justify-between shrink-0">
@@ -17,6 +19,17 @@
         EduParent
       </span>
     </div>
+
+    <!-- Close Button (Mobile only) -->
+    <button
+      (click)="toggleSidebar()"
+      class="lg:hidden p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-colors"
+      aria-label="Fermer le menu"
+    >
+      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    </button>
   </div>
 
   <!-- NAVIGATION MENU -->
@@ -106,7 +119,7 @@
       </div>
     </div>
 
-    <!-- COMPTE -->
+    <!-- ACCOUNT -->
     <div>
       <p class="px-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">
         Compte
@@ -138,3 +151,24 @@
     </div>
   </nav>
 </aside>
+
+<!-- Mobile Backdrop Overlay -->
+@if (isOpen()) {
+  <div
+    (click)="toggleSidebar()"
+    class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-20 lg:hidden transition-opacity duration-300"
+  ></div>
+}
+
+<!-- Floating Mobile Menu Button -->
+@if (!isOpen()) {
+  <button
+    (click)="toggleSidebar()"
+    class="fixed top-3.5 left-4 z-40 lg:hidden flex items-center justify-center w-10 h-10 bg-white border border-slate-200 rounded-xl shadow-sm text-slate-600 hover:bg-slate-50 transition-all"
+    aria-label="Ouvrir le menu"
+  >
+    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+    </svg>
+  </button>
+}

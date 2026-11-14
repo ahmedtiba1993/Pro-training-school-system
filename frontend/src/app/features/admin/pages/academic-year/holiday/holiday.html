@@ -20,6 +20,7 @@
         }
       </select>
 
+      @if (!isYearLocked()) {
       <button
         (click)="openModal()"
         class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl flex items-center gap-2 text-sm font-semibold transition-all shadow-sm"
@@ -27,6 +28,7 @@
         <svg class="w-4 h-4" stroke-width="2.5"><use href="icons.svg#icon-plus"></use></svg>
         Nouvelle Date
       </button>
+      }
     </div>
   </header>
 
@@ -39,6 +41,17 @@
       </svg>
     </div>
     } @else {
+
+    @if (isYearLocked()) {
+    <div class="mb-6 bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center gap-3 text-amber-800 shadow-sm">
+      <svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+      </svg>
+      <p class="text-sm font-medium">
+        <strong>Année scolaire verrouillée :</strong> Le calendrier des congés et vacances est en mode consultation seule.
+      </p>
+    </div>
+    }
 
     <!-- Dynamic Quick Stats -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
@@ -125,12 +138,14 @@
         <p class="text-sm text-slate-500 mt-1 mb-6">
           Aucune vacance n'est enregistrée pour cette année scolaire.
         </p>
+        @if (!isYearLocked()) {
         <button
           (click)="openModal()"
           class="px-5 py-2.5 bg-indigo-50 text-indigo-600 font-bold rounded-xl hover:bg-indigo-100 transition-colors"
         >
           Ajouter une date
         </button>
+        }
       </div>
       }
 
@@ -177,6 +192,7 @@
             </div>
 
             <div class="flex items-center gap-1">
+              @if (!isYearLocked()) {
               <button
                 (click)="editHoliday(holiday)"
                 class="hover:text-indigo-600 text-slate-300 transition-colors"
@@ -184,7 +200,6 @@
               >
                 <svg class="w-4 h-4" stroke-width="2"><use href="icons.svg#icon-edit"></use></svg>
               </button>
-              @if (isYearPlanned()) {
               <button
                 (click)="openDeleteModal(holiday)"
                 class="hover:text-rose-600 text-slate-300 transition-colors"
@@ -246,6 +261,7 @@
             </div>
 
             <div class="flex items-center gap-1">
+              @if (!isYearLocked()) {
               <button
                 (click)="editHoliday(holiday)"
                 class="hover:text-indigo-600 text-slate-300 transition-colors"
@@ -253,7 +269,6 @@
               >
                 <svg class="w-4 h-4" stroke-width="2"><use href="icons.svg#icon-edit"></use></svg>
               </button>
-              @if (isYearPlanned()) {
               <button
                 (click)="openDeleteModal(holiday)"
                 class="hover:text-rose-600 text-slate-300 transition-colors"

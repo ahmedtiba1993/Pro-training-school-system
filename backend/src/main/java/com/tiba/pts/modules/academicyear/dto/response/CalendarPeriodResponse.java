@@ -19,5 +19,6 @@ public class CalendarPeriodResponse {
   private LocalDate startDate;
   private LocalDate endDate;
   private Integer orderIndex;
+  private Boolean isLocked;
   private List<CalendarSessionResponse> sessions;
 }

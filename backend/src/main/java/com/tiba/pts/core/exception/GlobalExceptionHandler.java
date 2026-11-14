@@ -122,6 +122,13 @@ public class GlobalExceptionHandler {
     return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
   }
 
+  @ExceptionHandler(jakarta.persistence.EntityNotFoundException.class)
+  public ResponseEntity<ApiResponse<Void>> handleJpaEntityNotFound(
+      jakarta.persistence.EntityNotFoundException ex) {
+    ApiResponse<Void> response = ApiResponse.error(ex.getMessage(), "ERR_NOT_FOUND");
+    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+  }
+
   @ExceptionHandler(ValidationException.class)
   public ResponseEntity<ApiResponse<Void>> handleValidationException(ValidationException ex) {
     ApiResponse<Void> response = ApiResponse.error(ex.getMessage(), "ERR_VALIDATION");

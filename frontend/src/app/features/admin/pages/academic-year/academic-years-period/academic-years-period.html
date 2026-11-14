@@ -20,6 +20,7 @@
       </div>
     </div>
 
+    @if (!isYearLocked()) {
     <button
       (click)="openPeriodModal()"
       class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl flex items-center gap-2 text-sm font-semibold transition-all shadow-sm"
@@ -27,6 +28,7 @@
       <svg class="w-4 h-4 -ml-1" stroke-width="2"><use href="icons.svg#icon-plus"></use></svg>
       Nouvelle Période
     </button>
+    }
   </header>
 
   <!-- Content Area -->
@@ -42,6 +44,17 @@
       {{ errorMessage() }}
     </div>
     } @else {
+
+    @if (isYearLocked()) {
+    <div class="mb-6 bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center gap-3 text-amber-800 shadow-sm">
+      <svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+      </svg>
+      <p class="text-sm font-medium">
+        <strong>Année scolaire verrouillée :</strong> La configuration des périodes et sessions d'examen est en mode consultation seule.
+      </p>
+    </div>
+    }
 
     <div id="periodsContainer" class="grid grid-cols-1 xl:grid-cols-2 gap-8">
       <!-- Empty State -->
@@ -61,12 +74,14 @@
           <p class="text-sm text-slate-500 mb-8">
             Commencez par créer votre premier semestre ou trimestre pour cette année.
           </p>
+          @if (!isYearLocked()) {
           <button
             (click)="openPeriodModal()"
             class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-xl text-sm font-semibold"
           >
             Créer une période
           </button>
+          }
         </div>
       </div>
       }
@@ -138,31 +153,20 @@
 
             <!-- PERIOD ACTIONS (Lock + Edit) -->
             <div class="flex items-center gap-1">
+              @if (canToggleLock()) {
               <button
                 (click)="openToggleLockModal(period)"
-                class="p-2 rounded-lg transition-colors"
+                class="p-2 rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                 [ngClass]="
                   period.isLocked
                     ? 'text-emerald-600 hover:bg-emerald-50'
                     : 'text-slate-400 hover:text-rose-600 hover:bg-rose-50'
                 "
                 [title]="period.isLocked ? 'Déverrouiller la période' : 'Verrouiller la période'"
+                [attr.aria-label]="period.isLocked ? 'Déverrouiller la période' : 'Verrouiller la période'"
               >
                 @if (period.isLocked) {
-                <svg
-                  class="w-5 h-5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  stroke-width="2"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-                  ></path>
-                </svg>
-                } @else {
+                <!-- Action: Déverrouiller (icône cadenas ouvert) -->
                 <svg
                   class="w-5 h-5"
                   fill="none"
@@ -176,10 +180,26 @@
                     d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"
                   ></path>
                 </svg>
+                } @else {
+                <!-- Action: Verrouiller (icône cadenas fermé) -->
+                <svg
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  stroke-width="2"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                  ></path>
+                </svg>
                 }
               </button>
+              }
 
-              @if (!period.isLocked) {
+              @if (!period.isLocked && !isYearLocked()) {
               <button
                 (click)="editPeriod(period)"
                 class="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
@@ -188,7 +208,6 @@
                 <svg class="w-5 h-5" stroke-width="2"><use href="icons.svg#icon-edit"></use></svg>
               </button>
 
-              @if (isYearPlanned()) {
               <button
                 (click)="openDeletePeriodModal(period)"
                 class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
@@ -196,7 +215,6 @@
               >
                 <svg class="w-5 h-5" stroke-width="2"><use href="icons.svg#icon-trash"></use></svg>
               </button>
-              }
               }
             </div>
           </div>
@@ -212,7 +230,7 @@
               Sessions de la période
             </h3>
 
-            @if (!period.isLocked) {
+            @if (canAddSession(period) && !isYearLocked()) {
             <button
               (click)="openSessionModal(period.id!)"
               class="text-xs font-bold text-indigo-600 hover:bg-indigo-50 px-2 py-1 rounded-md transition-all flex items-center gap-1"
@@ -279,34 +297,22 @@
               </div>
 
               <!-- SESSION ACTIONS -->
-              @if (!period.isLocked) {
               <div class="flex gap-2">
                 <!-- Lock Session Button -->
+                @if (canToggleLock()) {
                 <button
                   (click)="openToggleSessionLockModal(session)"
-                  class="opacity-0 group-hover:opacity-100 transition-all p-1"
+                  class="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-indigo-500 focus:outline-none rounded transition-all p-1"
                   [ngClass]="
                     session.isLocked
                       ? 'text-emerald-500 hover:text-emerald-700'
-                      : 'text-slate-300 hover:text-rose-500'
+                      : 'text-slate-400 hover:text-rose-500'
                   "
-                  title="Verrouiller / Déverrouiller la session"
+                  [title]="session.isLocked ? 'Déverrouiller la session' : 'Verrouiller la session'"
+                  [attr.aria-label]="session.isLocked ? 'Déverrouiller la session' : 'Verrouiller la session'"
                 >
                   @if (session.isLocked) {
-                  <svg
-                    class="w-4 h-4"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                    stroke-width="2"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-                    ></path>
-                  </svg>
-                  } @else {
+                  <!-- Action: Déverrouiller (icône cadenas ouvert) -->
                   <svg
                     class="w-4 h-4"
                     fill="none"
@@ -320,35 +326,50 @@
                       d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"
                     ></path>
                   </svg>
+                  } @else {
+                  <!-- Action: Verrouiller (icône cadenas fermé) -->
+                  <svg
+                    class="w-4 h-4"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    stroke-width="2"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                    ></path>
+                  </svg>
                   }
                 </button>
+                }
 
-                <!-- Edit Session Button (Hidden if session is locked) -->
-                @if (!session.isLocked) {
+                <!-- Edit Session Button (Hidden if session is locked, period is locked, or year is locked) -->
+                @if (!session.isLocked && !period.isLocked && !isYearLocked()) {
                 <button
                   (click)="editSession(session, period.id!)"
-                  class="opacity-0 group-hover:opacity-100 text-slate-300 hover:text-indigo-500 transition-all p-1"
-                  title="Modifier"
+                  class="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-indigo-500 focus:outline-none rounded text-slate-400 hover:text-indigo-500 transition-all p-1"
+                  title="Modifier la session"
+                  aria-label="Modifier la session"
                 >
                   <svg class="w-4 h-4" stroke-width="2">
                     <use href="icons.svg#icon-edit-alt"></use>
                   </svg>
                 </button>
 
-                @if (isYearPlanned()) {
                 <button
                   (click)="openDeleteSessionModal(session)"
-                  class="opacity-0 group-hover:opacity-100 text-slate-300 hover:text-rose-500 transition-all p-1"
+                  class="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-rose-500 focus:outline-none rounded text-slate-400 hover:text-rose-500 transition-all p-1"
                   title="Supprimer la session"
+                  aria-label="Supprimer la session"
                 >
                   <svg class="w-4 h-4" stroke-width="2">
                     <use href="icons.svg#icon-trash"></use>
                   </svg>
                 </button>
                 }
-                }
               </div>
-              }
             </div>
             }
           </div>
@@ -365,13 +386,25 @@
 @if (showPeriodModal()) {
 <div
   class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm transition-opacity"
+  (click)="closePeriodModal()"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="period-modal-title"
 >
-  <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg p-6 sm:p-8 transform transition-all">
+  <div
+    class="bg-white rounded-2xl shadow-xl w-full max-w-lg p-6 sm:p-8 transform transition-all"
+    (click)="$event.stopPropagation()"
+  >
     <div class="flex justify-between items-center mb-6">
-      <h3 class="text-xl font-bold text-slate-800">
+      <h3 id="period-modal-title" class="text-xl font-bold text-slate-800">
         {{ editingPeriodId() ? 'Modifier la période' : 'Nouvelle période' }}
       </h3>
-      <button (click)="closePeriodModal()" class="text-slate-400 hover:text-slate-600">
+      <button
+        type="button"
+        (click)="closePeriodModal()"
+        aria-label="Fermer"
+        class="text-slate-400 hover:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-lg p-1 transition-colors"
+      >
         <svg class="w-6 h-6" stroke-width="2"><use href="icons.svg#icon-close"></use></svg>
       </button>
     </div>
@@ -448,16 +481,26 @@
 
 <!-- MODAL: SESSION -->
 @if (showSessionModal()) {
-<div class="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm transition-opacity"></div>
-<div class="fixed inset-0 z-50 flex items-center justify-center p-4">
-  <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg p-6 sm:p-8 transform transition-all">
+<div
+  class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm transition-opacity"
+  (click)="closeSessionModal()"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="session-modal-title"
+>
+  <div
+    class="bg-white rounded-2xl shadow-xl w-full max-w-lg p-6 sm:p-8 transform transition-all"
+    (click)="$event.stopPropagation()"
+  >
     <div class="flex justify-between items-center mb-6">
-      <h3 class="text-xl font-bold text-slate-800">
+      <h3 id="session-modal-title" class="text-xl font-bold text-slate-800">
         {{ editingSessionId() ? 'Modifier la session' : 'Ajouter une session' }}
       </h3>
       <button
+        type="button"
         (click)="closeSessionModal()"
-        class="text-slate-400 hover:text-slate-600 transition-colors"
+        aria-label="Fermer"
+        class="text-slate-400 hover:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-lg p-1 transition-colors"
       >
         <svg class="w-6 h-6" stroke-width="2"><use href="icons.svg#icon-close"></use></svg>
       </button>
@@ -490,11 +533,14 @@
             >
             <select
               formControlName="sessionType"
-              class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none transition-colors text-slate-700"
+              class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none transition-colors text-slate-700 disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed"
             >
               <option value="MAIN">Principale</option>
               <option value="RETAKE">Rattrapage</option>
             </select>
+            @if (editingSessionId()) {
+            <p class="text-xs text-slate-400 mt-1">Le type d'une session ne peut pas être modifié après création.</p>
+            }
           </div>
         </div>
 
@@ -557,8 +603,15 @@
 @if (showToggleLockModal()) { @let periodToToggle = selectedPeriodForToggleLock();
 <div
   class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm transition-all"
+  (click)="closeToggleLockModal()"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="period-lock-modal-title"
 >
-  <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+  <div
+    class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden"
+    (click)="$event.stopPropagation()"
+  >
     <div class="p-6 sm:p-8 text-center">
       <div
         class="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-5"
@@ -584,7 +637,7 @@
         </svg>
         }
       </div>
-      <h3 class="text-xl font-bold text-slate-800 mb-2">
+      <h3 id="period-lock-modal-title" class="text-xl font-bold text-slate-800 mb-2">
         {{ periodToToggle?.isLocked ? 'Déverrouiller' : 'Verrouiller' }} la période ?
       </h3>
       <p class="text-slate-600 mb-6">
@@ -679,8 +732,15 @@
 @if (showSessionLockModal()) { @let sessionToToggle = selectedSessionForLock();
 <div
   class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm transition-all"
+  (click)="closeToggleSessionLockModal()"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="session-lock-modal-title"
 >
-  <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+  <div
+    class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden"
+    (click)="$event.stopPropagation()"
+  >
     <div class="p-6 sm:p-8 text-center">
       <div
         class="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-5"
@@ -709,7 +769,7 @@
         }
       </div>
 
-      <h3 class="text-xl font-bold text-slate-800 mb-2">
+      <h3 id="session-lock-modal-title" class="text-xl font-bold text-slate-800 mb-2">
         {{ sessionToToggle?.isLocked ? 'Déverrouiller' : 'Verrouiller' }} la session ?
       </h3>
 
@@ -765,8 +825,15 @@
 @if (showDeletePeriodModal()) {
 <div
   class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm transition-all"
+  (click)="closeDeletePeriodModal()"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="delete-period-modal-title"
 >
-  <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+  <div
+    class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden"
+    (click)="$event.stopPropagation()"
+  >
     <div class="p-6 sm:p-8 text-center">
       <div
         class="w-16 h-16 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-5"
@@ -779,7 +846,7 @@
           ></path>
         </svg>
       </div>
-      <h3 class="text-xl font-bold text-slate-800 mb-2">Supprimer la période ?</h3>
+      <h3 id="delete-period-modal-title" class="text-xl font-bold text-slate-800 mb-2">Supprimer la période ?</h3>
       <p class="text-slate-600 mb-6">
         Êtes-vous sûr de vouloir supprimer définitivement la période
         <strong class="text-slate-800">{{ selectedPeriodForDelete()?.label }}</strong> ?
@@ -845,8 +912,15 @@
 @if (showDeleteSessionModal()) {
 <div
   class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm transition-all"
+  (click)="closeDeleteSessionModal()"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="delete-session-modal-title"
 >
-  <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+  <div
+    class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden"
+    (click)="$event.stopPropagation()"
+  >
     <div class="p-6 sm:p-8 text-center">
       <div
         class="w-16 h-16 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-5"
@@ -859,7 +933,7 @@
           ></path>
         </svg>
       </div>
-      <h3 class="text-xl font-bold text-slate-800 mb-2">Supprimer la session d'examen ?</h3>
+      <h3 id="delete-session-modal-title" class="text-xl font-bold text-slate-800 mb-2">Supprimer la session d'examen ?</h3>
       <p class="text-slate-600 mb-6">
         Êtes-vous sûr de vouloir supprimer la session
         <strong class="text-slate-800">{{ selectedSessionForDelete()?.label }}</strong> ?

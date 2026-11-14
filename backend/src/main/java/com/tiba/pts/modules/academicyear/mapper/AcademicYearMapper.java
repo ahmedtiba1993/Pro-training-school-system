@@ -14,6 +14,8 @@ import java.util.List;
 public interface AcademicYearMapper {
 
   @Mapping(target = "id", ignore = true)
+  @Mapping(target = "createdDate", ignore = true)
+  @Mapping(target = "modifiedDate", ignore = true)
   @Mapping(target = "isDefault", ignore = true)
   @Mapping(target = "isLocked", ignore = true)
   @Mapping(target = "status", ignore = true)
@@ -26,6 +28,8 @@ public interface AcademicYearMapper {
   PublicAcademicYearResponse toPublicResponse(AcademicYear entity);
 
   @Mapping(target = "id", ignore = true)
+  @Mapping(target = "createdDate", ignore = true)
+  @Mapping(target = "modifiedDate", ignore = true)
   @Mapping(target = "isDefault", ignore = true)
   @Mapping(target = "isLocked", ignore = true)
   @Mapping(target = "status", ignore = true)
@@ -36,14 +40,17 @@ public interface AcademicYearMapper {
   ActiveAcademicYearResponse toActiveResponse(
       AcademicYear year,
       long remainingDaysInYear,
+      int yearProgress,
       String currentPeriodLabel,
       int periodProgress,
-      long remainingDaysInCurrentPeriod);
+      Long remainingDaysInCurrentPeriod);
 
   @Mapping(target = "id", source = "year.id")
   @Mapping(target = "label", source = "year.label")
   @Mapping(target = "startDate", source = "year.startDate")
   @Mapping(target = "endDate", source = "year.endDate")
+  @Mapping(target = "status", source = "year.status")
+  @Mapping(target = "isLocked", source = "year.isLocked")
   @Mapping(target = "periods", source = "periods")
   @Mapping(target = "holidays", source = "holidays")
   AcademicCalendarResponse toCalendarResponse(

@@ -1,11 +1,14 @@
 package com.tiba.pts.modules.academicyear.service;
 
 import com.tiba.pts.core.exception.BusinessValidationException;
-import com.tiba.pts.core.exception.DuplicateResourceException;
 import com.tiba.pts.core.exception.EntityAlreadyExistsException;
 import com.tiba.pts.core.exception.ResourceNotFoundException;
 import com.tiba.pts.modules.academicyear.domain.entity.AcademicYear;
+import com.tiba.pts.modules.academicyear.domain.entity.ExamSession;
 import com.tiba.pts.modules.academicyear.domain.entity.Period;
+import com.tiba.pts.modules.academicyear.domain.event.BeforePeriodDeleteEvent;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
 import com.tiba.pts.modules.academicyear.domain.enums.YearStatus;
 import com.tiba.pts.modules.academicyear.dto.request.PeriodRequest;
 import com.tiba.pts.modules.academicyear.dto.response.DefaultPeriodResponse;
@@ -17,9 +20,7 @@ import com.tiba.pts.modules.academicyear.repository.PeriodRepository;
 import com.tiba.pts.modules.trainingsession.domain.entity.AccreditedPromotion;
 import com.tiba.pts.modules.trainingsession.domain.entity.Promotion;
 import com.tiba.pts.modules.trainingsession.repository.PromotionRepository;
-import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,7 +36,9 @@ public class PeriodService {
   private final PeriodMapper periodMapper;
   private final PromotionRepository promotionRepository;
   private final ExamSessionRepository examSessionRepository;
+  private final ApplicationEventPublisher eventPublisher;
 
+  /** Creates a new academic period. */
   @Transactional
   public Long createPeriod(PeriodRequest request) {
 
@@ -43,12 +46,16 @@ public class PeriodService {
     AcademicYear academicYear =
         academicYearRepository
             .findById(request.academicYearId())
-            .orElseThrow(() -> new EntityNotFoundException("ACADEMIC_YEAR_NOT_FOUND"));
+            .orElseThrow(() -> new ResourceNotFoundException("ACADEMIC_YEAR_NOT_FOUND"));
 
     // Check the Academic Year (The Parent)
     YearStatus yearStatus = academicYear.getStatus();
     if (yearStatus == YearStatus.CLOSING || yearStatus == YearStatus.COMPLETED) {
       throw new BusinessValidationException("CREATION_FORBIDDEN_YEAR_IS_CLOSING_OR_CLOSED");
+    }
+
+    if (Boolean.TRUE.equals(academicYear.getIsLocked())) {
+      throw new BusinessValidationException("ACADEMIC_YEAR_IS_LOCKED");
     }
 
     // Inclusion Rule (The House Walls)
@@ -76,24 +83,16 @@ public class PeriodService {
     Period period = periodMapper.toEntity(request);
     period.setAcademicYear(academicYear);
     period.setIsLocked(false);
+    period.setOrderIndex(0);
 
-    // Chronological Sort Calculation (The smart algorithm)
-    // Retrieve existing periods
-    List<Period> existingPeriods =
-        periodRepository.findByAcademicYearIdOrderByStartDateAsc(academicYear.getId());
-
-    // Calculate the position of the NEW period in the chronological flow
-    int calculatedOrderIndex = calculateOrderIndex(existingPeriods, pStart);
-    period.setOrderIndex(calculatedOrderIndex);
-
-    // Save the new period
+    // Save the new period and recalculate chronological orderIndexes
     Period savedPeriod = periodRepository.save(period);
-
-    shiftOrderIndexForSubsequentPeriods(existingPeriods, calculatedOrderIndex);
+    recalculateAllOrderIndexes(academicYear.getId());
 
     return savedPeriod.getId();
   }
 
+  /** Retrieves all periods for a given academic year, sorted chronologically. */
   @Transactional(readOnly = true)
   public List<PeriodResponse> getPeriodsByAcademicYear(Long academicYearId) {
 
@@ -107,6 +106,7 @@ public class PeriodService {
         .toList();
   }
 
+  /** Updates an existing academic period. */
   @Transactional
   public PeriodResponse updatePeriod(Long id, PeriodRequest request) {
 
@@ -130,6 +130,10 @@ public class PeriodService {
     YearStatus yearStatus = academicYear.getStatus();
     if (yearStatus == YearStatus.CLOSING || yearStatus == YearStatus.COMPLETED) {
       throw new BusinessValidationException("UPDATE_FORBIDDEN_YEAR_IS_CLOSING_OR_COMPLETED");
+    }
+
+    if (Boolean.TRUE.equals(academicYear.getIsLocked())) {
+      throw new BusinessValidationException("ACADEMIC_YEAR_IS_LOCKED");
     }
 
     // Inclusion Rule (Parent year boundaries)
@@ -168,6 +172,7 @@ public class PeriodService {
     return periodMapper.toResponse(updatedPeriod);
   }
 
+  /** Deletes an academic period by its ID and readjusts subsequent order indexes. */
   @Transactional
   public void deletePeriod(Long id) {
     Period period =
@@ -175,32 +180,31 @@ public class PeriodService {
             .findById(id)
             .orElseThrow(() -> new ResourceNotFoundException("ACADEMIC_PERIOD_NOT_FOUND"));
 
-    if (Boolean.TRUE.equals(period.getIsLocked())) {
-      throw new BusinessValidationException("ACADEMIC_PERIOD_CANNOT_BE_DELETED_LOCKED");
+    AcademicYear year = period.getAcademicYear();
+    if (Boolean.TRUE.equals(year != null ? year.getIsLocked() : null)
+        || Boolean.TRUE.equals(period.getIsLocked())) {
+      throw new BusinessValidationException("PERIOD_CANNOT_DELETE_LOCKED");
     }
 
-    if (period.getAcademicYear().getStatus() != YearStatus.PLANNED) {
-      throw new BusinessValidationException("ACADEMIC_PERIOD_CANNOT_BE_DELETED_NOT_PLANNED");
+    if (examSessionRepository.existsByPeriodId(id)) {
+      throw new BusinessValidationException("PERIOD_CANNOT_BE_DELETED_HAS_EXAM_SESSIONS");
     }
 
-    if (examSessionRepository.existsByPeriodId(period.getId())) {
-      throw new BusinessValidationException("ACADEMIC_PERIOD_CANNOT_BE_DELETED_HAS_SESSIONS");
+    Long academicYearId = year != null ? year.getId() : null;
+
+    // Hook for future modules (PromotionSubject, Schedule...)
+    eventPublisher.publishEvent(new BeforePeriodDeleteEvent(id));
+
+    // Safety net against SQL 500 errors
+    try {
+      periodRepository.delete(period);
+      periodRepository.flush();
+    } catch (DataIntegrityViolationException ex) {
+      throw new BusinessValidationException("PERIOD_CANNOT_DELETE_IN_USE");
     }
 
-    Long academicYearId = period.getAcademicYear().getId();
-    Integer deletedOrderIndex = period.getOrderIndex();
-
-    periodRepository.delete(period);
-
-    if (deletedOrderIndex != null) {
-      List<Period> subsequentPeriods =
-          periodRepository.findByAcademicYearIdAndOrderIndexGreaterThanOrderByOrderIndexAsc(
-              academicYearId, deletedOrderIndex);
-      for (Period subsequentPeriod : subsequentPeriods) {
-        subsequentPeriod.setOrderIndex(subsequentPeriod.getOrderIndex() - 1);
-      }
-      periodRepository.saveAll(subsequentPeriods);
-    }
+    // Recalculate chronological orderIndexes for remaining periods (1, 2, 3...)
+    recalculateAllOrderIndexes(academicYearId);
   }
 
   /** Toggles the lock state (isLocked) of a period. */
@@ -212,31 +216,42 @@ public class PeriodService {
             .findById(id)
             .orElseThrow(() -> new ResourceNotFoundException("PERIOD_NOT_FOUND"));
 
+    YearStatus parentStatus = period.getAcademicYear().getStatus();
+
+    if (parentStatus == YearStatus.PLANNED || parentStatus == YearStatus.ENROLLMENT) {
+      throw new BusinessValidationException("CANNOT_MODIFY_PERIOD_LOCK_IN_PLANNED_OR_ENROLLMENT");
+    }
+
+    if (parentStatus == YearStatus.COMPLETED) {
+      throw new BusinessValidationException("CANNOT_UNLOCK_PERIOD_OF_COMPLETED_YEAR");
+    }
+
     boolean isCurrentlyLocked = Boolean.TRUE.equals(period.getIsLocked());
 
     if (!isCurrentlyLocked) {
       if (period.getEndDate().isAfter(LocalDate.now())) {
         throw new BusinessValidationException("CANNOT_LOCK_PERIOD_BEFORE_ITS_END_DATE");
       }
+      period.setIsLocked(true);
 
-    } else {
-
-      // Rule: Check the Parent Year status
-      YearStatus parentStatus = period.getAcademicYear().getStatus();
-
-      if (parentStatus == YearStatus.COMPLETED) {
-        // ABSOLUTE BLOCK
-        throw new BusinessValidationException("CANNOT_UNLOCK_PERIOD_OF_COMPLETED_YEAR");
+      // Cascade lock to all child ExamSessions
+      List<ExamSession> sessions =
+          examSessionRepository.findByPeriodIdOrderByStartDateAsc(period.getId());
+      if (sessions != null && !sessions.isEmpty()) {
+        for (ExamSession session : sessions) {
+          session.setIsLocked(true);
+        }
+        examSessionRepository.saveAll(sessions);
       }
+    } else {
+      period.setIsLocked(false);
     }
-
-    // Toggle: Reverse the current value
-    period.setIsLocked(!isCurrentlyLocked);
 
     // Save
     periodRepository.save(period);
   }
 
+  /** Retrieves all periods for the academic year associated with an accredited promotion. */
   @Transactional(readOnly = true)
   public List<PeriodResponse> getPeriodsByPromotion(Long promotionId) {
 
@@ -244,7 +259,7 @@ public class PeriodService {
     Promotion promotion =
         promotionRepository
             .findById(promotionId)
-            .orElseThrow(() -> new EntityNotFoundException("PROMOTION_NOT_FOUND"));
+            .orElseThrow(() -> new ResourceNotFoundException("PROMOTION_NOT_FOUND"));
 
     // Safeguard: Only accredited promotions have an academic year and periods
     if (!(promotion instanceof AccreditedPromotion accreditedPromotion)) {
@@ -260,41 +275,22 @@ public class PeriodService {
         .toList();
   }
 
-  /** Algorithm to determine where the new period should be inserted chronologically */
-  private int calculateOrderIndex(List<Period> sortedExistingPeriods, LocalDate newStartDate) {
-    int index = 1; // Start at 1
-    for (Period existingPeriod : sortedExistingPeriods) {
-      // If the new period's date is BEFORE an existing period's date,
-      // it means it should take its place.
-      if (newStartDate.isBefore(existingPeriod.getStartDate())) {
-        return index;
-      }
-      index++;
-    }
-    // If there is nothing "after", it goes last
-    return index;
+  /** Retrieves lightweight period summaries for the default academic year. */
+  @Transactional(readOnly = true)
+  public List<DefaultPeriodResponse> getPeriodsOfDefaultAcademicYear() {
+    List<Period> periods = periodRepository.findAllByAcademicYearIsDefaultTrue();
+    return periodMapper.toDefaultResponseList(periods);
   }
 
-  /** Shifts all orderIndexes of periods that come *after* the newly inserted period. */
-  private void shiftOrderIndexForSubsequentPeriods(
-      List<Period> sortedExistingPeriods, int startingIndex) {
-    boolean hasChanged = false;
-    int currentIndexToAssign = startingIndex + 1; // Start right after the new period's place
+  // ==========================================
+  //            PRIVATE Functions
+  // ==========================================
 
-    for (int i = startingIndex - 1; i < sortedExistingPeriods.size(); i++) {
-      Period pToUpdate = sortedExistingPeriods.get(i);
-      pToUpdate.setOrderIndex(currentIndexToAssign);
-      currentIndexToAssign++;
-      hasChanged = true;
-    }
-
-    if (hasChanged) {
-      periodRepository.saveAll(sortedExistingPeriods);
-    }
-  }
-
-  /** A very robust method to recalculate all orderIndexes of a year instead of doing */
+  /** Recalculates all orderIndexes of an academic year in chronological order. */
   private void recalculateAllOrderIndexes(Long academicYearId) {
+    if (academicYearId == null) {
+      return;
+    }
     List<Period> allPeriods =
         periodRepository.findByAcademicYearIdOrderByStartDateAsc(academicYearId);
     int index = 1;
@@ -302,11 +298,5 @@ public class PeriodService {
       period.setOrderIndex(index++);
     }
     periodRepository.saveAll(allPeriods);
-  }
-
-  @Transactional(readOnly = true)
-  public List<DefaultPeriodResponse> getPeriodsOfDefaultAcademicYear() {
-    List<Period> periods = periodRepository.findAllByAcademicYearIsDefaultTrue();
-    return periodMapper.toDefaultResponseList(periods);
   }
 }

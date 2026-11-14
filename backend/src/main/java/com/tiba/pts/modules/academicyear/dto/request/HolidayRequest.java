@@ -26,7 +26,7 @@ public record HolidayRequest(
   }
 
   @JsonIgnore
-  @AssertTrue(message = "END_DATE_MUST_BE_AFTER_START_DATE")
+  @AssertTrue(message = "ACADEMIC_HOLIDAY_END_DATE_BEFORE_START_DATE")
   public boolean isDateRangeValid() {
     // If startDate is null (handled by @NotNull) or if endDate is null (single day),
     if (startDate == null || endDate == null) {
@@ -34,6 +34,6 @@ public record HolidayRequest(
     }
 
     // Only perform the check if both dates are present
-    return endDate.isAfter(startDate);
+    return !endDate.isBefore(startDate);
   }
 }

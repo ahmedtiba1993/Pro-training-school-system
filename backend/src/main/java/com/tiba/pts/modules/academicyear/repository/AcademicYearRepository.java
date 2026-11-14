@@ -2,7 +2,6 @@ package com.tiba.pts.modules.academicyear.repository;
 
 import com.tiba.pts.modules.academicyear.domain.entity.AcademicYear;
 import com.tiba.pts.modules.academicyear.domain.enums.YearStatus;
-import jakarta.validation.constraints.NotBlank;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -14,9 +13,6 @@ import java.util.Optional;
 public interface AcademicYearRepository extends JpaRepository<AcademicYear, Long> {
 
   boolean existsByLabelIgnoreCase(String label);
-
-  // Checks if the label exists, BUT excludes the ID of the entity currently being modified
-  boolean existsByLabelIgnoreCaseAndIdNot(String label, Long id);
 
   boolean existsByStatus(YearStatus status);
 

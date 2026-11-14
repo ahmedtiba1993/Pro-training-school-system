@@ -189,6 +189,7 @@ export class AcademicYearList implements OnInit {
     this.isSaving.set(false);
     this.closeAddModal();
     this.loadAcademicYears();
+    this.loadCurrentActiveYear();
   }
 
   private handleError(err: any): void {
@@ -200,14 +201,20 @@ export class AcademicYearList implements OnInit {
         if (erreur.message === 'INVALID_LABEL_FORMAT') {
           this.toast.error('Le format du label est invalide (ex: 2024-2025).');
         }
-        if (erreur.message === 'INVALID_DURATION_MUST_BE_8_TO_11_MONTHS') {
-          this.toast.error('La durée doit être comprise entre 8 et 11 mois.');
+        if (
+          erreur.message === 'INVALID_DURATION_MUST_BE_BETWEEN_210_AND_365_DAYS' ||
+          erreur.message === 'INVALID_DURATION_MUST_BE_8_TO_11_MONTHS'
+        ) {
+          this.toast.error('La durée doit être comprise entre 210 et 365 jours (environ 7 à 12 mois).');
         }
         if (erreur.message === 'INVALID_YEAR_GAP') {
           this.toast.error('Les années du label doivent se suivre logiquement (ex: 2024-2025).');
         }
         if (erreur.message === 'END_DATE_MUST_BE_AFTER_START_DATE') {
           this.toast.error('La date de fin doit être postérieure à la date de début.');
+        }
+        if (erreur.message === 'LABEL_YEARS_MUST_MATCH_START_AND_END_DATES') {
+          this.toast.error('Les années du libellé doivent correspondre aux dates de début et de fin.');
         }
       }
     } else if (
@@ -217,6 +224,35 @@ export class AcademicYearList implements OnInit {
       this.toast.error('Ce label existe déjà. Veuillez en choisir un autre.');
     } else if (reponseErreur?.message === 'ACADEMIC_YEAR_DATES_OVERLAP') {
       this.toast.error('Les dates se chevauchent avec une autre année scolaire existante.');
+    } else if (reponseErreur?.message === 'ACADEMIC_YEAR_CANNOT_BE_UPDATED_LOCKED') {
+      this.toast.error('Impossible de modifier une année académique verrouillée.');
+    } else if (reponseErreur?.message === 'UPDATE_FORBIDDEN_FOR_CURRENT_STATUS') {
+      this.toast.error('Impossible de modifier une année scolaire en cours de clôture ou terminée.');
+    } else if (reponseErreur?.message === 'LABEL_NOT_MODIFIABLE_WHEN_IN_PROGRESS') {
+      this.toast.error("Le libellé ne peut pas être modifié lorsque l'année est en cours.");
+    } else if (
+      reponseErreur?.message === 'LABEL_ONLY_MODIFIABLE_WHEN_PLANNED' ||
+      reponseErreur?.message === 'LABEL_NOT_MODIFIABLE_WHEN_ENROLLMENT'
+    ) {
+      this.toast.error("Le libellé ne peut pas être modifié pendant la période d'inscription.");
+    } else if (reponseErreur?.message === 'START_DATE_NOT_MODIFIABLE_WHEN_IN_PROGRESS') {
+      this.toast.error("La date de début ne peut pas être modifiée lorsque l'année est en cours.");
+    } else if (reponseErreur?.message === 'CANNOT_SHRINK_YEAR_BEFORE_FIRST_PERIOD') {
+      this.toast.error(
+        "Impossible de raccourcir l'année scolaire : une période commence avant la nouvelle date de début."
+      );
+    } else if (reponseErreur?.message === 'CANNOT_SHRINK_YEAR_AFTER_LAST_PERIOD') {
+      this.toast.error(
+        "Impossible de raccourcir l'année scolaire : une période se termine après la nouvelle date de fin."
+      );
+    } else if (reponseErreur?.message === 'CANNOT_SHRINK_YEAR_BEFORE_FIRST_HOLIDAY') {
+      this.toast.error(
+        "Impossible de raccourcir l'année scolaire : un congé commence avant la nouvelle date de début."
+      );
+    } else if (reponseErreur?.message === 'CANNOT_SHRINK_YEAR_AFTER_LAST_HOLIDAY') {
+      this.toast.error(
+        "Impossible de raccourcir l'année scolaire : un congé se termine après la nouvelle date de fin."
+      );
     } else {
       this.toast.error('Une erreur inattendue est survenue.');
       console.error('Erreur API:', err);
@@ -298,8 +334,13 @@ export class AcademicYearList implements OnInit {
         this.closeToggleLockModal();
 
         const errorMessage = err.error?.message;
-        if (errorMessage === 'CANNOT_MODIFY_LOCK_ON_COMPLETED_YEAR') {
-          this.toast.error("Impossible de modifier le verrouillage d'une année qui est clôturée.");
+        if (
+          errorMessage === 'ACADEMIC_YEAR_CANNOT_MODIFY_LOCK_WHEN_CLOSING_OR_COMPLETED' ||
+          errorMessage === 'CANNOT_MODIFY_LOCK_ON_COMPLETED_YEAR'
+        ) {
+          this.toast.error("Impossible de modifier le verrouillage d'une année en cours de clôture ou terminée.");
+        } else if (errorMessage === 'ACADEMIC_YEAR_CANNOT_MODIFY_LOCK_IN_DRAFT') {
+          this.toast.error("Impossible de verrouiller ou déverrouiller une année en cours de planification (brouillon).");
         } else {
           this.toast.error('Erreur lors de la modification du verrouillage.');
         }
@@ -325,6 +366,11 @@ export class AcademicYearList implements OnInit {
     const year = this.selectedYearForDelete();
     if (!year || !year.id) return;
 
+    if (year.isLocked) {
+      this.toast.error("Impossible de supprimer une année académique verrouillée.");
+      return;
+    }
+
     if (year.status !== 'PLANNED') {
       this.toast.error("L'année académique doit être au statut Planifiée pour être supprimée.");
       return;
@@ -349,12 +395,18 @@ export class AcademicYearList implements OnInit {
         this.isDeleting.set(false);
         const errorMsg = err.error?.message;
 
-        if (errorMsg === 'ACADEMIC_YEAR_CANNOT_BE_DELETED_NOT_PLANNED') {
+        if (errorMsg === 'ACADEMIC_YEAR_CANNOT_BE_DELETED_LOCKED') {
+          this.toast.error("Impossible de supprimer une année académique verrouillée.");
+        } else if (errorMsg === 'ACADEMIC_YEAR_CANNOT_DELETE') {
+          this.toast.error("Impossible de supprimer cette année académique (elle doit être en statut Planifiée et déverrouillée).");
+        } else if (errorMsg === 'ACADEMIC_YEAR_CANNOT_BE_DELETED_NOT_PLANNED') {
           this.toast.error("L'année académique doit être au statut Planifiée pour être supprimée.");
         } else if (errorMsg === 'ACADEMIC_YEAR_CANNOT_BE_DELETED_IS_DEFAULT') {
           this.toast.error("Impossible de supprimer l'année académique définie par défaut.");
-        } else if (errorMsg === 'ACADEMIC_YEAR_CANNOT_BE_DELETED_HAS_PERIODS') {
+        } else if (errorMsg === 'ACADEMIC_YEAR_CANNOT_BE_DELETED_HAS_PERIODS' || errorMsg === 'ACADEMIC_YEAR_CANNOT_DELETE_HAS_PERIODS') {
           this.toast.error("Impossible de supprimer l'année : elle contient encore des périodes scolaires.");
+        } else if (errorMsg === 'ACADEMIC_YEAR_CANNOT_DELETE_HAS_HOLIDAYS' || errorMsg === 'ACADEMIC_YEAR_CANNOT_BE_DELETED_HAS_HOLIDAYS') {
+          this.toast.error("Impossible de supprimer l'année : elle contient encore des jours fériés.");
         } else if (errorMsg === 'ACADEMIC_YEAR_CANNOT_BE_DELETED_HAS_PROMOTIONS') {
           this.toast.error("Impossible de supprimer l'année : elle est rattachée à des promotions accréditées.");
         } else {
@@ -440,10 +492,18 @@ export class AcademicYearList implements OnInit {
         this.closeStatusConfirmModal();
 
         const errorMsg = err.error?.message;
-        if (errorMsg === 'ANOTHER_YEAR_ALREADY_IN_PROGRESS') {
+        if (errorMsg === 'ACADEMIC_YEAR_MUST_HAVE_PERIODS_FOR_ENROLLMENT') {
+          this.toast.error("Pour ouvrir les inscriptions, l'année scolaire doit comporter au moins une période.");
+        } else if (errorMsg === 'EVERY_PERIOD_MUST_HAVE_MAIN_SESSION_FOR_ENROLLMENT') {
+          this.toast.error("Chaque période scolaire doit comporter une session d'examen principale (MAIN).");
+        } else if (errorMsg === 'ANOTHER_YEAR_IS_ALREADY_IN_ENROLLMENT') {
+          this.toast.error("Une autre année scolaire a déjà ses inscriptions ouvertes.");
+        } else if (errorMsg === 'ANOTHER_YEAR_ALREADY_IN_PROGRESS' || errorMsg === 'ANOTHER_YEAR_IS_ALREADY_IN_PROGRESS') {
           this.toast.error("Une autre année est déjà en cours. Clôturez-la d'abord.");
         } else if (errorMsg === 'CANNOT_START_YEAR_BEFORE_START_DATE') {
           this.toast.error('Impossible de démarrer cette année avant sa date de début officielle.');
+        } else if (errorMsg === 'CANNOT_CLOSE_YEAR_BEFORE_END_DATE') {
+          this.toast.error('Impossible de clôturer une année avant sa date de fin officielle.');
         } else {
           this.toast.error('Impossible de changer le statut de cette année.');
         }
@@ -455,12 +515,18 @@ export class AcademicYearList implements OnInit {
   // ==========================================
   // HELPERS
   // ==========================================
-  private formatDateForInput(dateValue: any): string {
+  formatDateForInput(dateValue: any): string {
     if (!dateValue) return '';
-    if (typeof dateValue === 'string' && dateValue.length === 10) return dateValue;
+    if (typeof dateValue === 'string') {
+      const match = dateValue.match(/^(\d{4}-\d{2}-\d{2})/);
+      if (match) return match[1];
+    }
     const d = new Date(dateValue);
     if (isNaN(d.getTime())) return '';
-    return d.toISOString().split('T')[0];
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 
   getStatusLabel(status: string | undefined): string {

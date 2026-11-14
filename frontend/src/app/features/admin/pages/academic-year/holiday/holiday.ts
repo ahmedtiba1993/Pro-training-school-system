@@ -42,6 +42,7 @@ export class Holiday implements OnInit {
   });
 
   isYearPlanned = computed(() => this.selectedYear()?.status === 'PLANNED');
+  isYearLocked = computed(() => !!this.selectedYear()?.isLocked);
 
   // --- DELETE MODAL STATES ---
   showDeleteModal = signal<boolean>(false);
@@ -62,11 +63,23 @@ export class Holiday implements OnInit {
     return this.holidays().reduce((total, h) => total + (h.numberOfDays || 0), 0);
   });
 
+  getTodayString(): string {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
   nextHoliday = computed(() => {
-    const today = new Date().getTime();
+    const todayStr = this.getTodayString();
     const upcoming = this.holidays()
-      .filter(h => !!h.startDate && new Date(h.startDate).getTime() >= today)
-      .sort((a, b) => new Date(a.startDate!).getTime() - new Date(b.startDate!).getTime());
+      .filter(h => {
+        if (!h.startDate) return false;
+        const holidayEnd = h.endDate || h.startDate;
+        return holidayEnd >= todayStr;
+      })
+      .sort((a, b) => a.startDate!.localeCompare(b.startDate!));
 
     return upcoming.length > 0 ? upcoming[0] : null;
   });
@@ -75,12 +88,17 @@ export class Holiday implements OnInit {
     const next = this.nextHoliday();
     if (!next || !next.startDate) return null;
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const nextDate = new Date(next.startDate);
+    const todayStr = this.getTodayString();
+    if (next.startDate <= todayStr) {
+      return 0;
+    }
 
-    const diffTime = nextDate.getTime() - today.getTime();
-    return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const [tYear, tMonth, tDay] = todayStr.split('-').map(Number);
+    const [nYear, nMonth, nDay] = next.startDate.split('-').map(Number);
+    const dToday = new Date(tYear, tMonth - 1, tDay);
+    const dNext = new Date(nYear, nMonth - 1, nDay);
+    const diffTime = dNext.getTime() - dToday.getTime();
+    return Math.max(0, Math.round(diffTime / (1000 * 60 * 60 * 24)));
   });
 
   ngOnInit() {
@@ -146,12 +164,20 @@ export class Holiday implements OnInit {
   // ==========================================
 
   openModal() {
+    if (this.isYearLocked()) {
+      this.toast.error("Impossible d'ajouter des congés : l'année scolaire est verrouillée.");
+      return;
+    }
     this.editingHolidayId.set(null);
     this.holidayForm.reset({ type: 'SCHOOL_BREAK', labelAr: '' });
     this.showHolidayModal.set(true);
   }
 
   editHoliday(holiday: HolidayResponse) {
+    if (this.isYearLocked()) {
+      this.toast.error("Impossible de modifier un congé : l'année scolaire est verrouillée.");
+      return;
+    }
     this.editingHolidayId.set(holiday.id ?? null);
 
     this.holidayForm.patchValue({
@@ -176,12 +202,20 @@ export class Holiday implements OnInit {
       return;
     }
 
+    if (this.isYearLocked()) {
+      this.toast.error("Opération impossible : l'année scolaire est verrouillée.");
+      return;
+    }
+
     const yearId = this.selectedYearId();
     if (!yearId) return;
 
     this.isSaving.set(true);
 
     const labelArValue = this.holidayForm.value.labelAr?.trim();
+    const endDateRaw = this.holidayForm.value.endDate;
+    const endDateClean = typeof endDateRaw === 'string' ? endDateRaw.trim() : null;
+    const endDateValue = endDateClean && endDateClean.length > 0 ? endDateClean : undefined;
 
     // PAYLOAD PERFECTLY ALIGNED WITH YOUR JSON
     const payload: HolidayRequest = {
@@ -189,7 +223,7 @@ export class Holiday implements OnInit {
       labelAr: labelArValue ? labelArValue : undefined,
       type: this.holidayForm.value.type! as any,
       startDate: this.holidayForm.value.startDate! as any,
-      endDate: this.holidayForm.value.endDate! as any,
+      endDate: endDateValue as any,
       academicYearId: yearId
     };
 
@@ -237,8 +271,8 @@ export class Holiday implements OnInit {
     const yearId = this.selectedYearId();
     if (!holiday || !holiday.id || !yearId) return;
 
-    if (!this.isYearPlanned()) {
-      this.toast.error("Impossible de supprimer ce congé : l'année scolaire doit être au statut Planifiée.");
+    if (this.isYearLocked()) {
+      this.toast.error("Impossible de supprimer ce congé : l'année scolaire est verrouillée.");
       return;
     }
 
@@ -255,8 +289,10 @@ export class Holiday implements OnInit {
         this.isDeleting.set(false);
         const errorCode = err?.error?.message;
 
-        if (errorCode === 'ACADEMIC_HOLIDAY_CANNOT_BE_DELETED_NOT_PLANNED') {
-          this.toast.error("Impossible de supprimer ce congé : l'année scolaire doit être au statut Planifiée.");
+        if (errorCode === 'ACADEMIC_YEAR_IS_LOCKED') {
+          this.toast.error("Impossible de supprimer ce congé : l'année scolaire est verrouillée.");
+        } else if (errorCode === 'DELETE_FORBIDDEN_YEAR_IS_CLOSING_OR_COMPLETED') {
+          this.toast.error("Impossible de supprimer ce congé : l'année scolaire est en cours de clôture ou terminée.");
         } else {
           this.toast.error('Erreur lors de la suppression du congé.');
           console.error('Erreur API DeleteHoliday:', err);
@@ -273,21 +309,47 @@ export class Holiday implements OnInit {
     this.isSaving.set(false);
     const errorBody = err?.error;
 
-    if (errorBody?.errorCode === 'ENTITY_ALREADY_EXISTS') {
+    const isDateError =
+      errorBody?.errors?.some(
+        (e: any) =>
+          e.message === 'ACADEMIC_HOLIDAY_END_DATE_BEFORE_START_DATE' ||
+          e.message === 'END_DATE_MUST_BE_AFTER_START_DATE'
+      );
+
+    if (errorBody?.message === 'HOLIDAY_LABEL_ALREADY_EXISTS_IN_THIS_YEAR') {
       this.toast.error('Une vacance avec ce libellé existe déjà pour cette année.');
-    } else if (errorBody?.message === 'END_DATE_MUST_BE_AFTER_START_DATE') {
-      this.toast.error('La date de fin doit être strictement après la date de début.');
+    } else if (errorBody?.message === 'HOLIDAY_DATES_OVERLAP_EXISTING_HOLIDAY') {
+      this.toast.error('Ces dates chevauchent une autre période de vacances ou un jour férié.');
+    } else if (errorBody?.message === 'ACADEMIC_YEAR_IS_LOCKED') {
+      this.toast.error("Opération impossible : l'année scolaire est verrouillée.");
+    } else if (errorBody?.message === 'HOLIDAY_DATES_MUST_BE_WITHIN_ACADEMIC_YEAR_DATES') {
+      this.toast.error("Les dates du congé doivent être comprises dans celles de l'année scolaire.");
+    } else if (
+      errorBody?.message === 'CREATION_FORBIDDEN_YEAR_IS_CLOSING_OR_COMPLETED' ||
+      errorBody?.message === 'UPDATE_FORBIDDEN_YEAR_IS_CLOSING_OR_COMPLETED'
+    ) {
+      this.toast.error("Impossible d'enregistrer des congés pour une année en cours de clôture ou terminée.");
+    } else if (isDateError) {
+      this.toast.error('La date de fin ne peut pas être antérieure à la date de début.');
+    } else if (errorBody?.errorCode === 'ENTITY_ALREADY_EXISTS') {
+      this.toast.error('Une vacance avec ce libellé existe déjà pour cette année.');
     } else {
       this.toast.error("Erreur lors de l'enregistrement.");
     }
   }
 
-  private formatDateForInput(dateValue: any): string {
+  formatDateForInput(dateValue: any): string {
     if (!dateValue) return '';
-    if (typeof dateValue === 'string' && dateValue.length === 10) return dateValue;
+    if (typeof dateValue === 'string') {
+      const match = dateValue.match(/^(\d{4}-\d{2}-\d{2})/);
+      if (match) return match[1];
+    }
     const d = new Date(dateValue);
     if (isNaN(d.getTime())) return '';
-    return d.toISOString().split('T')[0];
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 
   getTypeBadgeClass(type: string | undefined): string {

@@ -1,6 +1,10 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { DatePipe, NgClass } from '@angular/common';
-import { AcademicYearControllerService, PublicAcademicYearResponse } from '../../../core/api';
+import {
+  AcademicYearControllerService,
+  ActiveAcademicYearResponse,
+  PublicAcademicYearResponse,
+} from '../../../core/api';
 
 @Component({
   selector: 'app-academic-year-card',
@@ -12,6 +16,7 @@ export class AcademicYearCardComponent implements OnInit {
   private readonly academicYearService = inject(AcademicYearControllerService);
 
   readonly academicYear = signal<PublicAcademicYearResponse | null>(null);
+  readonly activeStats = signal<ActiveAcademicYearResponse | null>(null);
   readonly isLoading = signal<boolean>(true);
   readonly isNotFound = signal<boolean>(false);
   readonly error = signal<string | null>(null);
@@ -24,12 +29,16 @@ export class AcademicYearCardComponent implements OnInit {
     this.isLoading.set(true);
     this.isNotFound.set(false);
     this.error.set(null);
+    this.activeStats.set(null);
 
     this.academicYearService.getDefaultAcademicYear().subscribe({
       next: (response) => {
         if (response && response.success && response.data) {
           this.academicYear.set(response.data);
           this.isNotFound.set(false);
+          if (response.data.status === 'IN_PROGRESS') {
+            this.loadActiveStats();
+          }
         } else if (
           response &&
           !response.success &&
@@ -40,6 +49,9 @@ export class AcademicYearCardComponent implements OnInit {
         } else if (response && response.data) {
           this.academicYear.set(response.data);
           this.isNotFound.set(false);
+          if (response.data.status === 'IN_PROGRESS') {
+            this.loadActiveStats();
+          }
         } else {
           this.academicYear.set(null);
           this.isNotFound.set(true);
@@ -62,7 +74,22 @@ export class AcademicYearCardComponent implements OnInit {
           this.isNotFound.set(false);
           this.error.set('Impossible de charger les informations de l\'année scolaire en cours.');
         }
+        this.activeStats.set(null);
         this.isLoading.set(false);
+      }
+    });
+  }
+
+  private loadActiveStats(): void {
+    if (!this.academicYearService.getCurrentAcademicYear) {
+      return;
+    }
+    this.academicYearService.getCurrentAcademicYear().subscribe({
+      next: (res) => {
+        this.activeStats.set(res?.data ?? null);
+      },
+      error: () => {
+        this.activeStats.set(null);
       }
     });
   }

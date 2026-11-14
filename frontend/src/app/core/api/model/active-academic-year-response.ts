@@ -16,6 +16,7 @@ export interface ActiveAcademicYearResponse {
     endDate?: string;
     status?: ActiveAcademicYearResponse.StatusEnum;
     remainingDaysInYear?: number;
+    yearProgress?: number;
     currentPeriodLabel?: string;
     periodProgress?: number;
     remainingDaysInCurrentPeriod?: number;
@@ -30,5 +31,3 @@ export namespace ActiveAcademicYearResponse {
     } as const;
     export type StatusEnum = typeof StatusEnum[keyof typeof StatusEnum];
 }
-
-

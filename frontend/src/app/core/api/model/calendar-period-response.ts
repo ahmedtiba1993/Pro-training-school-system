@@ -16,6 +16,7 @@ export interface CalendarPeriodResponse {
     startDate?: string;
     endDate?: string;
     orderIndex?: number;
+    isLocked?: boolean;
     sessions?: Array<CalendarSessionResponse>;
 }
 

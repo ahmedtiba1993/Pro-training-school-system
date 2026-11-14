@@ -35,7 +35,8 @@ public class Period extends BaseEntity {
   private Integer orderIndex;
 
   @Column(nullable = false)
-  private Boolean isLocked;
+  @Builder.Default
+  private Boolean isLocked = false;
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(

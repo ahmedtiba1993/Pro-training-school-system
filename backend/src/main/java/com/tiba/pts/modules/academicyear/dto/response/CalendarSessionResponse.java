@@ -19,4 +19,5 @@ public class CalendarSessionResponse {
   private SessionType sessionType;
   private LocalDate startDate;
   private LocalDate endDate;
+  private Boolean isLocked;
 }

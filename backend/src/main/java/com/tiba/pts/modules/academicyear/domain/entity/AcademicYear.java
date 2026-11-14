@@ -35,10 +35,12 @@ public class AcademicYear extends BaseEntity {
   private LocalDate endDate;
 
   @Column(nullable = false)
-  private Boolean isDefault;
+  @Builder.Default
+  private Boolean isDefault = false;
 
   @Column(nullable = false)
-  private Boolean isLocked;
+  @Builder.Default
+  private Boolean isLocked = false;
 
   @Enumerated(EnumType.STRING)
   @Column(nullable = false)
