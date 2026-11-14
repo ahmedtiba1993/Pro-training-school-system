@@ -29,7 +29,7 @@ public class EnrollmentDocument extends BaseEntity {
   @Column(nullable = false, unique = true, updatable = false, length = 50)
   private String code;
 
-  @Column(nullable = false)
+  @Column(nullable = false, unique = true)
   private String label;
 
   @Column(nullable = false)

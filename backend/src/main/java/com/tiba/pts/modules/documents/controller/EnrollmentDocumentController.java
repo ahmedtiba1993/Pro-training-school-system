@@ -49,7 +49,7 @@ public class EnrollmentDocumentController {
   }
 
   @GetMapping("/active")
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<List<EnrollmentDocumentResponse>>> getActiveDocuments() {
     List<EnrollmentDocumentResponse> dataList = documentService.getAllActive();
     ApiResponse<List<EnrollmentDocumentResponse>> response =
@@ -79,7 +79,7 @@ public class EnrollmentDocumentController {
   }
 
   @GetMapping("/level/{levelId}")
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<List<EnrollmentDocumentResponse>>> getDocumentsByLevel(
       @PathVariable Long levelId) {
     List<EnrollmentDocumentResponse> documents = documentService.getDocumentsByLevelId(levelId);
@@ -102,7 +102,7 @@ public class EnrollmentDocumentController {
   }
 
   @GetMapping("/class-group/{classGroupId}")
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<List<EnrollmentDocumentSimpleResponse>>>
       getDocumentsByClassGroup(@PathVariable Long classGroupId) {
 

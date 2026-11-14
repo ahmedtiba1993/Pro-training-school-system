@@ -30,7 +30,7 @@ public record EnrollmentDocumentUpdateRequest(
     DocumentCondition condition,
 
     @NotEmpty(message = "DOCUMENTS_LEVEL_IDS_REQUIRED")
-    Set<Long> levelIds,
+    Set<@NotNull(message = "DOCUMENTS_LEVEL_ID_REQUIRED") Long> levelIds,
 
     @NotNull(message = "DOCUMENTS_MANDATORY_REQUIRED")
     Boolean mandatory

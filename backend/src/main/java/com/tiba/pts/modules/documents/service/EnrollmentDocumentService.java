@@ -1,5 +1,6 @@
 package com.tiba.pts.modules.documents.service;
 
+import com.tiba.pts.core.exception.BusinessValidationException;
 import com.tiba.pts.core.exception.EntityAlreadyExistsException;
 import com.tiba.pts.core.exception.ResourceNotFoundException;
 import com.tiba.pts.core.service.PdfGeneratorService;
@@ -23,6 +24,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 @Service
@@ -38,17 +40,9 @@ public class EnrollmentDocumentService {
 
   @Transactional
   public Long addDocument(EnrollmentDocumentRequest request) {
-
-    if (documentRepository.existsByLabelIgnoreCase(request.label())) {
-      throw new EntityAlreadyExistsException("DOCUMENTS_ENROLLMENT_DOCUMENT_LABEL_ALREADY_EXISTS");
-    }
-
-    if (documentRepository.existsByCodeIgnoreCase(request.code())) {
-      throw new EntityAlreadyExistsException("DOCUMENTS_ENROLLMENT_DOCUMENT_CODE_ALREADY_EXISTS");
-    }
+    validateDocumentUniqueness(request.label(), request.code(), null);
 
     EnrollmentDocument document = mapper.toEntity(request);
-    document.setIsActive(false);
     document.setLevels(resolveLevels(request.levelIds()));
 
     return documentRepository.save(document).getId();
@@ -87,10 +81,7 @@ public class EnrollmentDocumentService {
             .orElseThrow(
                 () -> new ResourceNotFoundException("DOCUMENTS_ENROLLMENT_DOCUMENT_NOT_FOUND"));
 
-    if (!document.getLabel().equalsIgnoreCase(request.label())
-        && documentRepository.existsByLabelIgnoreCase(request.label())) {
-      throw new EntityAlreadyExistsException("DOCUMENTS_ENROLLMENT_DOCUMENT_LABEL_ALREADY_EXISTS");
-    }
+    validateDocumentUniqueness(request.label(), null, id);
 
     mapper.updateEntityFromRequest(request, document);
     document.setLevels(resolveLevels(request.levelIds()));
@@ -112,8 +103,24 @@ public class EnrollmentDocumentService {
 
   @Transactional(readOnly = true)
   public byte[] exportArabicEnrollmentForm(Long levelId) {
-    List<EnrollmentDocumentResponse> documents =
-        (levelId != null) ? this.getDocumentsByLevelId(levelId) : this.getAllActive();
+    List<EnrollmentDocumentResponse> documents;
+    String levelLabel = null;
+    String levelCode = null;
+
+    if (levelId != null) {
+      Level level =
+          levelRepository
+              .findById(levelId)
+              .orElseThrow(() -> new ResourceNotFoundException("DOCUMENTS_LEVEL_NOT_FOUND"));
+      levelLabel = level.getLabel();
+      levelCode = level.getCode();
+      documents =
+          documentRepository.findByLevelsIdAndIsActiveTrue(levelId).stream()
+              .map(mapper::toResponse)
+              .toList();
+    } else {
+      documents = this.getAllActive();
+    }
 
     String currentAcademicYear =
         academicYearRepository.findByIsDefaultTrue().map(AcademicYear::getLabel).orElse(null);
@@ -121,6 +128,8 @@ public class EnrollmentDocumentService {
     Map<String, Object> data = new HashMap<>();
     data.put("documents", documents);
     data.put("academicYear", currentAcademicYear);
+    data.put("levelLabel", levelLabel);
+    data.put("levelCode", levelCode);
 
     return pdfGeneratorService.generateArPdf("enrollment-documents-ar", data);
   }
@@ -140,12 +149,35 @@ public class EnrollmentDocumentService {
       return new HashSet<>();
     }
 
+    if (levelIds.stream().anyMatch(Objects::isNull)) {
+      throw new BusinessValidationException("DOCUMENTS_LEVEL_ID_REQUIRED");
+    }
+
     List<Level> levels = levelRepository.findAllById(levelIds);
 
     if (levels.size() != levelIds.size()) {
       throw new ResourceNotFoundException("DOCUMENTS_LEVEL_NOT_FOUND");
     }
 
+    if (levels.stream().anyMatch(level -> !Boolean.TRUE.equals(level.getIsActive()))) {
+      throw new BusinessValidationException("DOCUMENTS_LEVEL_NOT_ACTIVE");
+    }
+
     return new HashSet<>(levels);
+  }
+
+  private void validateDocumentUniqueness(String label, String code, Long id) {
+    boolean labelExists =
+        (id == null)
+            ? documentRepository.existsByLabelIgnoreCase(label)
+            : documentRepository.existsByLabelIgnoreCaseAndIdNot(label, id);
+
+    if (labelExists) {
+      throw new EntityAlreadyExistsException("DOCUMENTS_ENROLLMENT_DOCUMENT_LABEL_ALREADY_EXISTS");
+    }
+
+    if (id == null && documentRepository.existsByCodeIgnoreCase(code)) {
+      throw new EntityAlreadyExistsException("DOCUMENTS_ENROLLMENT_DOCUMENT_CODE_ALREADY_EXISTS");
+    }
   }
 }

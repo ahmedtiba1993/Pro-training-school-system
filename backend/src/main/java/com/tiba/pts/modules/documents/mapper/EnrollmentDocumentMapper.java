@@ -18,7 +18,7 @@ public interface EnrollmentDocumentMapper {
   @Mapping(target = "levels", ignore = true)
   @Mapping(target = "createdDate", ignore = true)
   @Mapping(target = "modifiedDate", ignore = true)
-  @Mapping(target = "isActive", constant = "false")
+  @Mapping(target = "isActive", ignore = true)
   EnrollmentDocument toEntity(EnrollmentDocumentRequest request);
 
   EnrollmentDocumentResponse toResponse(EnrollmentDocument entity);

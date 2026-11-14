@@ -1,698 +1,373 @@
 <aside
-  class="fixed lg:sticky top-0 left-0 h-screen w-72 bg-white border-r border-slate-100 z-30 transform lg:translate-x-0 transition-transform duration-300 ease-in-out flex flex-col shadow-sm"
+  aria-label="Menu d'administration"
+  class="fixed lg:sticky top-0 left-0 h-screen w-72 bg-white border-r border-slate-200/80 z-30 transform lg:translate-x-0 transition-transform duration-300 ease-in-out flex flex-col shadow-sm"
   [class.translate-x-0]="isOpen()"
   [class.-translate-x-full]="!isOpen()"
 >
   <!-- LOGO -->
-  <div class="p-6 flex items-center justify-between shrink-0">
-    <div class="flex items-center gap-3">
+  <div class="px-5 pt-5 pb-4 flex items-center justify-between shrink-0">
+    <a routerLink="/admin/dashboard" class="flex items-center gap-3 group focus:outline-none">
       <div
-        class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-200"
+        class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-200 group-hover:bg-indigo-700 transition-colors"
       >
-        <svg class="w-6 h-6 text-white" stroke-width="1.5">
+        <svg class="w-6 h-6 text-white" stroke-width="1.5" aria-hidden="true">
           <use href="menu-icons.svg#menu-logo"></use>
         </svg>
       </div>
-      <span
-        class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-700 to-indigo-500"
-      >
-        EduAdmin
-      </span>
-    </div>
+      <div class="flex flex-col">
+        <span
+          class="text-lg font-bold leading-tight bg-clip-text text-transparent bg-gradient-to-r from-indigo-700 to-indigo-500"
+        >
+          EduAdmin
+        </span>
+        <span class="text-[11px] font-medium text-slate-400">Pilotage &amp; Scolarité</span>
+      </div>
+    </a>
 
     <!-- Close Button (Mobile only) -->
     <button
+      type="button"
       (click)="toggleSidebar()"
       class="lg:hidden p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-colors"
       aria-label="Fermer le menu"
     >
-      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
       </svg>
     </button>
   </div>
 
-  <!-- NAVIGATION MENU -->
-  <nav class="px-4 py-4 flex-1 space-y-6 overflow-y-auto">
-    <!-- ===================================== -->
-    <!-- GENERAL -->
-    <!-- ===================================== -->
-    <div class="space-y-1">
-      <a
-        routerLink="/admin/dashboard"
-        routerLinkActive="bg-indigo-50 text-indigo-700 font-medium"
-        class="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+  <!-- QUICK SEARCH -->
+  <div class="px-4 pb-3 shrink-0 border-b border-slate-100">
+    <div class="relative">
+      <svg
+        class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-width="2"
+        aria-hidden="true"
       >
-        <svg class="w-5 h-5" stroke-width="1.5">
-          <use href="menu-icons.svg#menu-dashboard"></use>
-        </svg>
-        <span>Tableau de bord</span>
-      </a>
+        <circle cx="11" cy="11" r="8"></circle>
+        <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.3-4.3"></path>
+      </svg>
+      <input
+        #searchInput
+        type="text"
+        [value]="searchQuery()"
+        (input)="updateSearch(searchInput.value)"
+        (keydown.escape)="clearSearch()"
+        placeholder="Rechercher un module..."
+        aria-label="Rechercher dans le menu"
+        class="w-full pl-9 pr-8 py-2 text-xs font-medium bg-slate-50 border border-slate-200/80 rounded-xl text-slate-700 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100 transition-all"
+      />
+      @if (searchQuery()) {
+        <button
+          type="button"
+          (click)="clearSearch()"
+          class="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+          aria-label="Effacer la recherche"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      }
     </div>
+  </div>
 
+  <!-- NAVIGATION MENU -->
+  <nav aria-label="Navigation principale" class="px-3 py-4 flex-1 space-y-5 overflow-y-auto">
     <!-- ===================================== -->
-    <!-- REFERENTIAL (School Catalog) -->
+    <!-- ACCES PRINCIPAL & ACTION RAPIDE -->
     <!-- ===================================== -->
-    <div>
-      <p class="px-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">
-        Catalogue Pédagogique
-      </p>
-      <div class="space-y-1">
-        <!-- Study Level  -->
-        <a
-          routerLink="/admin/levels"
-          routerLinkActive="bg-indigo-50 text-indigo-700 font-medium"
-          class="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="w-5 h-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
+    @if (showDashboardQuickLink() || showNewEnrollmentQuickLink()) {
+      <div class="space-y-1.5">
+        @if (showDashboardQuickLink()) {
+          <a
+            routerLink="/admin/dashboard"
+            routerLinkActive="bg-indigo-50 text-indigo-700 font-semibold"
+            class="flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900"
           >
-            <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
-            <polyline points="2 17 12 22 22 17"></polyline>
-            <polyline points="2 12 12 17 22 12"></polyline>
-          </svg>
-          <span>Niveaux d'études</span>
-        </a>
+            <svg class="w-[18px] h-[18px] shrink-0" stroke-width="1.75" aria-hidden="true">
+              <use href="menu-icons.svg#menu-dashboard"></use>
+            </svg>
+            <span>Tableau de bord</span>
+          </a>
+        }
 
-        <!-- Specialties  -->
-        <a
-          routerLink="/admin/specialties"
-          routerLinkActive="bg-indigo-50 text-indigo-700 font-medium"
-          class="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="w-5 h-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path
-              d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"
-            ></path>
-            <line x1="7" y1="7" x2="7.01" y2="7"></line>
-          </svg>
-          <span>Spécialités</span>
-        </a>
-
-        <!-- Subjects & Modules  -->
-        <a
-          routerLink="/admin/modules"
-          routerLinkActive="bg-indigo-50 text-indigo-700 font-medium"
-          class="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="w-5 h-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
-            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
-          </svg>
-          <span>Matières & Modules</span>
-        </a>
-
-        <!-- Trainings -->
-        <a
-          routerLink="/admin/training"
-          routerLinkActive="bg-indigo-50 text-indigo-700 font-medium"
-          class="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="w-5 h-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-          </svg>
-          <span>Formations (Catalogue)</span>
-        </a>
-
-        <!-- Time Slots -->
-        <a
-          routerLink="/admin/time-slots"
-          routerLinkActive="bg-indigo-50 text-indigo-700 font-medium"
-          class="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="w-5 h-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <circle cx="12" cy="12" r="10"></circle>
-            <polyline points="12 6 12 12 16 14"></polyline>
-          </svg>
-          <span>Créneaux Horaires</span>
-        </a>
-
-        <!-- Schedules -->
-        <a
-          routerLink="/admin/schedules"
-          routerLinkActive="bg-indigo-50 text-indigo-700 font-medium"
-          class="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="w-5 h-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-            <line x1="16" y1="2" x2="16" y2="6"></line>
-            <line x1="8" y1="2" x2="8" y2="6"></line>
-            <line x1="3" y1="10" x2="21" y2="10"></line>
-          </svg>
-          <span>Emplois du temps</span>
-        </a>
-
-        <!-- Teacher Schedules -->
-        <a
-          routerLink="/admin/schedules/teachers"
-          routerLinkActive="bg-indigo-50 text-indigo-700 font-medium"
-          class="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="w-5 h-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-            <circle cx="9" cy="7" r="4"></circle>
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-          </svg>
-          <span>Emploi Enseignants</span>
-        </a>
-      </div>
-    </div>
-
-    <!-- ===================================== -->
-    <!-- PLANNING  -->
-    <!-- ===================================== -->
-    <div>
-      <p class="px-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">
-        Planification Académique
-      </p>
-      <div class="space-y-1">
-        <a
-          routerLink="/admin/academic-years"
-          routerLinkActive="bg-indigo-50 text-indigo-700 font-medium"
-          class="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-slate-500 hover:bg-slate-50"
-        >
-          <svg class="w-5 h-5" stroke-width="1.5">
-            <use href="menu-icons.svg#menu-academic"></use>
-          </svg>
-          <span>Années Scolaires</span>
-        </a>
-
-        <a
-          routerLink="/admin/holidays"
-          routerLinkActive="bg-indigo-50 text-indigo-700 font-medium"
-          class="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-slate-500 hover:bg-slate-50"
-        >
-          <svg class="w-5 h-5" stroke-width="2">
-            <use href="menu-icons.svg#menu-holiday"></use>
-          </svg>
-          <span>Vacances & Jours Fériés</span>
-        </a>
-
-        <a
-          routerLink="/admin/class-management"
-          routerLinkActive="bg-indigo-50 text-indigo-700 font-medium"
-          class="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="w-5 h-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <rect x="3" y="3" width="7" height="9" rx="1"></rect>
-            <rect x="14" y="3" width="7" height="5" rx="1"></rect>
-            <rect x="14" y="12" width="7" height="9" rx="1"></rect>
-            <rect x="3" y="16" width="7" height="5" rx="1"></rect>
-          </svg>
-          <span>Gestion des Classes</span>
-        </a>
-
-        <!-- PROMOTIONS DROPDOWN -->
-        <div>
-          <button
-            (click)="togglePromotions()"
-            [class.bg-indigo-50]="isPromotionsMenuOpen()"
-            [class.text-indigo-700]="isPromotionsMenuOpen()"
-            class="w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all text-slate-500 hover:bg-slate-50 focus:outline-none"
+        @if (showNewEnrollmentQuickLink()) {
+          <a
+            routerLink="/admin/enrollments/new"
+            routerLinkActive="!bg-indigo-600 !text-white !border-indigo-600 shadow-md shadow-indigo-200"
+            [routerLinkActiveOptions]="{ exact: true }"
+            #newEnrollmentRla="routerLinkActive"
+            class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all border border-indigo-100 bg-indigo-50/70 text-indigo-700 hover:bg-indigo-100/70"
           >
             <div class="flex items-center space-x-3">
-              <svg class="w-5 h-5" stroke-width="1.5">
-                <use href="menu-icons.svg#menu-promotions"></use>
+              <svg class="w-[18px] h-[18px] shrink-0" stroke-width="2" aria-hidden="true">
+                <use href="menu-icons.svg#menu-user-add"></use>
               </svg>
-              <span [class.font-medium]="isPromotionsMenuOpen()">Promotions (Classes)</span>
+              <span>Nouvelle Inscription</span>
             </div>
-            <svg
-              [class.rotate-180]="isPromotionsMenuOpen()"
-              class="w-4 h-4 transition-transform duration-200"
-              stroke-width="2"
+            <span
+              class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md transition-colors"
+              [class.bg-white/20]="newEnrollmentRla.isActive"
+              [class.text-white]="newEnrollmentRla.isActive"
+              [class.bg-indigo-100]="!newEnrollmentRla.isActive"
+              [class.text-indigo-700]="!newEnrollmentRla.isActive"
             >
-              <use href="menu-icons.svg#menu-chevron-down"></use>
-            </svg>
-          </button>
+              Rapide
+            </span>
+          </a>
+        }
+      </div>
+    }
 
-          @if (isPromotionsMenuOpen()) {
-          <div class="mt-1 mb-2 space-y-1 pl-11 pr-2">
-            <a
-              routerLink="/admin/promotions/accredited"
-              routerLinkActive="text-indigo-700 bg-indigo-50/50 font-medium"
-              class="flex items-center px-4 py-2 text-sm rounded-lg transition-all text-slate-500 hover:text-slate-900 hover:bg-slate-50 relative"
-            >
-              <span
-                class="absolute left-0 w-1.5 h-1.5 rounded-full bg-slate-300"
-                routerLinkActive="bg-indigo-600"
-              ></span
-              >Homologuées
-            </a>
-            <a
-              routerLink="/admin/promotions/continuous"
-              routerLinkActive="text-indigo-700 bg-indigo-50/50 font-medium"
-              class="flex items-center px-4 py-2 text-sm rounded-lg transition-all text-slate-500 hover:text-slate-900 hover:bg-slate-50 relative"
-            >
-              <span
-                class="absolute left-0 w-1.5 h-1.5 rounded-full bg-slate-300"
-                routerLinkActive="bg-indigo-600"
-              ></span
-              >Continues
-            </a>
-            <a
-              routerLink="/admin/promotions/accelerated"
-              routerLinkActive="text-indigo-700 bg-indigo-50/50 font-medium"
-              class="flex items-center px-4 py-2 text-sm rounded-lg transition-all text-slate-500 hover:text-slate-900 hover:bg-slate-50 relative"
-            >
-              <span
-                class="absolute left-0 w-1.5 h-1.5 rounded-full bg-slate-300"
-                routerLinkActive="bg-indigo-600"
-              ></span
-              >Accélérées
-            </a>
-          </div>
+    <!-- ===================================== -->
+    <!-- CATEGORIES METIERS -->
+    <!-- ===================================== -->
+    @for (category of filteredCategories(); track category.id) {
+      <div>
+        <p class="px-3.5 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">
+          {{ category.title }}
+        </p>
+
+        <div class="space-y-1">
+          @for (item of category.items; track item.id) {
+            @if (item.children?.length) {
+              <div>
+                <button
+                  type="button"
+                  (click)="toggleGroup(item.id)"
+                  [attr.aria-expanded]="isGroupOpen(item)"
+                  [class.bg-indigo-50/70]="isGroupActive(item)"
+                  [class.text-indigo-700]="isGroupActive(item)"
+                  [class.font-semibold]="isGroupActive(item)"
+                  class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
+                >
+                  <div class="flex items-center space-x-3 min-w-0">
+                    @switch (item.icon) {
+                      @case ('catalog') {
+                        <svg class="w-[18px] h-[18px] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                          <polyline points="2 17 12 22 22 17"></polyline>
+                          <polyline points="2 12 12 17 22 12"></polyline>
+                        </svg>
+                      }
+                      @case ('promotions') {
+                        <svg class="w-[18px] h-[18px] shrink-0" stroke-width="1.75" aria-hidden="true">
+                          <use href="menu-icons.svg#menu-promotions"></use>
+                        </svg>
+                      }
+                      @case ('calendar') {
+                        <svg class="w-[18px] h-[18px] shrink-0" stroke-width="1.75" aria-hidden="true">
+                          <use href="menu-icons.svg#menu-academic"></use>
+                        </svg>
+                      }
+                      @case ('schedules') {
+                        <svg class="w-[18px] h-[18px] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                          <line x1="16" y1="2" x2="16" y2="6"></line>
+                          <line x1="8" y1="2" x2="8" y2="6"></line>
+                          <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                      }
+                      @case ('teachers') {
+                        <svg class="w-[18px] h-[18px] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                          <circle cx="9" cy="7" r="4"></circle>
+                          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                        </svg>
+                      }
+                      @case ('billing') {
+                        <svg class="w-[18px] h-[18px] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                          <line x1="2" y1="10" x2="22" y2="10"></line>
+                        </svg>
+                      }
+                      @default {
+                        <svg class="w-[18px] h-[18px] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <circle cx="12" cy="12" r="9"></circle>
+                        </svg>
+                      }
+                    }
+                    <span class="truncate">{{ item.label }}</span>
+                  </div>
+
+                  <div class="flex items-center gap-1.5 shrink-0 ml-2">
+                    @if (isGroupActive(item) && !isGroupOpen(item)) {
+                      <span class="w-1.5 h-1.5 rounded-full bg-indigo-600" aria-hidden="true"></span>
+                    }
+                    <svg
+                      [class.rotate-180]="isGroupOpen(item)"
+                      class="w-4 h-4 transition-transform duration-200 text-slate-400"
+                      stroke-width="2"
+                      aria-hidden="true"
+                    >
+                      <use href="menu-icons.svg#menu-chevron-down"></use>
+                    </svg>
+                  </div>
+                </button>
+
+                @if (isGroupOpen(item)) {
+                  <div class="mt-1 ml-5 pl-3 border-l-2 border-slate-100 space-y-0.5">
+                    @for (child of item.children; track child.route) {
+                      <a
+                        [routerLink]="child.route"
+                        #childRla="routerLinkActive"
+                        routerLinkActive="text-indigo-700 bg-indigo-50/70 font-semibold"
+                        [routerLinkActiveOptions]="{ exact: !!child.exact }"
+                        class="flex items-center gap-2.5 px-3 py-2 text-[13px] rounded-lg transition-all text-slate-500 hover:text-slate-900 hover:bg-slate-50"
+                      >
+                        <span
+                          class="w-1.5 h-1.5 rounded-full transition-colors shrink-0"
+                          [class.bg-indigo-600]="childRla.isActive"
+                          [class.bg-slate-300]="!childRla.isActive"
+                          aria-hidden="true"
+                        ></span>
+                        <span class="truncate">{{ child.label }}</span>
+                      </a>
+                    }
+                  </div>
+                }
+              </div>
+            } @else {
+              <a
+                [routerLink]="item.route"
+                routerLinkActive="bg-indigo-50 text-indigo-700 font-semibold"
+                [routerLinkActiveOptions]="{ exact: !!item.exact }"
+                class="flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+              >
+                @switch (item.icon) {
+                  @case ('folder') {
+                    <svg class="w-[18px] h-[18px] shrink-0" stroke-width="1.75" aria-hidden="true">
+                      <use href="menu-icons.svg#menu-folder"></use>
+                    </svg>
+                  }
+                  @case ('students') {
+                    <svg class="w-[18px] h-[18px] shrink-0" stroke-width="1.75" aria-hidden="true">
+                      <use href="menu-icons.svg#menu-users"></use>
+                    </svg>
+                  }
+                  @case ('doc-rules') {
+                    <svg class="w-[18px] h-[18px] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                      <polyline points="14 2 14 8 20 8"></polyline>
+                      <path d="m9 15 2 2 4-4"></path>
+                    </svg>
+                  }
+                  @case ('classes') {
+                    <svg class="w-[18px] h-[18px] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="3" y="3" width="7" height="9" rx="1"></rect>
+                      <rect x="14" y="3" width="7" height="5" rx="1"></rect>
+                      <rect x="14" y="12" width="7" height="9" rx="1"></rect>
+                      <rect x="3" y="16" width="7" height="5" rx="1"></rect>
+                    </svg>
+                  }
+                  @case ('sessions') {
+                    <svg class="w-[18px] h-[18px] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                    </svg>
+                  }
+                  @case ('exam-calendar') {
+                    <svg class="w-[18px] h-[18px] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                      <line x1="16" y1="2" x2="16" y2="6"></line>
+                      <line x1="8" y1="2" x2="8" y2="6"></line>
+                      <line x1="3" y1="10" x2="21" y2="10"></line>
+                      <path d="m9 16 2 2 4-4"></path>
+                    </svg>
+                  }
+                  @case ('exam-slots') {
+                    <svg class="w-[18px] h-[18px] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                  }
+                  @case ('grading-config') {
+                    <svg class="w-[18px] h-[18px] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
+                      <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                  }
+                  @case ('grades') {
+                    <svg class="w-[18px] h-[18px] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                    </svg>
+                  }
+                  @case ('iam') {
+                    <svg class="w-[18px] h-[18px] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+                    </svg>
+                  }
+                  @default {
+                    <svg class="w-[18px] h-[18px] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="9"></circle>
+                    </svg>
+                  }
+                }
+                <span class="truncate">{{ item.label }}</span>
+              </a>
+            }
           }
         </div>
       </div>
-    </div>
-
-    <!-- ===================================== -->
-    <!-- ADMISSIONS & SCHOOLING -->
-    <!-- ===================================== -->
-    <div>
-      <p class="px-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 mt-2">
-        Scolarité & Admissions
-      </p>
-      <div class="space-y-1">
-        <a
-          routerLink="/admin/enrollments/new"
-          routerLinkActive="bg-indigo-50 text-indigo-700 font-medium"
-          class="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-slate-500 hover:bg-slate-50"
-        >
-          <svg class="w-5 h-5" stroke-width="2">
-            <use href="menu-icons.svg#menu-user-add"></use>
-          </svg>
-          <span class="font-bold text-indigo-600">Nouvelle Inscription</span>
-        </a>
-
-        <a
-          routerLink="/admin/enrollments"
-          routerLinkActive="bg-indigo-50 text-indigo-700 font-medium"
-          class="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-slate-500 hover:bg-slate-50"
-        >
-          <svg class="w-5 h-5" stroke-width="1.5">
-            <use href="menu-icons.svg#menu-folder"></use>
-          </svg>
-          <span>Dossiers d'inscriptions</span>
-        </a>
-
-        <a
-          routerLink="/admin/students"
-          routerLinkActive="bg-indigo-50 text-indigo-700 font-medium"
-          class="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-slate-500 hover:bg-slate-50"
-        >
-          <svg class="w-5 h-5" stroke-width="1.5">
-            <use href="menu-icons.svg#menu-users"></use>
-          </svg>
-          <span>Liste des Apprentis</span>
-        </a>
-      </div>
-    </div>
-
-    <!-- ===================================== -->
-    <!-- FINANCIAL MANAGEMENT -->
-    <!-- ===================================== -->
-    <div>
-      <p class="px-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 mt-2">
-        Facturation & Règlements
-      </p>
-      <div class="space-y-1">
-        <!-- Financial Contracts -->
-        <a
-          routerLink="/admin/billing"
-          routerLinkActive="bg-indigo-50 text-indigo-700 font-medium"
-          [routerLinkActiveOptions]="{ exact: true }"
-          class="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="w-5 h-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
+    } @empty {
+      @if (!showDashboardQuickLink() && !showNewEnrollmentQuickLink()) {
+        <div class="px-4 py-8 text-center">
+          <div class="w-10 h-10 mx-auto mb-3 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.3-4.3"></path>
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-slate-700">Aucun menu trouvé</p>
+          <p class="text-xs text-slate-400 mt-1">
+            Aucun élément ne correspond à « {{ searchQuery() }} ».
+          </p>
+          <button
+            type="button"
+            (click)="clearSearch()"
+            class="mt-3 px-3 py-1.5 text-xs font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors"
           >
-            <line x1="12" y1="1" x2="12" y2="23"></line>
-            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
-          </svg>
-          <span>Contrats Financiers</span>
-        </a>
-
-        <!-- Transactions -->
-        <a
-          routerLink="/admin/billing/transactions"
-          routerLinkActive="bg-indigo-50 text-indigo-700 font-medium"
-          class="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="w-5 h-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path
-              d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-            />
-          </svg>
-          <span>Transactions</span>
-        </a>
-      </div>
-    </div>
-
-    <!-- ===================================== -->
-    <!-- HUMAN RESOURCES (Teachers) -->
-    <!-- ===================================== -->
-    <div>
-      <p class="px-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 mt-2">
-        Corps Enseignant
-      </p>
-      <div class="space-y-1">
-        <a
-          routerLink="/admin/teachers"
-          routerLinkActive="bg-indigo-50 text-indigo-700 font-medium"
-          class="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-        >
-          <svg class="w-5 h-5" stroke-width="1.5">
-            <use href="menu-icons.svg#menu-users"></use>
-          </svg>
-          <span>Liste des Enseignants</span>
-        </a>
-
-        <!-- Teacher Specialties -->
-        <a
-          routerLink="/admin/teacher-specialties"
-          routerLinkActive="bg-indigo-50 text-indigo-700 font-medium"
-          class="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="w-5 h-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <circle cx="12" cy="8" r="7"></circle>
-            <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline>
-          </svg>
-          <span>Spécialités Enseignants</span>
-        </a>
-      </div>
-    </div>
-    <div>
-      <p class="px-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 mt-6">
-        Infrastructures
-      </p>
-      <div class="space-y-1">
-        <a
-          routerLink="/admin/rooms"
-          routerLinkActive="bg-indigo-50 text-indigo-700 font-medium"
-          class="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="w-5 h-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M13 4h3a2 2 0 0 1 2 2v14"></path>
-            <path d="M2 20h20"></path>
-            <path d="M13 20V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16"></path>
-            <path d="M10 12v.01"></path>
-          </svg>
-          <span>Espaces & Salles</span>
-        </a>
-      </div>
-    </div>
-
-    <!-- ===================================== -->
-    <!-- EXECUTION -->
-    <!-- ===================================== -->
-    <div>
-      <p class="px-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 mt-6">
-        Exécution
-      </p>
-      <div class="space-y-1">
-        <a
-          routerLink="/admin/execution/course-sessions"
-          routerLinkActive="bg-indigo-50 text-indigo-700 font-medium"
-          class="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="w-5 h-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path
-              d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
-            />
-          </svg>
-          <span>Sessions de Cours</span>
-        </a>
-      </div>
-    </div>
-
-    <!-- ===================================== -->
-    <!-- EXAMS -->
-    <!-- ===================================== -->
-    <div>
-      <p class="px-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 mt-6">
-        Examens
-      </p>
-      <div class="space-y-1">
-        <a
-          routerLink="/admin/exam-time-slots"
-          routerLinkActive="bg-indigo-50 text-indigo-700 font-medium"
-          class="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="w-5 h-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M9 11l3 3L22 4"></path>
-            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-          </svg>
-          <span>Créneaux d'Examens</span>
-        </a>
-
-        <a
-          routerLink="/admin/exam-timetables"
-          routerLinkActive="bg-indigo-50 text-indigo-700 font-medium"
-          class="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="w-5 h-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-            <line x1="16" y1="2" x2="16" y2="6"></line>
-            <line x1="8" y1="2" x2="8" y2="6"></line>
-            <line x1="3" y1="10" x2="21" y2="10"></line>
-          </svg>
-          <span>Calendriers d'Examens</span>
-        </a>
-      </div>
-    </div>
-
-    <!-- ===================================== -->
-    <!-- GRADING -->
-    <!-- ===================================== -->
-    <div>
-      <p class="px-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 mt-6">
-        Gestion des Notes
-      </p>
-      <div class="space-y-1">
-        <!-- Exam Configuration -->
-        <a
-          routerLink="/admin/grading"
-          routerLinkActive="bg-indigo-50 text-indigo-700 font-medium"
-          class="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="w-5 h-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
-            <circle cx="12" cy="12" r="3"></circle>
-          </svg>
-          <span>Configuration des Épreuves</span>
-        </a>
-
-        <!-- Grade Entry & Consultation -->
-        <a
-          routerLink="/admin/grades"
-          routerLinkActive="bg-indigo-50 text-indigo-700 font-medium"
-          class="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="w-5 h-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-          </svg>
-          <span>Saisie & Consultation des Notes</span>
-        </a>
-      </div>
-    </div>
-
-    <!-- ===================================== -->
-    <!-- ADMINISTRATION & SETTINGS -->
-    <!-- ===================================== -->
-    <div>
-      <p class="px-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 mt-2">
-        Paramétrages
-      </p>
-      <div class="space-y-1">
-        <a
-          routerLink="/admin/enrollment-documents"
-          routerLinkActive="bg-indigo-50 text-indigo-700 font-medium"
-          class="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-slate-500 hover:bg-slate-50"
-        >
-          <svg class="w-5 h-5" stroke-width="1.5">
-            <use href="menu-icons.svg#menu-folder"></use>
-          </svg>
-          <span>Règles Pièces Jointes</span>
-        </a>
-
-        <a
-          routerLink="/admin/account"
-          routerLinkActive="bg-indigo-50 text-indigo-700 font-medium"
-          class="flex items-center space-x-3 px-4 py-3 rounded-xl transition-all text-slate-500 hover:bg-slate-50"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path
-              d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"
-            />
-          </svg>
-          <span>Comptes (IAM)</span>
-        </a>
-      </div>
-    </div>
+            Réinitialiser la recherche
+          </button>
+        </div>
+      }
+    }
   </nav>
+
+  <!-- FOOTER UTILISATEUR & DECONNEXION -->
+  <div class="shrink-0 border-t border-slate-100 p-3 bg-slate-50/60">
+    <div class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-xl bg-white border border-slate-200/70 shadow-2xs">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div
+          class="w-9 h-9 rounded-full bg-indigo-100 border border-indigo-200 flex items-center justify-center text-indigo-700 font-bold text-sm shrink-0"
+        >
+          {{ userInitial() }}
+        </div>
+        <div class="min-w-0">
+          <p class="text-xs font-semibold text-slate-800 truncate">{{ displayName() }}</p>
+          <p class="text-[10px] font-medium text-slate-400">Administrateur</p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        (click)="authService.logout()"
+        title="Déconnexion"
+        aria-label="Déconnexion"
+        class="p-2 rounded-lg text-rose-500 hover:bg-rose-50 hover:text-rose-700 transition-colors shrink-0"
+      >
+        <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+        </svg>
+      </button>
+    </div>
+  </div>
 </aside>
 
 <!-- Mobile Backdrop Overlay -->
@@ -706,11 +381,12 @@
 <!-- Floating Mobile Menu Button -->
 @if (!isOpen()) {
   <button
+    type="button"
     (click)="toggleSidebar()"
     class="fixed top-3.5 left-4 z-40 lg:hidden flex items-center justify-center w-10 h-10 bg-white border border-slate-200 rounded-xl shadow-sm text-slate-600 hover:bg-slate-50 transition-all"
     aria-label="Ouvrir le menu"
   >
-    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
       <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
     </svg>
   </button>

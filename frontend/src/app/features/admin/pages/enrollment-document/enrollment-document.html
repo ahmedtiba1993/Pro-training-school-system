@@ -1,35 +1,47 @@
-<main class="flex-1 flex flex-col h-screen overflow-hidden bg-slate-50">
+<main
+  class="flex-1 flex flex-col h-dvh min-h-0 overflow-hidden bg-slate-50"
+  [attr.inert]="isModalOpen() ? '' : null"
+>
   <header
-    class="bg-white border-b border-slate-200 px-8 py-4 flex items-center justify-between shrink-0"
+    class="bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4 shrink-0"
   >
-    <div>
-      <h1 class="text-xl font-bold text-slate-800">Configuration du Dossier d'Inscription</h1>
+    <div class="min-w-0">
+      <h1 id="enrollment-doc-page-title" class="text-lg sm:text-xl font-bold text-slate-800">
+        Configuration du Dossier d'Inscription
+      </h1>
       <p class="text-xs text-slate-500">
         Gérez la liste des documents requis pour l'inscription des élèves
       </p>
     </div>
 
     <!-- Action buttons group -->
-    <div class="flex items-center gap-3">
+    <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
       <!-- Arabic PDF export button with dropdown menu (All levels or by specific level) -->
-      <div class="relative">
+      <div class="relative w-full sm:w-auto">
         <button
           type="button"
+          [attr.aria-expanded]="isExportDropdownOpen()"
+          aria-haspopup="true"
+          aria-controls="export-arabic-menu"
           (click)="toggleExportDropdown()"
           [disabled]="isExporting()"
-          class="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 px-4 py-2 rounded-xl flex items-center gap-2 text-sm font-semibold transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          class="w-full sm:w-auto justify-center whitespace-nowrap bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 px-4 py-2 rounded-xl flex items-center gap-2 text-sm font-semibold transition-all shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           @if (isExporting()) {
-            <svg class="animate-spin h-4 w-4 text-emerald-600">
+            <svg aria-hidden="true" class="animate-spin h-4 w-4 shrink-0 text-emerald-600">
               <use href="icons.svg#icon-spinner"></use>
             </svg>
             <span>Génération...</span>
           } @else {
-            <svg class="w-4 h-4 text-emerald-600" stroke-width="2">
+            <svg aria-hidden="true" class="w-4 h-4 shrink-0 text-emerald-600" stroke-width="2">
               <use href="icons.svg#icon-download"></use>
             </svg>
             <span>Exporter en Arabe</span>
-            <svg class="w-3.5 h-3.5 text-slate-400 transition-transform" [class.rotate-180]="isExportDropdownOpen()">
+            <svg
+              aria-hidden="true"
+              class="w-3.5 h-3.5 shrink-0 text-slate-400 transition-transform"
+              [class.rotate-180]="isExportDropdownOpen()"
+            >
               <use href="icons.svg#icon-chevron-down"></use>
             </svg>
           }
@@ -37,9 +49,16 @@
 
         @if (isExportDropdownOpen()) {
           <!-- Transparent backdrop for outside click dismissal -->
-          <div class="fixed inset-0 z-20" (click)="isExportDropdownOpen.set(false)"></div>
+          <div
+            aria-hidden="true"
+            class="fixed inset-0 z-20"
+            (click)="isExportDropdownOpen.set(false)"
+          ></div>
 
-          <div class="absolute right-0 mt-2 w-64 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-30 animate-in fade-in slide-in-from-top-1 duration-150">
+          <div
+            id="export-arabic-menu"
+            class="absolute left-0 right-0 sm:left-auto sm:right-0 mt-2 sm:w-64 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-30 animate-in fade-in slide-in-from-top-1 duration-150"
+          >
             <div class="px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
               Options d'export
             </div>
@@ -48,10 +67,10 @@
             <button
               type="button"
               (click)="exportArabicPdf()"
-              class="w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 transition-colors font-medium group"
+              class="w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-indigo-600 flex items-center gap-2.5 transition-colors font-medium group"
             >
               <div class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 group-hover:bg-emerald-100 transition-colors">
-                <svg class="w-4 h-4" stroke-width="2">
+                <svg aria-hidden="true" class="w-4 h-4" stroke-width="2">
                   <use href="icons.svg#icon-layers"></use>
                 </svg>
               </div>
@@ -72,7 +91,7 @@
                 <button
                   type="button"
                   (click)="exportArabicPdf(lvl)"
-                  class="w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 flex items-center gap-2.5 transition-colors group"
+                  class="w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-indigo-600 flex items-center gap-2.5 transition-colors group"
                 >
                   <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-bold bg-slate-100 text-slate-700 uppercase group-hover:bg-emerald-100 group-hover:text-emerald-700">
                     {{ lvl.code }}
@@ -91,10 +110,11 @@
 
       <!-- Add document button -->
       <button
+        type="button"
         (click)="openModal()"
-        class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl flex items-center gap-2 text-sm font-semibold transition-all shadow-sm"
+        class="w-full sm:w-auto justify-center whitespace-nowrap bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl flex items-center gap-2 text-sm font-semibold transition-all shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
       >
-        <svg class="w-4 h-4" stroke-width="2">
+        <svg aria-hidden="true" class="w-4 h-4 shrink-0" stroke-width="2">
           <use href="icons.svg#icon-plus"></use>
         </svg>
         Ajouter un Document
@@ -102,15 +122,15 @@
     </div>
   </header>
 
-  <div class="flex-1 overflow-y-auto p-8">
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+  <div class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-6 sm:mb-8">
       <div
         class="bg-white rounded-xl border border-slate-200 p-5 flex items-center gap-4 shadow-sm"
       >
         <div
           class="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center shrink-0"
         >
-          <svg class="w-6 h-6" stroke-width="2">
+          <svg aria-hidden="true" class="w-6 h-6" stroke-width="2">
             <use href="icons.svg#icon-layers"></use>
           </svg>
         </div>
@@ -125,7 +145,7 @@
         <div
           class="w-12 h-12 bg-rose-50 text-rose-600 rounded-full flex items-center justify-center shrink-0"
         >
-          <svg class="w-6 h-6" stroke-width="2">
+          <svg aria-hidden="true" class="w-6 h-6" stroke-width="2">
             <use href="icons.svg#icon-award"></use>
           </svg>
         </div>
@@ -140,7 +160,7 @@
         <div
           class="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center shrink-0"
         >
-          <svg class="w-6 h-6" stroke-width="2">
+          <svg aria-hidden="true" class="w-6 h-6" stroke-width="2">
             <use href="icons.svg#icon-check-circle"></use>
           </svg>
         </div>
@@ -152,121 +172,137 @@
     </div>
 
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-      <table class="w-full text-left text-sm">
-        <thead
-          class="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px] tracking-widest"
-        >
-          <tr>
-            <th class="px-6 py-4">Code</th>
-            <th class="px-6 py-4">Nom du Document</th>
-            <th class="px-6 py-4 text-center">Quantité</th>
-            <th class="px-6 py-4">Nature</th>
-            <th class="px-6 py-4">Type</th>
-            <th class="px-6 py-4">Conditions</th>
-            <th class="px-6 py-4">Statut</th>
-            <th class="px-6 py-4 text-right">Actions</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-slate-100">
-          @if (isLoading()) {
-          <tr>
-            <td colspan="8" class="px-6 py-10 text-center">
-              <svg class="animate-spin h-8 w-8 text-indigo-600 mx-auto">
-                <use href="icons.svg#icon-spinner"></use>
-              </svg>
-            </td>
-          </tr>
-          } @else { @for (doc of documents(); track doc.id) {
-          <tr class="hover:bg-slate-50 transition-colors" [class.opacity-75]="doc.isActive === false">
-            <td class="px-6 py-4 font-mono text-xs font-bold text-slate-500">{{ doc.code }}</td>
-            <td class="px-6 py-4 font-semibold text-slate-800">
-              <div>{{ doc.label }}</div>
-              @if (doc.labelAr) {
-              <div class="text-xs text-slate-400 font-normal mt-0.5" dir="rtl">{{ doc.labelAr }}</div>
-              }
-            </td>
-            <td class="px-6 py-4 text-center font-bold text-slate-700">{{ doc.quantity }}</td>
-            <td class="px-6 py-4 text-slate-500">{{ natureLabels[doc.nature!] || doc.nature }}</td>
-            <td class="px-6 py-4">
-              <span
-                [class]="
-                  doc.mandatory
-                    ? 'bg-rose-50 text-rose-700 border-rose-100'
-                    : 'bg-slate-100 text-slate-600 border-slate-200'
-                "
-                class="px-2.5 py-1 border rounded-full text-[10px] font-bold uppercase"
-              >
-                {{ doc.mandatory ? 'Obligatoire' : 'Facultatif' }}
-              </span>
-            </td>
-            <td class="px-6 py-4 text-xs text-slate-500">
-              <span class="font-medium text-slate-700">{{
-                conditionLabels[doc.condition!] || doc.condition
-              }}</span>
-              <div class="mt-1 flex gap-1 flex-wrap">
-                @for (lvl of doc.levels; track lvl.id) {
-                <span class="px-1.5 py-0.5 bg-indigo-50 text-indigo-600 rounded text-[10px]">{{
-                  lvl.code
-                }}</span>
-                }
-              </div>
-            </td>
-            <td class="px-6 py-4">
-              <div class="flex items-center gap-3">
+      <div
+        tabindex="0"
+        role="region"
+        aria-labelledby="enrollment-doc-page-title"
+        class="doc-table-wrapper w-full overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-indigo-600"
+      >
+        <table class="doc-table w-full text-left text-sm">
+          <thead
+            class="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px] tracking-widest"
+          >
+            <tr>
+              <th scope="col" class="px-3 py-3.5 lg:px-4 xl:px-6 whitespace-nowrap">Code</th>
+              <th scope="col" class="px-3 py-3.5 lg:px-4 xl:px-6">Nom du Document</th>
+              <th scope="col" class="px-3 py-3.5 lg:px-4 xl:px-6 text-center whitespace-nowrap">Quantité</th>
+              <th scope="col" class="px-3 py-3.5 lg:px-4 xl:px-6 whitespace-nowrap">Nature</th>
+              <th scope="col" class="px-3 py-3.5 lg:px-4 xl:px-6 whitespace-nowrap">Type</th>
+              <th scope="col" class="px-3 py-3.5 lg:px-4 xl:px-6">Conditions</th>
+              <th scope="col" class="px-3 py-3.5 lg:px-4 xl:px-6 whitespace-nowrap">Statut</th>
+              <th scope="col" class="px-3 py-3.5 lg:px-4 xl:px-6 text-right whitespace-nowrap">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            @if (isLoading()) {
+            <tr>
+              <td colspan="8" class="px-6 py-10 text-center">
+                <svg aria-hidden="true" class="animate-spin h-8 w-8 text-indigo-600 mx-auto">
+                  <use href="icons.svg#icon-spinner"></use>
+                </svg>
+                <span class="sr-only">Chargement des documents...</span>
+              </td>
+            </tr>
+            } @else { @for (doc of documents(); track doc.id) {
+            <tr class="hover:bg-slate-50 transition-colors" [class.opacity-75]="doc.isActive === false">
+              <td class="px-3 py-3.5 lg:px-4 xl:px-6 font-mono text-xs font-bold text-slate-500 whitespace-nowrap">{{ doc.code }}</td>
+              <td class="px-3 py-3.5 lg:px-4 xl:px-6 font-semibold text-slate-800">
+                <div class="min-w-0">
+                  <div class="break-words">{{ doc.label }}</div>
+                  @if (doc.labelAr) {
+                  <div class="text-xs text-slate-400 font-normal mt-0.5 break-words" dir="rtl">{{ doc.labelAr }}</div>
+                  }
+                </div>
+              </td>
+              <td class="px-3 py-3.5 lg:px-4 xl:px-6 text-center font-bold text-slate-700 whitespace-nowrap">{{ doc.quantity }}</td>
+              <td class="px-3 py-3.5 lg:px-4 xl:px-6 text-slate-500 whitespace-nowrap">
+                {{ doc.nature ? (natureLabels[doc.nature] || doc.nature) : '' }}
+              </td>
+              <td class="px-3 py-3.5 lg:px-4 xl:px-6 whitespace-nowrap">
+                <span
+                  [class]="
+                    doc.mandatory
+                      ? 'bg-rose-50 text-rose-700 border-rose-100'
+                      : 'bg-slate-100 text-slate-600 border-slate-200'
+                  "
+                  class="inline-block px-2.5 py-1 border rounded-full text-[10px] font-bold uppercase"
+                >
+                  {{ doc.mandatory ? 'Obligatoire' : 'Facultatif' }}
+                </span>
+              </td>
+              <td class="px-3 py-3.5 lg:px-4 xl:px-6 text-xs text-slate-500">
+                <div class="min-w-0">
+                  <span class="font-medium text-slate-700">{{
+                    doc.condition ? (conditionLabels[doc.condition] || doc.condition) : ''
+                  }}</span>
+                  <div class="mt-1 flex gap-1 flex-wrap doc-levels-list">
+                    @for (lvl of getActiveLevelsForDocument(doc); track lvl.id) {
+                    <span class="px-1.5 py-0.5 bg-indigo-50 text-indigo-600 rounded text-[10px]">{{
+                      lvl.code
+                    }}</span>
+                    }
+                  </div>
+                </div>
+              </td>
+              <td class="px-3 py-3.5 lg:px-4 xl:px-6 whitespace-nowrap">
+                <div class="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    role="switch"
+                    [attr.aria-checked]="doc.isActive"
+                    [attr.aria-label]="'Statut du document ' + (doc.label || doc.code)"
+                    [disabled]="isToggling(doc.id)"
+                    (click)="toggleDocumentStatus(doc)"
+                    class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                    [class.bg-emerald-500]="doc.isActive"
+                    [class.bg-slate-200]="!doc.isActive"
+                    [title]="doc.isActive ? 'Désactiver ce document' : 'Activer ce document'"
+                  >
+                    <span
+                      aria-hidden="true"
+                      class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out"
+                      [class.translate-x-5]="doc.isActive"
+                      [class.translate-x-0]="!doc.isActive"
+                    ></span>
+                  </button>
+                  @if (doc.isActive) {
+                  <span
+                    class="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-[10px] font-bold uppercase tracking-wider flex items-center gap-1"
+                  >
+                    <span aria-hidden="true" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Actif
+                  </span>
+                  } @else {
+                  <span
+                    class="px-2 py-0.5 bg-slate-100 text-slate-500 border border-slate-200 rounded-full text-[10px] font-bold uppercase tracking-wider flex items-center gap-1"
+                  >
+                    <span aria-hidden="true" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Inactif
+                  </span>
+                  }
+                </div>
+              </td>
+              <td class="px-3 py-3.5 lg:px-4 xl:px-6 text-right whitespace-nowrap">
                 <button
                   type="button"
-                  role="switch"
-                  [attr.aria-checked]="doc.isActive"
-                  [disabled]="isToggling(doc.id)"
-                  (click)="toggleDocumentStatus(doc)"
-                  class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                  [class.bg-emerald-500]="doc.isActive"
-                  [class.bg-slate-200]="!doc.isActive"
-                  [title]="doc.isActive ? 'Désactiver ce document' : 'Activer ce document'"
+                  [attr.aria-label]="'Modifier le document ' + (doc.label || doc.code)"
+                  (click)="openModal(doc)"
+                  class="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
                 >
-                  <span class="sr-only">{{ doc.isActive ? 'Actif' : 'Inactif' }}</span>
-                  <span
-                    aria-hidden="true"
-                    class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out"
-                    [class.translate-x-5]="doc.isActive"
-                    [class.translate-x-0]="!doc.isActive"
-                  ></span>
+                  <svg aria-hidden="true" class="w-4 h-4" stroke-width="2">
+                    <use href="icons.svg#icon-edit-file"></use>
+                  </svg>
                 </button>
-                @if (doc.isActive) {
-                <span
-                  class="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-[10px] font-bold uppercase tracking-wider flex items-center gap-1"
-                >
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Actif
-                </span>
-                } @else {
-                <span
-                  class="px-2 py-0.5 bg-slate-100 text-slate-500 border border-slate-200 rounded-full text-[10px] font-bold uppercase tracking-wider flex items-center gap-1"
-                >
-                  <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Inactif
-                </span>
-                }
-              </div>
-            </td>
-            <td class="px-6 py-4 text-right">
-              <button
-                (click)="openModal(doc)"
-                class="p-2 text-slate-400 hover:text-indigo-600 transition-colors"
-              >
-                <svg class="w-4 h-4" stroke-width="2">
-                  <use href="icons.svg#icon-edit-file"></use>
-                </svg>
-              </button>
-            </td>
-          </tr>
-          } @empty {
-          <tr>
-            <td colspan="8" class="px-6 py-10 text-center text-slate-400">
-              Aucun document configuré.
-            </td>
-          </tr>
-          } }
-        </tbody>
-      </table>
+              </td>
+            </tr>
+            } @empty {
+            <tr>
+              <td colspan="8" class="px-6 py-10 text-center text-slate-400">
+                Aucun document configuré.
+              </td>
+            </tr>
+            } }
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 </main>
@@ -276,6 +312,11 @@
   class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
 >
   <div
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="doc-modal-title"
+    tabindex="-1"
+    (keydown.escape)="closeModal()"
     class="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
   >
     <!-- Modal Header -->
@@ -286,93 +327,132 @@
         <div
           class="w-10 h-10 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center"
         >
-          <svg class="w-5 h-5" stroke-width="2">
+          <svg aria-hidden="true" class="w-5 h-5" stroke-width="2">
             <use
               [attr.href]="isEditMode() ? 'icons.svg#icon-edit-pencil' : 'icons.svg#icon-plus'"
             ></use>
           </svg>
         </div>
-        <h3 class="font-bold text-slate-800 text-lg">
+        <h2 id="doc-modal-title" class="font-bold text-slate-800 text-lg">
           {{ isEditMode() ? 'Modifier le Document' : 'Nouveau Document' }}
-        </h3>
+        </h2>
       </div>
-      <button (click)="closeModal()" class="text-slate-400 hover:text-slate-600">
-        <svg class="w-6 h-6" stroke-width="2">
+      <button
+        type="button"
+        aria-label="Fermer la fenêtre"
+        (click)="closeModal()"
+        class="text-slate-400 hover:text-slate-600 p-1 rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+      >
+        <svg aria-hidden="true" class="w-6 h-6" stroke-width="2">
           <use href="icons.svg#icon-close"></use>
         </svg>
       </button>
     </div>
 
-    <form [formGroup]="documentForm" (ngSubmit)="onSubmit()" class="flex flex-col overflow-hidden">
+    <form novalidate [formGroup]="documentForm" (ngSubmit)="onSubmit()" class="flex flex-col overflow-hidden">
       <!-- Modal Body -->
       <div class="p-6 space-y-5 overflow-y-auto flex-1">
         <!-- Code & Label Row -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <!-- Code -->
           <div>
-            <label class="block text-sm font-semibold text-slate-700 mb-1">Code *</label>
+            <label for="doc-code" class="block text-sm font-semibold text-slate-700 mb-1">
+              Code * <span class="text-[11px] font-normal text-slate-500">(A-Z, 0-9, _)</span>
+            </label>
             <input
+              id="doc-code"
               type="text"
               formControlName="code"
+              required
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              [attr.aria-invalid]="isFieldInvalid('code') ? 'true' : 'false'"
+              [attr.aria-describedby]="isFieldInvalid('code') ? 'doc-code-error' : null"
               [class.bg-slate-100]="isEditMode()"
               [class.cursor-not-allowed]="isEditMode()"
               [class.text-slate-500]="isEditMode()"
-              class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all uppercase"
+              [class.border-rose-500]="isFieldInvalid('code')"
+              [class.border-slate-200]="!isFieldInvalid('code')"
+              class="w-full bg-white border rounded-xl px-4 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-indigo-600 focus:border-indigo-500 transition-all uppercase"
               placeholder="Ex: ACT_NAIS"
             />
-            @if (documentForm.get('code')?.invalid && documentForm.get('code')?.touched) {
-            <p class="text-rose-500 text-[10px] mt-1">Requis (min 2 car.)</p>
+            @if (getFieldErrorMessage('code'); as codeError) {
+            <p id="doc-code-error" class="text-rose-500 text-xs mt-1">{{ codeError }}</p>
             }
           </div>
 
           <!-- Label -->
           <div>
-            <label class="block text-sm font-semibold text-slate-700 mb-1">Nom du document (FR) *</label>
+            <label for="doc-label" class="block text-sm font-semibold text-slate-700 mb-1">Nom du document (FR) *</label>
             <input
+              id="doc-label"
               type="text"
               formControlName="label"
-              class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
+              required
+              [attr.aria-invalid]="isFieldInvalid('label') ? 'true' : 'false'"
+              [attr.aria-describedby]="isFieldInvalid('label') ? 'doc-label-error' : null"
+              [class.border-rose-500]="isFieldInvalid('label')"
+              [class.border-slate-200]="!isFieldInvalid('label')"
+              class="w-full bg-white border rounded-xl px-4 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-indigo-600 focus:border-indigo-500 transition-all"
               placeholder="Ex: Acte de naissance..."
             />
-            @if (documentForm.get('label')?.invalid && documentForm.get('label')?.touched) {
-            <p class="text-rose-500 text-[10px] mt-1">Le nom est requis (min 3 car.)</p>
+            @if (getFieldErrorMessage('label'); as labelError) {
+            <p id="doc-label-error" class="text-rose-500 text-xs mt-1">{{ labelError }}</p>
             }
           </div>
         </div>
 
         <!-- Label AR -->
         <div>
-          <label class="block text-sm font-semibold text-slate-700 mb-1">Nom du document en arabe *</label>
+          <label for="doc-label-ar" class="block text-sm font-semibold text-slate-700 mb-1">Nom du document en arabe *</label>
           <input
+            id="doc-label-ar"
             type="text"
             dir="rtl"
             formControlName="labelAr"
-            class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
+            required
+            [attr.aria-invalid]="isFieldInvalid('labelAr') ? 'true' : 'false'"
+            [attr.aria-describedby]="isFieldInvalid('labelAr') ? 'doc-label-ar-error' : null"
+            [class.border-rose-500]="isFieldInvalid('labelAr')"
+            [class.border-slate-200]="!isFieldInvalid('labelAr')"
+            class="w-full bg-white border rounded-xl px-4 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-indigo-600 focus:border-indigo-500 transition-all"
             placeholder="مثال: شهادة الميلاد..."
           />
-          @if (documentForm.get('labelAr')?.invalid && documentForm.get('labelAr')?.touched) {
-          <p class="text-rose-500 text-[10px] mt-1">Le nom en arabe est requis (min 3 car.)</p>
+          @if (getFieldErrorMessage('labelAr'); as labelArError) {
+          <p id="doc-label-ar-error" class="text-rose-500 text-xs mt-1">{{ labelArError }}</p>
           }
         </div>
 
         <!-- Quantity & Nature Row -->
-        <div class="grid grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label class="block text-sm font-semibold text-slate-700 mb-1">Quantité *</label>
+            <label for="doc-quantity" class="block text-sm font-semibold text-slate-700 mb-1">Quantité *</label>
             <input
+              id="doc-quantity"
               type="number"
               formControlName="quantity"
+              required
               min="1"
-              class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+              [attr.aria-invalid]="isFieldInvalid('quantity') ? 'true' : 'false'"
+              [attr.aria-describedby]="isFieldInvalid('quantity') ? 'doc-quantity-error' : null"
+              [class.border-rose-500]="isFieldInvalid('quantity')"
+              [class.border-slate-200]="!isFieldInvalid('quantity')"
+              class="w-full bg-white border rounded-xl px-4 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-indigo-600 focus:border-indigo-500 transition-all"
             />
+            @if (getFieldErrorMessage('quantity'); as quantityError) {
+            <p id="doc-quantity-error" class="text-rose-500 text-xs mt-1">{{ quantityError }}</p>
+            }
           </div>
           <div>
-            <label class="block text-sm font-semibold text-slate-700 mb-1">Nature *</label>
+            <label for="doc-nature" class="block text-sm font-semibold text-slate-700 mb-1">Nature *</label>
             <select
+              id="doc-nature"
               formControlName="nature"
-              class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+              required
+              class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-indigo-600 focus:border-indigo-500"
             >
-              @for (key of ['ORIGINAL', 'COPY', 'CERTIFIED_COPY', 'PHYSICAL']; track key) {
+              @for (key of natureOptions; track key) {
               <option [value]="key">{{ natureLabels[key] }}</option>
               }
             </select>
@@ -381,43 +461,65 @@
 
         <!-- Condition -->
         <div>
-          <label class="block text-sm font-semibold text-slate-700 mb-1">Condition *</label>
+          <label for="doc-condition" class="block text-sm font-semibold text-slate-700 mb-1">Condition *</label>
           <select
+            id="doc-condition"
             formControlName="condition"
-            class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+            required
+            class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-indigo-600 focus:border-indigo-500"
           >
-            @for (key of ['ALL_REGISTRATIONS', 'FOREIGN_STUDENT', 'ADULT_ONLY']; track key) {
+            @for (key of conditionOptions; track key) {
             <option [value]="key">{{ conditionLabels[key] }}</option>
             }
           </select>
         </div>
 
         <!-- Concerned Levels -->
-        <div>
-          <label class="block text-sm font-semibold text-slate-700 mb-2">Niveaux concernés *</label>
+        <fieldset
+          [attr.aria-invalid]="isFieldInvalid('levelIds') ? 'true' : 'false'"
+          [attr.aria-describedby]="isFieldInvalid('levelIds') ? 'doc-levels-error' : null"
+          class="border-0 p-0 m-0 min-w-0"
+        >
+          <legend class="block text-sm font-semibold text-slate-700 mb-2">
+            Niveaux concernés *
+          </legend>
           <div
-            class="border border-slate-200 rounded-xl bg-slate-50/50 p-3 max-h-40 overflow-y-auto grid grid-cols-2 gap-2"
+            [class.border-rose-500]="isFieldInvalid('levelIds')"
+            [class.border-slate-200]="!isFieldInvalid('levelIds')"
+            class="border rounded-xl bg-slate-50/50 p-3 max-h-40 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2"
           >
             @for (level of levels(); track level.id) {
-            <label
-              class="flex items-center gap-2 cursor-pointer text-sm text-slate-700 p-1 hover:bg-slate-100 rounded"
-            >
-              <input
-                type="checkbox"
-                [checked]="isLevelSelected(level.id!)"
-                (change)="onLevelChange($event, level.id!)"
-                class="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500"
-              />
-              {{ level.code }}
-            </label>
+              @if (level.id != null) {
+                @let levelCheckboxId = 'doc-level-' + level.id;
+                <div class="flex items-center gap-2 text-sm text-slate-700 p-1 hover:bg-slate-100 rounded">
+                  <input
+                    [id]="levelCheckboxId"
+                    type="checkbox"
+                    [checked]="isLevelSelected(level.id)"
+                    (change)="onLevelChange($event, level.id)"
+                    class="w-4 h-4 text-indigo-600 rounded border-slate-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 cursor-pointer"
+                  />
+                  <label [for]="levelCheckboxId" class="flex-1 cursor-pointer select-none">
+                    {{ level.code }}
+                  </label>
+                </div>
+              }
             } @empty {
             <p class="text-xs text-slate-500 col-span-2 p-2">Aucun niveau disponible.</p>
             }
           </div>
-          @if (documentForm.get('levelIds')?.invalid && documentForm.get('levelIds')?.touched) {
-          <p class="text-rose-500 text-xs mt-1">Sélectionnez au moins un niveau.</p>
+          @if (isFieldInvalid('levelIds')) {
+          <p id="doc-levels-error" class="text-rose-500 text-xs mt-1">
+            @if (documentForm.get('levelIds')?.hasError('serverError')) {
+              {{ documentForm.get('levelIds')?.getError('serverError') }}
+            } @else if (documentForm.get('levelIds')?.hasError('invalidElement')) {
+              Chaque niveau sélectionné doit être valide.
+            } @else {
+              Sélectionnez au moins un niveau.
+            }
+          </p>
           }
-        </div>
+        </fieldset>
 
         <!-- Mandatory Status -->
         <div class="flex items-center gap-3 pt-2">
@@ -436,25 +538,25 @@
       </div>
 
       <!-- Modal Footer -->
-      <div class="p-6 bg-slate-50 border-t border-slate-100 flex gap-3 shrink-0">
+      <div class="p-4 sm:p-6 bg-slate-50 border-t border-slate-100 flex flex-col-reverse sm:flex-row gap-3 shrink-0">
         <button
           type="button"
           (click)="closeModal()"
-          class="flex-1 py-3 text-sm font-bold text-slate-500 hover:bg-slate-200 rounded-xl transition-colors"
+          class="flex-1 py-3 text-sm font-bold text-slate-500 hover:bg-slate-200 rounded-xl transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
         >
           Annuler
         </button>
         <button
           type="submit"
-          [disabled]="documentForm.invalid || isSubmitting()"
-          class="flex-1 py-3 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-colors"
+          [disabled]="isSubmitting()"
+          class="flex-1 py-3 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
         >
           @if (isSubmitting()) {
-          <svg class="animate-spin h-4 w-4 text-white">
+          <svg aria-hidden="true" class="animate-spin h-4 w-4 text-white">
             <use href="icons.svg#icon-spinner"></use>
           </svg>
           Traitement... } @else {
-          <svg class="w-4 h-4" stroke-width="2">
+          <svg aria-hidden="true" class="w-4 h-4" stroke-width="2">
             <use [attr.href]="isEditMode() ? 'icons.svg#icon-save' : 'icons.svg#icon-plus'"></use>
           </svg>
           {{ isEditMode() ? 'Mettre à jour' : 'Enregistrer' }}

@@ -5,7 +5,7 @@
     <style>
         @page {
             size: A4;
-            margin: 0.5mm; /* Ultra-thin page margins */
+            margin: 5mm;
         }
 
         body {
@@ -18,41 +18,54 @@
         }
 
         .half-page {
-            height: 145mm; /* Height adjusted to fit 2 sections per A4 page */
             width: 100%;
-            padding: 5mm 10mm; /* Reduced internal padding */
+            min-height: 136mm;
+            padding: 4mm 8mm;
             box-sizing: border-box;
-            position: relative;
-            overflow: hidden;
-            border-bottom: 1px dashed #ccc; /* Subtle cut line */
+        }
+
+        .page-break-before {
+            page-break-before: always;
         }
 
         .header-section {
             text-align: center;
-            margin-bottom: 15px;
+            margin-bottom: 10px;
         }
 
         .main-title {
-            font-size: 18px; /* Reduced title size */
+            font-size: 17px;
             font-weight: bold;
             text-decoration: underline;
-            margin-bottom: 5px;
+            margin-bottom: 4px;
         }
 
         .year-title {
-            font-size: 14px;
+            font-size: 13px;
             font-weight: bold;
+            margin-bottom: 3px;
+        }
+
+        .ltr-inline {
+            display: inline-block;
+            direction: ltr;
+        }
+
+        .level-title {
+            font-size: 13px;
+            font-weight: bold;
+            margin-top: 2px;
         }
 
         .content-section {
-            margin-top: 10px;
+            margin-top: 8px;
         }
 
         .subtitle {
             font-size: 13px;
             font-weight: bold;
             text-decoration: underline;
-            margin-bottom: 8px;
+            margin-bottom: 6px;
         }
 
         .requirements-table {
@@ -60,10 +73,18 @@
             border-collapse: collapse;
         }
 
+        .requirements-table thead {
+            display: table-header-group;
+        }
+
+        .requirements-table tr {
+            page-break-inside: avoid;
+        }
+
         .requirements-table th, .requirements-table td {
-            border: 1px solid #000; /* Thinner borders */
-            padding: 5px 8px; /* Compact cells */
-            font-size: 12px;
+            border: 1px solid #000;
+            padding: 4px 8px;
+            font-size: 11px;
             font-weight: bold;
         }
 
@@ -81,49 +102,56 @@
         }
 
         .cut-marker {
-            position: absolute;
-            bottom: 2px;
-            left: 50%;
-            transform: translateX(-50%);
+            width: 100%;
+            text-align: center;
             font-size: 9px;
-            color: #888;
+            color: #666;
+            border-bottom: 1px dashed #999;
+            padding: 2mm 0 1mm 0;
+            margin-bottom: 2mm;
         }
     </style>
 </head>
 <body>
 
-<!-- Loop to generate two copies per page -->
-<div th:each="i : ${#numbers.sequence(1, 2)}" class="half-page">
-    <div class="header-section">
-        <div class="main-title">معهد بولي الكترونيك للتكوين المهني بالمنستير</div>
-        <div class="year-title" th:if="${academicYear != null}" th:text="'السنة التكوينية ' + ${academicYear}">
-            2025-2026
+<!-- Loop to generate two copies (shared page when <= 8 documents, separate page when > 8) -->
+<th:block th:each="i : ${#numbers.sequence(1, 2)}">
+    <div class="half-page"
+         th:classappend="${i == 2 and documents != null and #lists.size(documents) > 8} ? 'page-break-before' : ''">
+        <div class="header-section">
+            <div class="main-title">معهد بولي الكترونيك للتكوين المهني بالمنستير</div>
+            <div class="year-title" th:if="${academicYear != null}">
+                <span>السنة التكوينية </span><span class="ltr-inline" dir="ltr" th:text="${academicYear}">2025-2026</span>
+            </div>
+            <div class="level-title" th:if="${levelLabel != null}">
+                <span>المستوى: </span><span dir="auto" th:text="${levelLabel}"></span>
+            </div>
+        </div>
+
+        <div class="content-section">
+            <div class="subtitle">الوثائق اللازمة للترسيم</div>
+            <table class="requirements-table">
+                <thead>
+                <tr>
+                    <th class="col-qty">العدد</th>
+                    <th class="col-doc">الوثيقة</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="doc : ${documents}">
+                    <td class="col-qty" th:text="${doc.quantity}">2</td>
+                    <td class="col-doc" th:text="${doc.labelAr}">نسخة من الشهادة المدرسية</td>
+                </tr>
+                </tbody>
+            </table>
         </div>
     </div>
 
-    <div class="content-section">
-        <div class="subtitle">الوثائق اللازمة للترسيم</div>
-        <table class="requirements-table">
-            <thead>
-            <tr>
-                <th class="col-qty">العدد</th>
-                <th class="col-doc">الوثيقة</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="doc : ${documents}">
-                <td class="col-qty" th:text="${doc.quantity}">2</td>
-                <td class="col-doc" th:text="${doc.labelAr}">نسخة من الشهادة المدرسية</td>
-            </tr>
-            </tbody>
-        </table>
-    </div>
-
-    <!-- Cut line marker displayed only between the two sections -->
-    <div class="cut-marker" th:if="${i == 1}">
+    <!-- Cut line marker displayed only between the two sections on a shared page -->
+    <div class="cut-marker" th:if="${i == 1 and (documents == null or #lists.size(documents) <= 8)}">
         ✂ ---------------------------------------------------------------
     </div>
-</div>
+</th:block>
 
 </body>
 </html>
