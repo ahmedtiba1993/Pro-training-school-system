@@ -11,7 +11,6 @@ import com.tiba.pts.modules.documents.domain.entity.EnrollmentDocument;
 import com.tiba.pts.modules.documents.domain.enums.DocumentCondition;
 import com.tiba.pts.modules.documents.domain.enums.DocumentNature;
 import com.tiba.pts.modules.documents.dto.request.EnrollmentDocumentRequest;
-import com.tiba.pts.modules.documents.dto.request.EnrollmentDocumentUpdateRequest;
 import com.tiba.pts.modules.documents.dto.response.EnrollmentDocumentResponse;
 import com.tiba.pts.modules.documents.mapper.EnrollmentDocumentMapper;
 import com.tiba.pts.modules.documents.repository.EnrollmentDocumentRepository;
@@ -117,10 +116,11 @@ class EnrollmentDocumentServiceTest {
   @Test
   void update_whenLevelIdsContainsNull_shouldThrowBusinessValidationExceptionWithoutQueryingRepo() {
     Set<Long> levelIdsWithNull = new HashSet<>(Arrays.asList(1L, null));
-    EnrollmentDocumentUpdateRequest request =
-        new EnrollmentDocumentUpdateRequest(
+    EnrollmentDocumentRequest request =
+        new EnrollmentDocumentRequest(
             "Acte de naissance",
             "شهادة الميلاد",
+            "ACT_NAIS",
             1,
             DocumentNature.ORIGINAL,
             DocumentCondition.ALL_REGISTRATIONS,
@@ -129,6 +129,7 @@ class EnrollmentDocumentServiceTest {
 
     EnrollmentDocument existing = new EnrollmentDocument();
     existing.setId(10L);
+    existing.setCode("ACT_NAIS");
     existing.setLabel("Acte de naissance");
 
     when(documentRepository.findById(10L)).thenReturn(Optional.of(existing));
@@ -233,10 +234,11 @@ class EnrollmentDocumentServiceTest {
 
   @Test
   void update_success_shouldResolveActiveLevelsAndSave() {
-    EnrollmentDocumentUpdateRequest request =
-        new EnrollmentDocumentUpdateRequest(
+    EnrollmentDocumentRequest request =
+        new EnrollmentDocumentRequest(
             "Acte de naissance",
             "شهادة الميلاد",
+            "ACT_NAIS",
             2,
             DocumentNature.ORIGINAL,
             DocumentCondition.ALL_REGISTRATIONS,
@@ -245,6 +247,7 @@ class EnrollmentDocumentServiceTest {
 
     EnrollmentDocument existing = new EnrollmentDocument();
     existing.setId(10L);
+    existing.setCode("ACT_NAIS");
     existing.setLabel("Acte de naissance");
 
     Level activeLevel = new Level();
@@ -267,11 +270,40 @@ class EnrollmentDocumentServiceTest {
   }
 
   @Test
-  void update_whenLevelIsInactive_shouldThrowBusinessValidationException() {
-    EnrollmentDocumentUpdateRequest request =
-        new EnrollmentDocumentUpdateRequest(
+  void update_whenCodeChanged_shouldThrowBusinessValidationException() {
+    EnrollmentDocumentRequest request =
+        new EnrollmentDocumentRequest(
             "Acte de naissance",
             "شهادة الميلاد",
+            "NEW_CODE",
+            1,
+            DocumentNature.ORIGINAL,
+            DocumentCondition.ALL_REGISTRATIONS,
+            Set.of(1L),
+            true);
+
+    EnrollmentDocument existing = new EnrollmentDocument();
+    existing.setId(10L);
+    existing.setCode("ACT_NAIS");
+    existing.setLabel("Acte de naissance");
+
+    when(documentRepository.findById(10L)).thenReturn(Optional.of(existing));
+
+    BusinessValidationException ex =
+        assertThrows(BusinessValidationException.class, () -> service.update(10L, request));
+
+    assertEquals("DOCUMENTS_ENROLLMENT_DOCUMENT_CODE_IMMUTABLE", ex.getMessage());
+    verify(documentRepository, never()).existsByLabelIgnoreCaseAndIdNot(any(), any());
+    verify(documentRepository, never()).save(any());
+  }
+
+  @Test
+  void update_whenLevelIsInactive_shouldThrowBusinessValidationException() {
+    EnrollmentDocumentRequest request =
+        new EnrollmentDocumentRequest(
+            "Acte de naissance",
+            "شهادة الميلاد",
+            "ACT_NAIS",
             1,
             DocumentNature.ORIGINAL,
             DocumentCondition.ALL_REGISTRATIONS,
@@ -280,6 +312,7 @@ class EnrollmentDocumentServiceTest {
 
     EnrollmentDocument existing = new EnrollmentDocument();
     existing.setId(10L);
+    existing.setCode("ACT_NAIS");
     existing.setLabel("Acte de naissance");
 
     Level inactiveLevel = new Level();
@@ -318,6 +351,29 @@ class EnrollmentDocumentServiceTest {
   }
 
   @Test
+  void addDocument_whenLabelArExists_shouldThrowEntityAlreadyExistsException() {
+    EnrollmentDocumentRequest request =
+        new EnrollmentDocumentRequest(
+            "Acte de naissance",
+            "شهادة الميلاد",
+            "ACT_NAIS",
+            1,
+            DocumentNature.ORIGINAL,
+            DocumentCondition.ALL_REGISTRATIONS,
+            Set.of(1L),
+            true);
+
+    when(documentRepository.existsByLabelIgnoreCase("Acte de naissance")).thenReturn(false);
+    when(documentRepository.existsByLabelArIgnoreCase("شهادة الميلاد")).thenReturn(true);
+
+    EntityAlreadyExistsException ex =
+        assertThrows(EntityAlreadyExistsException.class, () -> service.addDocument(request));
+
+    assertEquals("DOCUMENTS_ENROLLMENT_DOCUMENT_LABEL_AR_ALREADY_EXISTS", ex.getMessage());
+    verify(documentRepository, never()).save(any());
+  }
+
+  @Test
   void addDocument_whenCodeExists_shouldThrowEntityAlreadyExistsException() {
     EnrollmentDocumentRequest request =
         new EnrollmentDocumentRequest(
@@ -342,10 +398,11 @@ class EnrollmentDocumentServiceTest {
 
   @Test
   void update_whenLabelAlreadyExistsForAnotherDocument_shouldThrowEntityAlreadyExistsException() {
-    EnrollmentDocumentUpdateRequest request =
-        new EnrollmentDocumentUpdateRequest(
+    EnrollmentDocumentRequest request =
+        new EnrollmentDocumentRequest(
             "Copie CIN",
             "نسخة البطاقة",
+            "ACT_NAIS",
             1,
             DocumentNature.SIMPLE_COPY,
             DocumentCondition.ALL_REGISTRATIONS,
@@ -354,6 +411,7 @@ class EnrollmentDocumentServiceTest {
 
     EnrollmentDocument existing = new EnrollmentDocument();
     existing.setId(10L);
+    existing.setCode("ACT_NAIS");
     existing.setLabel("Acte de naissance");
 
     when(documentRepository.findById(10L)).thenReturn(Optional.of(existing));
@@ -368,11 +426,43 @@ class EnrollmentDocumentServiceTest {
   }
 
   @Test
+  void update_whenLabelArAlreadyExistsForAnotherDocument_shouldThrowEntityAlreadyExistsException() {
+    EnrollmentDocumentRequest request =
+        new EnrollmentDocumentRequest(
+            "Copie CIN",
+            "نسخة البطاقة",
+            "ACT_NAIS",
+            1,
+            DocumentNature.SIMPLE_COPY,
+            DocumentCondition.ALL_REGISTRATIONS,
+            Set.of(1L),
+            true);
+
+    EnrollmentDocument existing = new EnrollmentDocument();
+    existing.setId(10L);
+    existing.setCode("ACT_NAIS");
+    existing.setLabel("Acte de naissance");
+
+    when(documentRepository.findById(10L)).thenReturn(Optional.of(existing));
+    when(documentRepository.existsByLabelIgnoreCaseAndIdNot("Copie CIN", 10L)).thenReturn(false);
+    when(documentRepository.existsByLabelArIgnoreCaseAndIdNot("نسخة البطاقة", 10L))
+        .thenReturn(true);
+
+    EntityAlreadyExistsException ex =
+        assertThrows(EntityAlreadyExistsException.class, () -> service.update(10L, request));
+
+    assertEquals("DOCUMENTS_ENROLLMENT_DOCUMENT_LABEL_AR_ALREADY_EXISTS", ex.getMessage());
+    verify(documentRepository, never()).existsByLabelArIgnoreCase(any());
+    verify(documentRepository, never()).save(any());
+  }
+
+  @Test
   void update_whenExistingLabelIsNullAndNewLabelIsUnique_shouldUpdateWithoutNpe() {
-    EnrollmentDocumentUpdateRequest request =
-        new EnrollmentDocumentUpdateRequest(
+    EnrollmentDocumentRequest request =
+        new EnrollmentDocumentRequest(
             "Nouveau libellé",
             "تسمية جديدة",
+            "ACT_NAIS",
             1,
             DocumentNature.ORIGINAL,
             DocumentCondition.ALL_REGISTRATIONS,
@@ -381,6 +471,7 @@ class EnrollmentDocumentServiceTest {
 
     EnrollmentDocument existing = new EnrollmentDocument();
     existing.setId(10L);
+    existing.setCode("ACT_NAIS");
     existing.setLabel(null);
 
     Level activeLevel = new Level();

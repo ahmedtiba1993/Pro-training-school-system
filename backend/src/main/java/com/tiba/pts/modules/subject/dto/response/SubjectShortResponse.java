@@ -1,3 +1,5 @@
 package com.tiba.pts.modules.subject.dto.response;
 
-public record SubjectShortResponse(Long id, String name, Double defaultCoefficient) {}
+import java.math.BigDecimal;
+
+public record SubjectShortResponse(Long id, String name, BigDecimal defaultCoefficient) {}

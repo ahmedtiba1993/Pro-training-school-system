@@ -5,7 +5,6 @@ import com.tiba.pts.core.exception.EntityAlreadyExistsException;
 import com.tiba.pts.core.exception.GlobalExceptionHandler;
 import com.tiba.pts.core.exception.ResourceNotFoundException;
 import com.tiba.pts.modules.documents.dto.request.EnrollmentDocumentRequest;
-import com.tiba.pts.modules.documents.dto.request.EnrollmentDocumentUpdateRequest;
 import com.tiba.pts.modules.documents.service.EnrollmentDocumentService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -197,7 +196,7 @@ class EnrollmentDocumentControllerTest {
 
   @Test
   void updateDocument_whenValid_shouldReturn200() throws Exception {
-    when(documentService.update(eq(10L), any(EnrollmentDocumentUpdateRequest.class)))
+    when(documentService.update(eq(10L), any(EnrollmentDocumentRequest.class)))
         .thenReturn(10L);
 
     String payload =
@@ -205,6 +204,7 @@ class EnrollmentDocumentControllerTest {
         {
           "label": "Acte de naissance",
           "labelAr": "شهادة الميلاد",
+          "code": "ACT_NAIS",
           "quantity": 2,
           "nature": "ORIGINAL",
           "condition": "ALL_REGISTRATIONS",
@@ -224,7 +224,7 @@ class EnrollmentDocumentControllerTest {
             jsonPath("$.message").value("DOCUMENTS_ENROLLMENT_DOCUMENT_UPDATED_SUCCESSFULLY"))
         .andExpect(jsonPath("$.data").value(10));
 
-    verify(documentService).update(eq(10L), any(EnrollmentDocumentUpdateRequest.class));
+    verify(documentService).update(eq(10L), any(EnrollmentDocumentRequest.class));
   }
 
   @Test
@@ -234,6 +234,7 @@ class EnrollmentDocumentControllerTest {
         {
           "label": "Acte de naissance",
           "labelAr": "شهادة الميلاد",
+          "code": "ACT_NAIS",
           "quantity": 1,
           "nature": "ORIGINAL",
           "condition": "ALL_REGISTRATIONS",
@@ -262,6 +263,7 @@ class EnrollmentDocumentControllerTest {
         {
           "label": "Acte de naissance",
           "labelAr": "شهادة الميلاد",
+          "code": "ACT_NAIS",
           "quantity": 1,
           "nature": "ORIGINAL",
           "condition": "ALL_REGISTRATIONS",
@@ -285,7 +287,7 @@ class EnrollmentDocumentControllerTest {
 
   @Test
   void updateDocument_whenNotFound_shouldReturn404() throws Exception {
-    when(documentService.update(eq(999L), any(EnrollmentDocumentUpdateRequest.class)))
+    when(documentService.update(eq(999L), any(EnrollmentDocumentRequest.class)))
         .thenThrow(new ResourceNotFoundException("DOCUMENTS_ENROLLMENT_DOCUMENT_NOT_FOUND"));
 
     String payload =
@@ -293,6 +295,7 @@ class EnrollmentDocumentControllerTest {
         {
           "label": "Acte de naissance",
           "labelAr": "شهادة الميلاد",
+          "code": "ACT_NAIS",
           "quantity": 1,
           "nature": "ORIGINAL",
           "condition": "ALL_REGISTRATIONS",
@@ -344,7 +347,7 @@ class EnrollmentDocumentControllerTest {
 
   @Test
   void updateDocument_whenLevelNotActive_shouldReturn409() throws Exception {
-    when(documentService.update(eq(10L), any(EnrollmentDocumentUpdateRequest.class)))
+    when(documentService.update(eq(10L), any(EnrollmentDocumentRequest.class)))
         .thenThrow(new BusinessValidationException("DOCUMENTS_LEVEL_NOT_ACTIVE"));
 
     String payload =
@@ -352,6 +355,7 @@ class EnrollmentDocumentControllerTest {
         {
           "label": "Acte de naissance",
           "labelAr": "شهادة الميلاد",
+          "code": "ACT_NAIS",
           "quantity": 1,
           "nature": "ORIGINAL",
           "condition": "ALL_REGISTRATIONS",
@@ -369,5 +373,189 @@ class EnrollmentDocumentControllerTest {
         .andExpect(jsonPath("$.success").value(false))
         .andExpect(jsonPath("$.message").value("DOCUMENTS_LEVEL_NOT_ACTIVE"))
         .andExpect(jsonPath("$.errorCode").value("ERR_VALIDATION"));
+  }
+
+  @Test
+  void updateDocument_whenCodeImmutableViolation_shouldReturn409() throws Exception {
+    when(documentService.update(eq(10L), any(EnrollmentDocumentRequest.class)))
+        .thenThrow(
+            new BusinessValidationException("DOCUMENTS_ENROLLMENT_DOCUMENT_CODE_IMMUTABLE"));
+
+    String payload =
+        """
+        {
+          "label": "Acte de naissance",
+          "labelAr": "شهادة الميلاد",
+          "code": "OTHER_CODE",
+          "quantity": 1,
+          "nature": "ORIGINAL",
+          "condition": "ALL_REGISTRATIONS",
+          "levelIds": [1],
+          "mandatory": true
+        }
+        """;
+
+    mockMvc
+        .perform(
+            put("/api/v1/enrollment-documents/{id}", 10L)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(payload))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.success").value(false))
+        .andExpect(jsonPath("$.message").value("DOCUMENTS_ENROLLMENT_DOCUMENT_CODE_IMMUTABLE"))
+        .andExpect(jsonPath("$.errorCode").value("ERR_VALIDATION"));
+  }
+
+  @Test
+  void createDocument_whenQuantityExceeds20_shouldReturn400() throws Exception {
+    String payload =
+        """
+        {
+          "label": "Acte de naissance",
+          "labelAr": "شهادة الميلاد",
+          "code": "ACT_NAIS",
+          "quantity": 21,
+          "nature": "ORIGINAL",
+          "condition": "ALL_REGISTRATIONS",
+          "levelIds": [1],
+          "mandatory": true
+        }
+        """;
+
+    mockMvc
+        .perform(
+            post("/api/v1/enrollment-documents")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(payload))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.success").value(false))
+        .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"))
+        .andExpect(jsonPath("$.errors[*].message", hasItem("DOCUMENTS_QUANTITY_MAX_EXCEEDED")));
+
+    verify(documentService, never()).addDocument(any());
+  }
+
+  @Test
+  void updateDocument_whenQuantityExceeds20_shouldReturn400() throws Exception {
+    String payload =
+        """
+        {
+          "label": "Acte de naissance",
+          "labelAr": "شهادة الميلاد",
+          "code": "ACT_NAIS",
+          "quantity": 21,
+          "nature": "ORIGINAL",
+          "condition": "ALL_REGISTRATIONS",
+          "levelIds": [1],
+          "mandatory": true
+        }
+        """;
+
+    mockMvc
+        .perform(
+            put("/api/v1/enrollment-documents/{id}", 10L)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(payload))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.success").value(false))
+        .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"))
+        .andExpect(jsonPath("$.errors[*].message", hasItem("DOCUMENTS_QUANTITY_MAX_EXCEEDED")));
+
+    verify(documentService, never()).update(any(), any());
+  }
+
+  @Test
+  void createDocument_whenCodeHasOnlyUnderscores_shouldReturn400() throws Exception {
+    String payload =
+        """
+        {
+          "label": "Acte de naissance",
+          "labelAr": "شهادة الميلاد",
+          "code": "___",
+          "quantity": 1,
+          "nature": "ORIGINAL",
+          "condition": "ALL_REGISTRATIONS",
+          "levelIds": [1],
+          "mandatory": true
+        }
+        """;
+
+    mockMvc
+        .perform(
+            post("/api/v1/enrollment-documents")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(payload))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.success").value(false))
+        .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"))
+        .andExpect(jsonPath("$.errors[*].message", hasItem("DOCUMENTS_CODE_INVALID_FORMAT")));
+
+    verify(documentService, never()).addDocument(any());
+  }
+
+  @Test
+  void createDocument_whenLabelArAlreadyExists_shouldReturn409() throws Exception {
+    when(documentService.addDocument(any(EnrollmentDocumentRequest.class)))
+        .thenThrow(
+            new EntityAlreadyExistsException(
+                "DOCUMENTS_ENROLLMENT_DOCUMENT_LABEL_AR_ALREADY_EXISTS"));
+
+    String payload =
+        """
+        {
+          "label": "Acte de naissance",
+          "labelAr": "شهادة الميلاد",
+          "code": "ACT_NAIS",
+          "quantity": 1,
+          "nature": "ORIGINAL",
+          "condition": "ALL_REGISTRATIONS",
+          "levelIds": [1],
+          "mandatory": true
+        }
+        """;
+
+    mockMvc
+        .perform(
+            post("/api/v1/enrollment-documents")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(payload))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.success").value(false))
+        .andExpect(
+            jsonPath("$.message").value("DOCUMENTS_ENROLLMENT_DOCUMENT_LABEL_AR_ALREADY_EXISTS"))
+        .andExpect(jsonPath("$.errorCode").value("ENTITY_ALREADY_EXISTS"));
+  }
+
+  @Test
+  void updateDocument_whenLabelArAlreadyExists_shouldReturn409() throws Exception {
+    when(documentService.update(eq(10L), any(EnrollmentDocumentRequest.class)))
+        .thenThrow(
+            new EntityAlreadyExistsException(
+                "DOCUMENTS_ENROLLMENT_DOCUMENT_LABEL_AR_ALREADY_EXISTS"));
+
+    String payload =
+        """
+        {
+          "label": "Acte de naissance",
+          "labelAr": "شهادة الميلاد",
+          "code": "ACT_NAIS",
+          "quantity": 1,
+          "nature": "ORIGINAL",
+          "condition": "ALL_REGISTRATIONS",
+          "levelIds": [1],
+          "mandatory": true
+        }
+        """;
+
+    mockMvc
+        .perform(
+            put("/api/v1/enrollment-documents/{id}", 10L)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(payload))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.success").value(false))
+        .andExpect(
+            jsonPath("$.message").value("DOCUMENTS_ENROLLMENT_DOCUMENT_LABEL_AR_ALREADY_EXISTS"))
+        .andExpect(jsonPath("$.errorCode").value("ENTITY_ALREADY_EXISTS"));
   }
 }

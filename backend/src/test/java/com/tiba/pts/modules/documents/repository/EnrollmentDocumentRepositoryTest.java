@@ -20,11 +20,11 @@ class EnrollmentDocumentRepositoryTest {
 
   @Autowired private EnrollmentDocumentRepository documentRepository;
 
-  private EnrollmentDocument buildDocument(String code, String label) {
+  private EnrollmentDocument buildDocument(String code, String label, String labelAr) {
     EnrollmentDocument document = new EnrollmentDocument();
     document.setCode(code);
     document.setLabel(label);
-    document.setLabelAr("وثيقة");
+    document.setLabelAr(labelAr);
     document.setQuantity(1);
     document.setNature(DocumentNature.ORIGINAL);
     document.setCondition(DocumentCondition.ALL_REGISTRATIONS);
@@ -35,19 +35,28 @@ class EnrollmentDocumentRepositoryTest {
 
   @Test
   void saveAndFlush_whenDuplicateLabel_shouldThrowDataIntegrityViolationException() {
-    documentRepository.saveAndFlush(buildDocument("DOC_1", "Copie CIN"));
+    documentRepository.saveAndFlush(buildDocument("DOC_1", "Copie CIN", "وثيقة 1"));
 
     assertThrows(
         DataIntegrityViolationException.class,
-        () -> documentRepository.saveAndFlush(buildDocument("DOC_2", "Copie CIN")));
+        () -> documentRepository.saveAndFlush(buildDocument("DOC_2", "Copie CIN", "وثيقة 2")));
+  }
+
+  @Test
+  void saveAndFlush_whenDuplicateLabelAr_shouldThrowDataIntegrityViolationException() {
+    documentRepository.saveAndFlush(buildDocument("DOC_1", "Copie CIN", "نسخة البطاقة"));
+
+    assertThrows(
+        DataIntegrityViolationException.class,
+        () -> documentRepository.saveAndFlush(buildDocument("DOC_2", "Autre Document", "نسخة البطاقة")));
   }
 
   @Test
   void saveAndFlush_whenDuplicateCode_shouldThrowDataIntegrityViolationException() {
-    documentRepository.saveAndFlush(buildDocument("DOC_CIN", "Copie CIN"));
+    documentRepository.saveAndFlush(buildDocument("DOC_CIN", "Copie CIN", "وثيقة 1"));
 
     assertThrows(
         DataIntegrityViolationException.class,
-        () -> documentRepository.saveAndFlush(buildDocument("DOC_CIN", "Autre Document")));
+        () -> documentRepository.saveAndFlush(buildDocument("DOC_CIN", "Autre Document", "وثيقة 2")));
   }
 }

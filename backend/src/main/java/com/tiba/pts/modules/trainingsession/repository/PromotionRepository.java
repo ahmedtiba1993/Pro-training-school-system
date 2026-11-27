@@ -9,9 +9,13 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface PromotionRepository extends JpaRepository<Promotion, Long> {
   boolean existsByCode(String code);
+
+  @Query("SELECT p.training.id FROM Promotion p WHERE p.id = :id")
+  Optional<Long> findTrainingIdById(@Param("id") Long id);
 
   @Query(
       """

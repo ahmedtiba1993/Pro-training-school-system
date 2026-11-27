@@ -90,11 +90,11 @@ export class CourseSession implements OnInit {
   selectedSession = signal<CourseSessionResponse | null>(null);
   isDetailsLoading = signal<boolean>(false);
 
-  // Mode Édition
+  // Edit Mode
   isEditMode = signal<boolean>(false);
   isSavingEdit = signal<boolean>(false);
 
-  // Formulaire d'édition
+  // Edit form
   editSessionDate = signal<string>('');
   editStartTime = signal<string>('');
   editEndTime = signal<string>('');
@@ -104,11 +104,11 @@ export class CourseSession implements OnInit {
   editLessonTitle = signal<string>('');
   editCourseContent = signal<string>('');
 
-  // Mode Création
+  // Create Mode
   isCreateModalOpen = signal<boolean>(false);
   isSavingCreate = signal<boolean>(false);
 
-  // Formulaire de création
+  // Create form
   createSessionDate = signal<string>('');
   createStartTime = signal<string>('');
   createEndTime = signal<string>('');
@@ -183,7 +183,7 @@ export class CourseSession implements OnInit {
       error: (err: any) => console.error('Erreur chargement enseignants:', err)
     });
 
-    this.subjectService.getAllSubjects().subscribe({
+    this.subjectService.getAllSubjectsLookup().subscribe({
       next: (res: any) => {
         if (res.success && res.data) this.subjects.set(res.data);
       },

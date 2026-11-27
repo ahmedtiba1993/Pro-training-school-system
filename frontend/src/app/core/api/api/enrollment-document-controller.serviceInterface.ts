@@ -15,7 +15,6 @@ import { ApiResponseListEnrollmentDocumentResponse } from '../model/models';
 import { ApiResponseListEnrollmentDocumentSimpleResponse } from '../model/models';
 import { ApiResponseLong } from '../model/models';
 import { EnrollmentDocumentRequest } from '../model/models';
-import { EnrollmentDocumentUpdateRequest } from '../model/models';
 
 
 import { Configuration }                                     from '../configuration';
@@ -77,9 +76,9 @@ export interface EnrollmentDocumentControllerServiceInterface {
      * 
      * @endpoint put /api/v1/enrollment-documents/{id}
      * @param id 
-     * @param enrollmentDocumentUpdateRequest 
+     * @param enrollmentDocumentRequest 
      */
-    updateDocument(id: number, enrollmentDocumentUpdateRequest: EnrollmentDocumentUpdateRequest, extraHttpRequestParams?: any): Observable<ApiResponseLong>;
+    updateDocument(id: number, enrollmentDocumentRequest: EnrollmentDocumentRequest, extraHttpRequestParams?: any): Observable<ApiResponseLong>;
 
     /**
      * 

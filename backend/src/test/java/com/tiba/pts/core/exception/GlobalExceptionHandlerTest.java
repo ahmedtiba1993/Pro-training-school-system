@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -77,5 +78,19 @@ class GlobalExceptionHandlerTest {
     assertFalse(response.getBody().isSuccess());
     assertEquals("ERR_NOT_FOUND", response.getBody().getErrorCode());
     assertEquals("RESOURCE_NOT_FOUND", response.getBody().getMessage());
+  }
+
+  @Test
+  void handleMaxUploadSizeExceeded_shouldReturn413WithCoreFileTooLarge() {
+    MaxUploadSizeExceededException ex = new MaxUploadSizeExceededException(10L * 1024L * 1024L);
+
+    ResponseEntity<ApiResponse<Void>> response = exceptionHandler.handleMaxUploadSizeExceeded(ex);
+
+    assertNotNull(response);
+    assertEquals(HttpStatus.CONTENT_TOO_LARGE, response.getStatusCode());
+    assertNotNull(response.getBody());
+    assertFalse(response.getBody().isSuccess());
+    assertEquals("CORE_FILE_TOO_LARGE", response.getBody().getErrorCode());
+    assertEquals("CORE_FILE_TOO_LARGE", response.getBody().getMessage());
   }
 }

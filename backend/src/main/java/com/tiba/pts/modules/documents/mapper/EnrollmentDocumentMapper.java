@@ -2,7 +2,6 @@ package com.tiba.pts.modules.documents.mapper;
 
 import com.tiba.pts.modules.documents.domain.entity.EnrollmentDocument;
 import com.tiba.pts.modules.documents.dto.request.EnrollmentDocumentRequest;
-import com.tiba.pts.modules.documents.dto.request.EnrollmentDocumentUpdateRequest;
 import com.tiba.pts.modules.documents.dto.response.EnrollmentDocumentResponse;
 import com.tiba.pts.modules.documents.dto.response.EnrollmentDocumentSimpleResponse;
 import com.tiba.pts.modules.specialty.domain.entity.Level;
@@ -34,5 +33,5 @@ public interface EnrollmentDocumentMapper {
   @Mapping(target = "modifiedDate", ignore = true)
   @Mapping(target = "isActive", ignore = true)
   void updateEntityFromRequest(
-      EnrollmentDocumentUpdateRequest request, @MappingTarget EnrollmentDocument entity);
+      EnrollmentDocumentRequest request, @MappingTarget EnrollmentDocument entity);
 }

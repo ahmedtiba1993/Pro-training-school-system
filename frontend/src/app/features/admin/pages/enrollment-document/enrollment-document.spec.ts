@@ -126,6 +126,26 @@ describe('EnrollmentDocumentComponent', () => {
       expect(component.isSubmitting()).toBe(false);
     });
 
+    it('devrait traduire HTTP 409 avec DOCUMENTS_ENROLLMENT_DOCUMENT_LABEL_AR_ALREADY_EXISTS', () => {
+      const errorResponse = new HttpErrorResponse({
+        status: 409,
+        statusText: 'Conflict',
+        error: {
+          success: false,
+          message: 'DOCUMENTS_ENROLLMENT_DOCUMENT_LABEL_AR_ALREADY_EXISTS'
+        }
+      });
+
+      documentServiceMock.createDocument.mockReturnValue(throwError(() => errorResponse));
+
+      component.onSubmit();
+
+      expect(toastServiceMock.error).toHaveBeenCalledWith(
+        'Un document avec ce libellé en arabe existe déjà.'
+      );
+      expect(component.isSubmitting()).toBe(false);
+    });
+
     it('devrait supporter le code historique DOCUMENT_LABEL_ALREADY_EXISTS', () => {
       const errorResponse = new HttpErrorResponse({
         status: 409,
@@ -312,7 +332,26 @@ describe('EnrollmentDocumentComponent', () => {
       expect(toastServiceMock.error).toHaveBeenCalledWith('Le document demandé est introuvable.');
     });
 
-    it('devrait notifier le succès lors de la mise à jour sans envoyer code dans le payload', () => {
+    it('devrait traduire HTTP 409 avec DOCUMENTS_ENROLLMENT_DOCUMENT_CODE_IMMUTABLE', () => {
+      const errorResponse = new HttpErrorResponse({
+        status: 409,
+        statusText: 'Conflict',
+        error: {
+          success: false,
+          message: 'DOCUMENTS_ENROLLMENT_DOCUMENT_CODE_IMMUTABLE'
+        }
+      });
+
+      documentServiceMock.updateDocument.mockReturnValue(throwError(() => errorResponse));
+
+      component.onSubmit();
+
+      expect(toastServiceMock.error).toHaveBeenCalledWith(
+        'Le code du document ne peut pas être modifié.'
+      );
+    });
+
+    it('devrait notifier le succès lors de la mise à jour en conservant code dans le payload', () => {
       documentServiceMock.updateDocument.mockReturnValue(
         of({ success: true, message: 'DOCUMENTS_ENROLLMENT_DOCUMENT_UPDATED_SUCCESSFULLY', data: 10 })
       );
@@ -320,6 +359,7 @@ describe('EnrollmentDocumentComponent', () => {
       component.onSubmit();
 
       expect(documentServiceMock.updateDocument).toHaveBeenCalledWith(10, {
+        code: 'CIN',
         label: "Carte d'identité",
         labelAr: 'بطاقة التعريف',
         quantity: 1,
@@ -612,6 +652,7 @@ describe('EnrollmentDocumentComponent', () => {
       component.onSubmit();
 
       expect(documentServiceMock.updateDocument).toHaveBeenCalledWith(30, {
+        code: 'EXT_NAISS',
         label: 'Extrait de naissance',
         labelAr: 'مضمون ولادة',
         quantity: 2,
@@ -685,7 +726,19 @@ describe('EnrollmentDocumentComponent', () => {
       codeCtrl.setValue('ÉCOLE_1');
       expect(codeCtrl.hasError('pattern')).toBe(true);
 
+      codeCtrl.setValue('___');
+      expect(codeCtrl.hasError('pattern')).toBe(true);
+
+      codeCtrl.setValue('_ABC');
+      expect(codeCtrl.hasError('pattern')).toBe(true);
+
+      codeCtrl.setValue(' _abc');
+      expect(codeCtrl.hasError('pattern')).toBe(true);
+
       codeCtrl.setValue('act_nais 2');
+      expect(codeCtrl.valid).toBe(true);
+
+      codeCtrl.setValue(' extrait naissance ');
       expect(codeCtrl.valid).toBe(true);
 
       codeCtrl.setValue('A'.repeat(51));
@@ -736,13 +789,103 @@ describe('EnrollmentDocumentComponent', () => {
       expect(root.querySelector('#doc-quantity-error')?.textContent?.trim()).toBe(
         'La quantité est requise.'
       );
+
+      quantityCtrl.setValue(21);
+      fixture.detectChanges();
+
+      expect(quantityInput.getAttribute('aria-invalid')).toBe('true');
+      expect(root.querySelector('#doc-quantity-error')?.textContent?.trim()).toBe(
+        'La quantité ne doit pas dépasser 20.'
+      );
+
+      quantityCtrl.setValue(20);
+      fixture.detectChanges();
+
+      expect(quantityCtrl.valid).toBe(true);
+      expect(quantityInput.getAttribute('aria-invalid')).toBe('false');
+      expect(root.querySelector('#doc-quantity-error')).toBeNull();
+    });
+
+    it('devrait traduire HTTP 400 avec DOCUMENTS_QUANTITY_MAX_EXCEEDED', () => {
+      component.documentForm.setValue({
+        code: 'PASSPORT',
+        label: 'Passeport biométrique',
+        labelAr: 'جواز السفر',
+        quantity: 20,
+        nature: EnrollmentDocumentRequest.NatureEnum.Original,
+        condition: EnrollmentDocumentRequest.ConditionEnum.ForeignStudent,
+        levelIds: [1],
+        mandatory: true
+      });
+
+      const errorResponse = new HttpErrorResponse({
+        status: 400,
+        statusText: 'Bad Request',
+        error: {
+          success: false,
+          message: 'Validation failed',
+          errorCode: 'VALIDATION_ERROR',
+          errors: [{ field: 'quantity', message: 'DOCUMENTS_QUANTITY_MAX_EXCEEDED' }]
+        }
+      });
+
+      documentServiceMock.createDocument.mockReturnValue(throwError(() => errorResponse));
+
+      component.onSubmit();
+
+      expect(toastServiceMock.error).toHaveBeenCalledWith('La quantité ne doit pas dépasser 20.');
+      expect(component.documentForm.get('quantity')?.getError('serverError')).toBe(
+        'La quantité ne doit pas dépasser 20.'
+      );
+    });
+
+    it('devrait désactiver le bouton Enregistrer tant que le formulaire est invalide et pendant la soumission', () => {
+      const root = fixture.nativeElement as HTMLElement;
+      const submitBtn = root.querySelector('button[type="submit"]') as HTMLButtonElement;
+
+      expect(submitBtn.disabled).toBe(true);
+
+      component.documentForm.setValue({
+        code: 'PASSPORT',
+        label: 'Passeport biométrique',
+        labelAr: 'جواز السفر',
+        quantity: 1,
+        nature: EnrollmentDocumentRequest.NatureEnum.Original,
+        condition: EnrollmentDocumentRequest.ConditionEnum.ForeignStudent,
+        levelIds: [1],
+        mandatory: true
+      });
+      fixture.detectChanges();
+
+      expect(submitBtn.disabled).toBe(false);
+
+      component.isSubmitting.set(true);
+      fixture.detectChanges();
+
+      expect(submitBtn.disabled).toBe(true);
+      component.isSubmitting.set(false);
+    });
+
+    it('devrait garder le bouton Mettre à jour actif avec des données valides en édition et le bloquer si un champ devient invalide', () => {
+      component.openModal(mockDocuments[0]);
+      fixture.detectChanges();
+
+      const root = fixture.nativeElement as HTMLElement;
+      const submitBtn = root.querySelector('button[type="submit"]') as HTMLButtonElement;
+
+      expect(submitBtn.disabled).toBe(false);
+
+      component.documentForm.patchValue({ label: '' });
+      fixture.detectChanges();
+
+      expect(submitBtn.disabled).toBe(true);
     });
 
     it('devrait afficher les erreurs précises sous code et label lors de la tentative de soumission', () => {
       const root = fixture.nativeElement as HTMLElement;
       const submitBtn = root.querySelector('button[type="submit"]') as HTMLButtonElement;
 
-      expect(submitBtn.disabled).toBe(false);
+      expect(submitBtn.disabled).toBe(true);
 
       component.documentForm.patchValue({
         code: 'ACT-NAIS',
@@ -758,7 +901,7 @@ describe('EnrollmentDocumentComponent', () => {
         'Veuillez remplir correctement tous les champs obligatoires'
       );
       expect(root.querySelector('#doc-code-error')?.textContent?.trim()).toBe(
-        'Le code ne doit contenir que des lettres, chiffres, espaces ou underscores.'
+        'Le code doit commencer par une lettre ou un chiffre et ne contenir que des lettres, chiffres, espaces ou underscores.'
       );
       expect(root.querySelector('#doc-label-error')?.textContent?.trim()).toBe(
         'Le nom du document ne doit pas dépasser 255 caractères.'

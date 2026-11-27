@@ -14,9 +14,12 @@ import { Observable }                                        from 'rxjs';
 import { ApiResponseListSubjectResponse } from '../model/models';
 import { ApiResponseListSubjectShortResponse } from '../model/models';
 import { ApiResponseLong } from '../model/models';
+import { ApiResponsePageResponseSubjectResponse } from '../model/models';
 import { ApiResponseSubjectResponse } from '../model/models';
 import { ApiResponseVoid } from '../model/models';
+import { Pageable } from '../model/models';
 import { SubjectRequest } from '../model/models';
+import { SubjectUpdateRequest } from '../model/models';
 
 
 import { Configuration }                                     from '../configuration';
@@ -47,9 +50,28 @@ export interface SubjectControllerServiceInterface {
     /**
      * 
      * 
-     * @endpoint get /api/v1/subjects
+     * @endpoint delete /api/v1/subjects/{id}
+     * @param id 
      */
-    getAllSubjects(extraHttpRequestParams?: any): Observable<ApiResponseListSubjectResponse>;
+    deleteSubject(id: number, extraHttpRequestParams?: any): Observable<ApiResponseVoid>;
+
+    /**
+     * 
+     * 
+     * @endpoint get /api/v1/subjects
+     * @param pageable 
+     * @param search 
+     * @param levelId 
+     * @param trainingId 
+     */
+    getAllSubjects(pageable: Pageable, search?: string, levelId?: number, trainingId?: number, extraHttpRequestParams?: any): Observable<ApiResponsePageResponseSubjectResponse>;
+
+    /**
+     * 
+     * 
+     * @endpoint get /api/v1/subjects/all
+     */
+    getAllSubjectsLookup(extraHttpRequestParams?: any): Observable<ApiResponseListSubjectResponse>;
 
     /**
      * 
@@ -80,9 +102,9 @@ export interface SubjectControllerServiceInterface {
      * 
      * @endpoint put /api/v1/subjects/{id}
      * @param id 
-     * @param subjectRequest 
+     * @param subjectUpdateRequest 
      */
-    updateSubject(id: number, subjectRequest: SubjectRequest, extraHttpRequestParams?: any): Observable<ApiResponseLong>;
+    updateSubject(id: number, subjectUpdateRequest: SubjectUpdateRequest, extraHttpRequestParams?: any): Observable<ApiResponseLong>;
 
     /**
      * 

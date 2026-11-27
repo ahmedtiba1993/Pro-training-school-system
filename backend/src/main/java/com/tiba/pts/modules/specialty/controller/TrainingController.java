@@ -117,4 +117,16 @@ public class TrainingController {
         trainingService.getTrainingsByLevelAndStatuses(levelId, statusesToFetch);
     return ResponseEntity.ok(ApiResponse.success("SPECIALTY_TRAINING_BY_LEVEL_RETRIEVED", data));
   }
+
+  @GetMapping("/level/{levelId}/draft-active")
+  @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
+  public ResponseEntity<ApiResponse<List<TrainingResponse>>> getDraftAndActiveTrainingsByLevel(
+      @PathVariable Long levelId) {
+    List<TrainingStatus> statusesToFetch =
+        List.of(TrainingStatus.DRAFT, TrainingStatus.ACTIVE);
+    List<TrainingResponse> data =
+        trainingService.getTrainingsByLevelAndStatuses(levelId, statusesToFetch);
+    return ResponseEntity.ok(
+        ApiResponse.success("SPECIALTY_TRAINING_DRAFT_ACTIVE_BY_LEVEL_RETRIEVED", data));
+  }
 }

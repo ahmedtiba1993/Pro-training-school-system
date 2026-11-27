@@ -31,3 +31,5 @@ export namespace ActiveAcademicYearResponse {
     } as const;
     export type StatusEnum = typeof StatusEnum[keyof typeof StatusEnum];
 }
+
+

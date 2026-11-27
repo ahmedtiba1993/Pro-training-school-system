@@ -12,10 +12,10 @@
 export interface CalendarSessionResponse { 
     id?: number;
     label?: string;
-    sessionType?: CalendarSessionResponse.SessionTypeEnum;
     startDate?: string;
     endDate?: string;
     isLocked?: boolean;
+    sessionType?: CalendarSessionResponse.SessionTypeEnum;
 }
 export namespace CalendarSessionResponse {
     export const SessionTypeEnum = {

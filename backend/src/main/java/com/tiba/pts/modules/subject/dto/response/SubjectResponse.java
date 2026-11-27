@@ -2,7 +2,8 @@ package com.tiba.pts.modules.subject.dto.response;
 
 import com.tiba.pts.modules.subject.domain.enums.SubjectStatus;
 import lombok.Data;
-import java.time.LocalDateTime;
+
+import java.math.BigDecimal;
 
 @Data
 public class SubjectResponse {
@@ -13,7 +14,7 @@ public class SubjectResponse {
   private Integer theoryHours;
   private Integer practicalHours;
   private Integer totalHours;
-  private Double defaultCoefficient;
+  private BigDecimal defaultCoefficient;
   private String pdfFilePath;
   private SubjectStatus status;
   private Long trainingId;

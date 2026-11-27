@@ -17,7 +17,6 @@ import {
   LevelControllerService,
   EnrollmentDocumentResponse,
   EnrollmentDocumentRequest,
-  EnrollmentDocumentUpdateRequest,
   ErrorDetail,
   LevelResponse,
   LevelSummaryResponse
@@ -112,12 +111,12 @@ export class EnrollmentDocumentComponent implements OnInit {
         nonBlankValidator,
         Validators.minLength(2),
         Validators.maxLength(50),
-        Validators.pattern(/^[a-zA-Z0-9_\s]+$/)
+        Validators.pattern(/^\s*[a-zA-Z0-9][a-zA-Z0-9_\s]*$/)
       ]
     ],
     label: ['', [Validators.required, nonBlankValidator, Validators.minLength(3), Validators.maxLength(255)]],
     labelAr: ['', [Validators.required, nonBlankValidator, Validators.minLength(3), Validators.maxLength(255)]],
-    quantity: [1, [Validators.required, Validators.min(1)]],
+    quantity: [1, [Validators.required, Validators.min(1), Validators.max(20)]],
     nature: [
       EnrollmentDocumentRequest.NatureEnum.Original as EnrollmentDocumentRequest.NatureEnum,
       Validators.required
@@ -130,6 +129,10 @@ export class EnrollmentDocumentComponent implements OnInit {
     mandatory: [true, Validators.required]
   });
   private readonly formEvents = toSignal(this.documentForm.events, { initialValue: null });
+  isSubmitDisabled = computed(() => {
+    this.formEvents();
+    return this.isSubmitting() || this.documentForm.invalid;
+  });
 
   // OpenAPI enum options & UI label dictionaries
   readonly natureOptions = Object.values(EnrollmentDocumentRequest.NatureEnum);
@@ -150,8 +153,11 @@ export class EnrollmentDocumentComponent implements OnInit {
 
   readonly errorMessages: Record<string, string> = {
     DOCUMENTS_ENROLLMENT_DOCUMENT_LABEL_ALREADY_EXISTS: 'Un document avec ce libellé existe déjà.',
+    DOCUMENTS_ENROLLMENT_DOCUMENT_LABEL_AR_ALREADY_EXISTS:
+      'Un document avec ce libellé en arabe existe déjà.',
     DOCUMENT_LABEL_ALREADY_EXISTS: 'Un document avec ce libellé existe déjà.',
     DOCUMENTS_ENROLLMENT_DOCUMENT_CODE_ALREADY_EXISTS: 'Un document avec ce code existe déjà.',
+    DOCUMENTS_ENROLLMENT_DOCUMENT_CODE_IMMUTABLE: 'Le code du document ne peut pas être modifié.',
     DOCUMENTS_ENROLLMENT_DOCUMENT_NOT_FOUND: 'Le document demandé est introuvable.',
     DOCUMENT_NOT_FOUND: 'Le document demandé est introuvable.',
     DOCUMENTS_LEVEL_NOT_FOUND: 'Un ou plusieurs niveaux sélectionnés sont introuvables.',
@@ -166,9 +172,10 @@ export class EnrollmentDocumentComponent implements OnInit {
     DOCUMENTS_CODE_REQUIRED: 'Le code du document est requis.',
     DOCUMENTS_CODE_SIZE_EXCEEDED: 'Le code ne doit pas dépasser 50 caractères.',
     DOCUMENTS_CODE_INVALID_FORMAT:
-      'Le code ne doit contenir que des lettres, des chiffres et des underscores.',
+      'Le code doit commencer par une lettre ou un chiffre et ne contenir que des lettres, des chiffres et des underscores.',
     DOCUMENTS_QUANTITY_REQUIRED: 'La quantité est requise.',
     DOCUMENTS_QUANTITY_MUST_BE_POSITIVE: 'La quantité doit être strictement positive.',
+    DOCUMENTS_QUANTITY_MAX_EXCEEDED: 'La quantité ne doit pas dépasser 20.',
     DOCUMENTS_NATURE_REQUIRED: 'La nature du document est requise.',
     DOCUMENTS_CONDITION_REQUIRED: 'La condition du document est requise.',
     DOCUMENTS_MANDATORY_REQUIRED: 'Le caractère obligatoire du document est requis.',
@@ -180,7 +187,8 @@ export class EnrollmentDocumentComponent implements OnInit {
       required: 'Le code du document est requis.',
       minlength: 'Le code doit contenir au moins 2 caractères.',
       maxlength: 'Le code ne doit pas dépasser 50 caractères.',
-      pattern: 'Le code ne doit contenir que des lettres, chiffres, espaces ou underscores.'
+      pattern:
+        'Le code doit commencer par une lettre ou un chiffre et ne contenir que des lettres, chiffres, espaces ou underscores.'
     },
     label: {
       required: 'Le nom du document est requis.',
@@ -194,7 +202,8 @@ export class EnrollmentDocumentComponent implements OnInit {
     },
     quantity: {
       required: 'La quantité est requise.',
-      min: "La quantité doit être d'au moins 1."
+      min: "La quantité doit être d'au moins 1.",
+      max: 'La quantité ne doit pas dépasser 20.'
     }
   };
 
@@ -378,19 +387,20 @@ export class EnrollmentDocumentComponent implements OnInit {
 
     this.isSubmitting.set(true);
 
-    if (this.isEditMode()) {
-      const updateRequest: EnrollmentDocumentUpdateRequest = {
-        label: raw.label,
-        labelAr: raw.labelAr,
-        quantity: raw.quantity,
-        nature: raw.nature,
-        condition: raw.condition,
-        levelIds: sanitizedLevelIds as unknown as Set<number>,
-        mandatory: raw.mandatory
-      };
+    const requestPayload: EnrollmentDocumentRequest = {
+      code: raw.code,
+      label: raw.label,
+      labelAr: raw.labelAr,
+      quantity: raw.quantity,
+      nature: raw.nature,
+      condition: raw.condition,
+      levelIds: sanitizedLevelIds as unknown as Set<number>,
+      mandatory: raw.mandatory
+    };
 
+    if (this.isEditMode()) {
       this.documentService
-        .updateDocument(this.selectedDocId()!, updateRequest)
+        .updateDocument(this.selectedDocId()!, requestPayload)
         .pipe(finalize(() => this.isSubmitting.set(false)))
         .subscribe({
           next: () => {
@@ -403,19 +413,8 @@ export class EnrollmentDocumentComponent implements OnInit {
           }
         });
     } else {
-      const createRequest: EnrollmentDocumentRequest = {
-        code: raw.code,
-        label: raw.label,
-        labelAr: raw.labelAr,
-        quantity: raw.quantity,
-        nature: raw.nature,
-        condition: raw.condition,
-        levelIds: sanitizedLevelIds as unknown as Set<number>,
-        mandatory: raw.mandatory
-      };
-
       this.documentService
-        .createDocument(createRequest)
+        .createDocument(requestPayload)
         .pipe(finalize(() => this.isSubmitting.set(false)))
         .subscribe({
           next: () => {
@@ -569,7 +568,7 @@ export class EnrollmentDocumentComponent implements OnInit {
       return null;
     }
 
-    const errorPriority = ['required', 'minlength', 'maxlength', 'pattern', 'min'];
+    const errorPriority = ['required', 'minlength', 'maxlength', 'pattern', 'min', 'max'];
     for (const key of errorPriority) {
       if (control.hasError(key) && messages[key]) {
         return messages[key]!;

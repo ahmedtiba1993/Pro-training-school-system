@@ -111,7 +111,7 @@
           >
             <option value="0">Toutes les Spécialités</option>
             @for (train of filterTrainings(); track train.id) {
-            <option [value]="train.specialtyId">{{ train.specialtyLabel }}</option>
+            <option [value]="train.id">{{ train.specialtyLabel }}</option>
             }
           </select>
           @if (isFilterTrainingsLoading()) {
@@ -149,12 +149,12 @@
     </div>
     } @else {
     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-      @for (subject of filteredSubjects(); track subject.id) {
+      @for (subject of subjects(); track subject.id) {
       <div
         class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow flex flex-col group overflow-hidden"
       >
-        <div class="p-5 border-b border-slate-100 flex justify-between items-start bg-slate-50/30">
-          <div class="pr-2">
+        <div class="p-5 border-b border-slate-100 flex flex-wrap justify-between items-start gap-3 bg-slate-50/30">
+          <div class="min-w-40 flex-1 pr-2">
             <div class="flex items-center gap-2 mb-1.5 flex-wrap">
               <span
                 class="px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded text-[10px] font-bold uppercase tracking-widest border border-indigo-100"
@@ -187,18 +187,23 @@
             <h3 class="font-bold text-slate-800 text-lg leading-tight">{{ subject.name }}</h3>
           </div>
 
-          <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+          <div
+            class="subject-card-actions flex flex-wrap items-center gap-1.5 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity"
+          >
             <!-- VIEW PDF -->
             @if (subject.pdfFilePath) {
             <button
+              type="button"
               (click)="downloadPdf(subject.id!)"
               title="Consulter le programme (PDF)"
+              [attr.aria-label]="'Consulter le programme (PDF) : ' + subject.name"
               [disabled]="pdfActionState()?.id === subject.id"
-              class="p-1.5 text-blue-500 hover:text-blue-700 hover:bg-blue-50 bg-white border border-slate-200 rounded-lg shadow-sm transition-colors disabled:opacity-50"
+              class="subject-action-btn inline-flex items-center justify-center p-1.5 text-blue-500 hover:text-blue-700 hover:bg-blue-50 bg-white border border-slate-200 rounded-lg shadow-sm transition-colors disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
             >
               @if (pdfActionState()?.id === subject.id && pdfActionState()?.type === 'downloading')
               {
               <svg
+                aria-hidden="true"
                 class="animate-spin w-3.5 h-3.5"
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"
@@ -220,6 +225,7 @@
               </svg>
               } @else {
               <svg
+                aria-hidden="true"
                 xmlns="http://www.w3.org/2000/svg"
                 viewBox="0 0 24 24"
                 fill="none"
@@ -240,14 +246,22 @@
             }
 
             <!-- UPLOAD PDF -->
+            @if (subject.status !== 'ARCHIVED') {
             <button
+              type="button"
               (click)="triggerFileUpload(subject.id!)"
               [title]="subject.pdfFilePath ? 'Mettre à jour le fichier PDF' : 'Ajouter un PDF'"
+              [attr.aria-label]="
+                (subject.pdfFilePath ? 'Mettre à jour le fichier PDF' : 'Ajouter un PDF') +
+                ' : ' +
+                subject.name
+              "
               [disabled]="pdfActionState()?.id === subject.id"
-              class="p-1.5 text-purple-500 hover:text-purple-700 hover:bg-purple-50 bg-white border border-slate-200 rounded-lg shadow-sm transition-colors disabled:opacity-50"
+              class="subject-action-btn inline-flex items-center justify-center p-1.5 text-purple-500 hover:text-purple-700 hover:bg-purple-50 bg-white border border-slate-200 rounded-lg shadow-sm transition-colors disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
             >
               @if (pdfActionState()?.id === subject.id && pdfActionState()?.type === 'uploading') {
               <svg
+                aria-hidden="true"
                 class="animate-spin w-3.5 h-3.5"
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"
@@ -269,6 +283,7 @@
               </svg>
               } @else {
               <svg
+                aria-hidden="true"
                 xmlns="http://www.w3.org/2000/svg"
                 viewBox="0 0 24 24"
                 fill="none"
@@ -284,14 +299,19 @@
               </svg>
               }
             </button>
+            }
 
             <!-- ACTIVATE -->
-            @if (subject.status !== 'ACTIVE') {
+            @if (subject.status === 'DRAFT') {
             <button
+              type="button"
               (click)="promptStatusChange(subject.id, 'ACTIVE')"
-              class="p-1.5 text-emerald-500 hover:text-emerald-700 hover:bg-emerald-50 bg-white border border-slate-200 rounded-lg shadow-sm"
+              title="Activer la matière"
+              [attr.aria-label]="'Activer la matière : ' + subject.name"
+              class="subject-action-btn inline-flex items-center justify-center p-1.5 text-emerald-500 hover:text-emerald-700 hover:bg-emerald-50 bg-white border border-slate-200 rounded-lg shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
             >
               <svg
+                aria-hidden="true"
                 xmlns="http://www.w3.org/2000/svg"
                 viewBox="0 0 24 24"
                 fill="none"
@@ -305,12 +325,16 @@
                 <polyline points="22 4 12 14.01 9 11.01"></polyline>
               </svg>
             </button>
-            } @if (subject.status !== 'ARCHIVED') {
+            } @if (subject.status === 'ACTIVE') {
             <button
+              type="button"
               (click)="promptStatusChange(subject.id, 'ARCHIVED')"
-              class="p-1.5 text-amber-500 hover:text-amber-700 hover:bg-amber-50 bg-white border border-slate-200 rounded-lg shadow-sm"
+              title="Archiver la matière"
+              [attr.aria-label]="'Archiver la matière : ' + subject.name"
+              class="subject-action-btn inline-flex items-center justify-center p-1.5 text-amber-500 hover:text-amber-700 hover:bg-amber-50 bg-white border border-slate-200 rounded-lg shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
             >
               <svg
+                aria-hidden="true"
                 xmlns="http://www.w3.org/2000/svg"
                 viewBox="0 0 24 24"
                 fill="none"
@@ -328,12 +352,16 @@
             }
 
             <!-- EDIT -->
+            @if (subject.status !== 'ARCHIVED') {
             <button
+              type="button"
               (click)="openEditModal(subject)"
               title="Modifier la matière"
-              class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 bg-white border border-slate-200 rounded-lg shadow-sm transition-colors"
+              [attr.aria-label]="'Modifier la matière : ' + subject.name"
+              class="subject-action-btn inline-flex items-center justify-center p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 bg-white border border-slate-200 rounded-lg shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
             >
               <svg
+                aria-hidden="true"
                 xmlns="http://www.w3.org/2000/svg"
                 viewBox="0 0 24 24"
                 fill="none"
@@ -346,6 +374,35 @@
                 <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
               </svg>
             </button>
+            }
+
+            <!-- DELETE DRAFT -->
+            @if (subject.status === 'DRAFT') {
+            <button
+              type="button"
+              (click)="promptDeleteSubject(subject)"
+              title="Supprimer le brouillon"
+              [attr.aria-label]="'Supprimer le brouillon : ' + subject.name"
+              class="subject-action-btn inline-flex items-center justify-center p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 bg-white border border-slate-200 rounded-lg shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+            >
+              <svg
+                aria-hidden="true"
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="w-3.5 h-3.5"
+              >
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                <line x1="10" y1="11" x2="10" y2="17"></line>
+                <line x1="14" y1="11" x2="14" y2="17"></line>
+              </svg>
+            </button>
+            }
           </div>
         </div>
 
@@ -480,6 +537,16 @@
       </div>
       }
     </div>
+    @if (totalElements() > 0) {
+    <div class="mt-8 rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
+      <app-pagination
+        [currentPage]="currentPage()"
+        [total]="totalElements()"
+        [limit]="pageSize()"
+        (changePage)="onPageChange($event)"
+      ></app-pagination>
+    </div>
+    }
     }
   </div>
 
@@ -551,9 +618,12 @@
       <button
         type="button"
         (click)="closeModal()"
-        class="text-slate-400 hover:text-slate-600 transition-colors bg-white p-1.5 rounded-lg border border-slate-200 shadow-sm focus:outline-none focus:ring-2 focus:ring-slate-200"
+        title="Fermer"
+        aria-label="Fermer la modale"
+        class="subject-action-btn inline-flex items-center justify-center text-slate-400 hover:text-slate-600 transition-colors bg-white p-1.5 rounded-lg border border-slate-200 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
       >
         <svg
+          aria-hidden="true"
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 24 24"
           fill="none"
@@ -596,49 +666,37 @@
     </div>
     }
 
-    <form [formGroup]="subjectForm" (ngSubmit)="onSubmitModal()">
+    <form novalidate [formGroup]="subjectForm" (ngSubmit)="onSubmitModal()">
       <div class="p-6 space-y-6">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
-          <div class="sm:col-span-2">
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-5">
+          <div class="sm:col-span-7">
             <label
+              for="subjectName"
               class="block text-[10px] font-bold text-slate-500 uppercase mb-1.5 tracking-wider"
             >Nom de la matière</label
             >
             <input
+              id="subjectName"
               type="text"
               formControlName="name"
+              required
+              [attr.aria-invalid]="isNameControlInvalid() ? 'true' : 'false'"
+              [attr.aria-describedby]="getNameAriaDescribedBy()"
               placeholder="Ex: Algorithmique Avancée..."
               class="w-full px-4 py-2.5 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all shadow-sm"
-              [class.border-red-400]="
-                subjectForm.get('name')?.invalid && subjectForm.get('name')?.touched
-              "
-              [class.border-slate-200]="
-                !(subjectForm.get('name')?.invalid && subjectForm.get('name')?.touched)
-              "
+              [class.border-red-400]="isNameControlInvalid()"
+              [class.border-slate-200]="!isNameControlInvalid()"
             />
-          </div>
-          <div>
-            <label
-              class="block text-[10px] font-bold text-slate-500 uppercase mb-1.5 tracking-wider"
-            >Code / Réf</label
+            @let nameControl = subjectForm.controls.name;
+            @if (isNameControlInvalid()) {
+            <p
+              id="subject-name-error"
+              class="mt-1.5 text-[11px] font-medium text-red-600 flex items-start gap-1"
             >
-            <input
-              type="text"
-              formControlName="code"
-              placeholder="Ex: INFO_ALGO"
-              class="w-full px-4 py-2.5 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 uppercase transition-all shadow-sm disabled:bg-slate-50 disabled:text-slate-400 disabled:border-slate-200"
-              [class.border-red-400]="
-                subjectForm.get('code')?.invalid && subjectForm.get('code')?.touched
-              "
-              [class.border-slate-200]="
-                !(subjectForm.get('code')?.invalid && subjectForm.get('code')?.touched)
-              "
-            />
-            @if (subjectForm.get('code')?.hasError('notUnique')) {
-            <p class="mt-1.5 text-[11px] font-medium text-red-500 flex items-center gap-1">
               <svg
+                aria-hidden="true"
                 xmlns="http://www.w3.org/2000/svg"
-                class="w-3 h-3"
+                class="w-3.5 h-3.5 shrink-0 mt-0.5"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -648,8 +706,93 @@
               >
                 <circle cx="12" cy="12" r="10"></circle>
                 <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
               </svg>
-              Code indisponible.
+              <span>
+                @if (nameControl.hasError('notUnique')) {
+                Ce nom existe déjà dans cette formation.
+                } @else if (nameControl.hasError('serverError')) {
+                {{ nameControl.getError('serverError') }}
+                } @else if (nameControl.hasError('required')) {
+                Le nom de la matière est requis.
+                } @else if (nameControl.hasError('minlength')) {
+                Le nom doit contenir au moins 2 caractères.
+                } @else if (nameControl.hasError('maxlength')) {
+                Le nom ne doit pas dépasser 255 caractères.
+                }
+              </span>
+            </p>
+            }
+          </div>
+          <div class="sm:col-span-5">
+            <div class="flex items-baseline justify-between gap-2 mb-1.5">
+              <label
+                for="subjectCode"
+                class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider"
+              >
+                Code / Réf
+                @if (!isEditMode()) {
+                <span aria-hidden="true" class="text-red-500">*</span>
+                }
+              </label>
+              @if (!isEditMode()) {
+              <span id="subject-code-hint" class="text-[10px] text-slate-500">
+                2–50 : A-Z, 0-9, _ -
+              </span>
+              }
+            </div>
+            <input
+              id="subjectCode"
+              type="text"
+              formControlName="code"
+              required
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              (blur)="normalizeCodeInput()"
+              [attr.aria-invalid]="isCodeControlInvalid() ? 'true' : 'false'"
+              [attr.aria-describedby]="getCodeAriaDescribedBy()"
+              placeholder="Ex: INFO_ALGO"
+              class="w-full px-4 py-2.5 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 uppercase transition-all shadow-sm disabled:bg-slate-50 disabled:text-slate-400 disabled:border-slate-200"
+              [class.border-red-400]="isCodeControlInvalid()"
+              [class.border-slate-200]="!isCodeControlInvalid()"
+            />
+            @let codeControl = subjectForm.controls.code;
+            @if (isCodeControlInvalid()) {
+            <p
+              id="subject-code-error"
+              class="mt-1.5 text-[11px] font-medium text-red-600 flex items-start gap-1"
+            >
+              <svg
+                aria-hidden="true"
+                xmlns="http://www.w3.org/2000/svg"
+                class="w-3.5 h-3.5 shrink-0 mt-0.5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+              <span>
+                @if (codeControl.hasError('notUnique')) {
+                Ce code est déjà utilisé.
+                } @else if (codeControl.hasError('serverError')) {
+                {{ codeControl.getError('serverError') }}
+                } @else if (codeControl.hasError('required')) {
+                Le code de la matière est requis.
+                } @else if (codeControl.hasError('minlength')) {
+                Le code doit contenir au moins 2 caractères.
+                } @else if (codeControl.hasError('maxlength')) {
+                Le code ne doit pas dépasser 50 caractères.
+                } @else if (codeControl.hasError('pattern')) {
+                Code invalide : utilisez uniquement A-Z, 0-9, _ ou -.
+                }
+              </span>
             </p>
             }
           </div>
@@ -699,7 +842,9 @@
               >
                 <option [ngValue]="0">Sélectionner une spécialité...</option>
                 @for (train of availableTrainings(); track train.id) {
-                <option [ngValue]="train.id">{{ train.specialtyLabel }}</option>
+                <option [ngValue]="train.id">
+                  {{ train.specialtyLabel }}{{ train.status === 'DRAFT' ? ' (Brouillon)' : '' }}
+                </option>
                 }
               </select>
               @if (isTrainingsLoading()) {
@@ -755,6 +900,50 @@
         </div>
         }
 
+        <div>
+          <label
+            for="subjectDescription"
+            class="block text-[10px] font-bold text-slate-500 uppercase mb-1.5 tracking-wider"
+          >
+            Description
+            <span class="font-normal text-slate-400 normal-case">(optionnelle, max 5000 car.)</span>
+          </label>
+          <textarea
+            id="subjectDescription"
+            formControlName="description"
+            rows="3"
+            [attr.aria-invalid]="isDescriptionControlInvalid() ? 'true' : 'false'"
+            [attr.aria-describedby]="getDescriptionAriaDescribedBy()"
+            placeholder="Ex: Objectifs pédagogiques, prérequis et contenu principal..."
+            class="w-full px-4 py-2.5 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all shadow-sm resize-y"
+            [class.border-red-400]="isDescriptionControlInvalid()"
+            [class.border-slate-200]="!isDescriptionControlInvalid()"
+          ></textarea>
+          @if (isDescriptionControlInvalid()) {
+          <p
+            id="subject-description-error"
+            class="mt-1.5 text-[11px] font-medium text-red-600 flex items-start gap-1"
+          >
+            <svg
+              aria-hidden="true"
+              xmlns="http://www.w3.org/2000/svg"
+              class="w-3.5 h-3.5 shrink-0 mt-0.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+            <span>La description ne doit pas dépasser 5000 caractères.</span>
+          </p>
+          }
+        </div>
+
         <div class="bg-slate-50 p-5 rounded-xl border border-slate-100">
           <h4 class="text-xs font-bold text-slate-700 mb-4 flex items-center gap-2">
             <svg
@@ -777,88 +966,156 @@
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label
+                for="subjectDefaultCoefficient"
                 class="block text-[10px] font-bold text-slate-500 uppercase mb-1.5 tracking-wider"
               >Coefficient par défaut</label
               >
               <input
+                id="subjectDefaultCoefficient"
                 type="number"
                 formControlName="defaultCoefficient"
-                step="0.5"
+                step="0.01"
                 min="0.5"
-                placeholder="Ex: 3"
+                max="20"
+                required
+                placeholder="Ex: 2"
+                [attr.aria-invalid]="isCoefficientControlInvalid() ? 'true' : 'false'"
+                [attr.aria-describedby]="getCoefficientAriaDescribedBy()"
                 class="w-full px-4 py-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all text-center font-bold text-slate-700 shadow-sm"
-                [class.border-red-400]="
-                  subjectForm.get('defaultCoefficient')?.invalid &&
-                  subjectForm.get('defaultCoefficient')?.touched
-                "
-                [class.border-slate-200]="
-                  !(
-                    subjectForm.get('defaultCoefficient')?.invalid &&
-                    subjectForm.get('defaultCoefficient')?.touched
-                  )
-                "
+                [class.border-red-400]="isCoefficientControlInvalid()"
+                [class.border-slate-200]="!isCoefficientControlInvalid()"
               />
+              @let coefControl = subjectForm.controls.defaultCoefficient;
+              @if (isCoefficientControlInvalid()) {
+              <p id="default-coefficient-error" class="mt-1 text-[11px] font-medium text-red-600">
+                @if (coefControl.hasError('serverError')) {
+                {{ coefControl.getError('serverError') }}
+                } @else if (coefControl.hasError('required')) {
+                Le coefficient par défaut est requis.
+                } @else if (coefControl.hasError('min')) {
+                Le coefficient doit être &ge; 0,5.
+                } @else if (coefControl.hasError('max')) {
+                Le coefficient ne doit pas dépasser 20.
+                } @else if (coefControl.hasError('precision')) {
+                Maximum 2 décimales autorisées.
+                }
+              </p>
+              }
             </div>
             <div>
               <label
+                for="subjectTheoryHours"
                 class="block text-[10px] font-bold text-indigo-500 uppercase mb-1.5 tracking-wider"
               >Heures de Cours</label
               >
               <div class="relative">
                 <input
+                  id="subjectTheoryHours"
                   type="number"
                   formControlName="theoryHours"
                   step="1"
                   min="0"
+                  max="1000"
                   placeholder="Ex: 2"
+                  [attr.aria-invalid]="isHoursControlInvalid('theoryHours') ? 'true' : 'false'"
+                  [attr.aria-describedby]="getHoursAriaDescribedBy('theoryHours')"
                   class="w-full px-4 py-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all shadow-sm"
-                  [class.border-red-400]="
-                    subjectForm.get('theoryHours')?.invalid &&
-                    subjectForm.get('theoryHours')?.touched
-                  "
-                  [class.border-indigo-200]="
-                    !(
-                      subjectForm.get('theoryHours')?.invalid &&
-                      subjectForm.get('theoryHours')?.touched
-                    )
-                  "
+                  [class.border-red-400]="isHoursControlInvalid('theoryHours')"
+                  [class.border-indigo-200]="!isHoursControlInvalid('theoryHours')"
                 />
                 <span
+                  aria-hidden="true"
                   class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-indigo-400"
                 >h</span
                 >
               </div>
+              @if (
+                subjectForm.controls.theoryHours.invalid &&
+                subjectForm.controls.theoryHours.touched
+              ) {
+              <p id="theory-hours-error" class="mt-1 text-[11px] font-medium text-red-600">
+                @if (subjectForm.controls.theoryHours.hasError('required')) {
+                Les heures de cours sont requises.
+                } @else if (subjectForm.controls.theoryHours.hasError('min')) {
+                Les heures de cours doivent être &ge; 0.
+                } @else if (subjectForm.controls.theoryHours.hasError('max')) {
+                Les heures de cours ne doivent pas dépasser 1000 h.
+                }
+              </p>
+              }
             </div>
             <div>
               <label
+                for="subjectPracticalHours"
                 class="block text-[10px] font-bold text-blue-500 uppercase mb-1.5 tracking-wider"
               >Heures de TD/TP</label
               >
               <div class="relative">
                 <input
+                  id="subjectPracticalHours"
                   type="number"
                   formControlName="practicalHours"
                   step="1"
                   min="0"
+                  max="1000"
                   placeholder="Ex: 1"
+                  [attr.aria-invalid]="isHoursControlInvalid('practicalHours') ? 'true' : 'false'"
+                  [attr.aria-describedby]="getHoursAriaDescribedBy('practicalHours')"
                   class="w-full px-4 py-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all shadow-sm"
-                  [class.border-red-400]="
-                    subjectForm.get('practicalHours')?.invalid &&
-                    subjectForm.get('practicalHours')?.touched
-                  "
-                  [class.border-blue-200]="
-                    !(
-                      subjectForm.get('practicalHours')?.invalid &&
-                      subjectForm.get('practicalHours')?.touched
-                    )
-                  "
+                  [class.border-red-400]="isHoursControlInvalid('practicalHours')"
+                  [class.border-blue-200]="!isHoursControlInvalid('practicalHours')"
                 />
                 <span
+                  aria-hidden="true"
                   class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-blue-400"
                 >h</span
                 >
               </div>
+              @if (
+                subjectForm.controls.practicalHours.invalid &&
+                subjectForm.controls.practicalHours.touched
+              ) {
+              <p id="practical-hours-error" class="mt-1 text-[11px] font-medium text-red-600">
+                @if (subjectForm.controls.practicalHours.hasError('required')) {
+                Les heures de TD/TP sont requises.
+                } @else if (subjectForm.controls.practicalHours.hasError('min')) {
+                Les heures de TD/TP doivent être &ge; 0.
+                } @else if (subjectForm.controls.practicalHours.hasError('max')) {
+                Les heures de TD/TP ne doivent pas dépasser 1000 h.
+                }
+              </p>
+              }
             </div>
+          </div>
+          @if (shouldShowTotalHoursError()) {
+          <p
+            id="hours-total-error"
+            class="mt-3 text-xs font-medium text-red-600 flex items-center gap-1.5"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+              class="w-4 h-4 shrink-0"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+            Le volume horaire total (Cours + TD/TP) doit être supérieur à 0 h.
+          </p>
+          }
+          <div class="sr-only" aria-live="polite">
+            {{
+              shouldShowTotalHoursError()
+                ? 'Le volume horaire total (Cours + TD/TP) doit être supérieur à 0 h.'
+                : ''
+            }}
           </div>
         </div>
       </div>
@@ -922,6 +1179,7 @@
 
 <!-- STATUS CONFIRMATION MODAL -->
 @if (confirmModalState().isOpen) {
+@let isActivateConfirm = confirmModalState().newStatus === 'ACTIVE';
 <div
   class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[60] flex items-center justify-center p-4 overflow-y-auto"
 >
@@ -930,14 +1188,12 @@
   >
     <div class="p-6 pt-8">
       <div
-        class="mx-auto w-16 h-16 rounded-full flex items-center justify-center mb-4"
-        [ngClass]="
-          confirmModalState().newStatus === 'ACTIVE'
-            ? 'bg-emerald-100 text-emerald-600'
-            : 'bg-amber-100 text-amber-600'
+        [class]="
+          'mx-auto w-16 h-16 rounded-full flex items-center justify-center mb-4 ' +
+          (isActivateConfirm ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600')
         "
       >
-        @if (confirmModalState().newStatus === 'ACTIVE') {
+        @if (isActivateConfirm) {
         <svg
           xmlns="http://www.w3.org/2000/svg"
           class="w-8 h-8"
@@ -971,21 +1227,16 @@
         }
       </div>
       <h3 class="text-xl font-bold text-slate-800 mb-2">
-        Confirmer {{ confirmModalState().newStatus === 'ACTIVE' ? "l'activation" : "l'archivage" }}
+        Confirmer {{ isActivateConfirm ? "l'activation" : "l'archivage" }}
       </h3>
       <p class="text-slate-500 text-sm">
         Êtes-vous sûr de vouloir
-        <strong
-          [ngClass]="
-            confirmModalState().newStatus === 'ACTIVE' ? 'text-emerald-600' : 'text-amber-600'
-          "
-        >
-          {{ confirmModalState().newStatus === 'ACTIVE' ? 'activer' : 'archiver' }}
+        <strong [class]="isActivateConfirm ? 'text-emerald-600' : 'text-amber-600'">
+          {{ isActivateConfirm ? 'activer' : 'archiver' }}
         </strong>
         cette matière ? <br/>
-        @if (confirmModalState().newStatus === 'ACTIVE') { Elle sera de nouveau visible dans les
-        affectations et programmes. } @else { Elle n'apparaîtra plus dans les nouvelles
-        affectations. }
+        @if (isActivateConfirm) { Elle sera disponible dans les affectations et programmes. }
+        @else { Elle n'apparaîtra plus dans les nouvelles affectations. }
       </p>
     </div>
     <div class="p-4 bg-slate-50 border-t border-slate-100 flex gap-3">
@@ -999,11 +1250,11 @@
       <button
         (click)="confirmStatusChange()"
         [disabled]="isUpdatingStatus()"
-        class="flex-1 py-2.5 text-white rounded-xl text-sm font-bold shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50 outline-none"
-        [ngClass]="
-          confirmModalState().newStatus === 'ACTIVE'
+        [class]="
+          'flex-1 py-2.5 text-white rounded-xl text-sm font-bold shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50 outline-none ' +
+          (isActivateConfirm
             ? 'bg-emerald-600 hover:bg-emerald-700 focus:ring-2 focus:ring-emerald-500/50'
-            : 'bg-amber-500 hover:bg-amber-600 focus:ring-2 focus:ring-amber-500/50'
+            : 'bg-amber-500 hover:bg-amber-600 focus:ring-2 focus:ring-amber-500/50')
         "
       >
         @if (isUpdatingStatus()) {
@@ -1028,6 +1279,87 @@
           ></path>
         </svg>
         Traitement... } @else { Confirmer }
+      </button>
+    </div>
+  </div>
+</div>
+}
+
+<!-- DELETE DRAFT CONFIRMATION MODAL -->
+@if (deleteModalState().isOpen) {
+<div
+  class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[60] flex items-center justify-center p-4 overflow-y-auto"
+>
+  <div
+    class="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden my-auto transform transition-all text-center"
+  >
+    <div class="p-6 pt-8">
+      <div
+        class="mx-auto w-16 h-16 rounded-full flex items-center justify-center mb-4 bg-red-100 text-red-600"
+      >
+        <svg
+          aria-hidden="true"
+          xmlns="http://www.w3.org/2000/svg"
+          class="w-8 h-8"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          <line x1="10" y1="11" x2="10" y2="17"></line>
+          <line x1="14" y1="11" x2="14" y2="17"></line>
+        </svg>
+      </div>
+      <h3 class="text-xl font-bold text-slate-800 mb-2">Supprimer le brouillon</h3>
+      <p class="text-slate-500 text-sm">
+        Êtes-vous sûr de vouloir supprimer définitivement le brouillon
+        <strong class="text-red-600">{{ deleteModalState().subjectName }}</strong> ?
+        <br />
+        Cette action est irréversible.
+      </p>
+    </div>
+    <div class="p-4 bg-slate-50 border-t border-slate-100 flex gap-3">
+      <button
+        type="button"
+        (click)="closeDeleteModal()"
+        [disabled]="isDeleting()"
+        class="flex-1 py-2.5 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 rounded-xl transition-colors disabled:opacity-50 outline-none focus:ring-2 focus:ring-slate-300"
+      >
+        Annuler
+      </button>
+      <button
+        type="button"
+        (click)="confirmDeleteSubject()"
+        [disabled]="isDeleting()"
+        class="flex-1 py-2.5 text-white rounded-xl text-sm font-bold shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50 outline-none bg-red-600 hover:bg-red-700 focus:ring-2 focus:ring-red-500/50"
+      >
+        @if (isDeleting()) {
+        <svg
+          aria-hidden="true"
+          class="animate-spin h-4 w-4 text-white"
+          xmlns="http://www.w3.org/2000/svg"
+          fill="none"
+          viewBox="0 0 24 24"
+        >
+          <circle
+            class="opacity-25"
+            cx="12"
+            cy="12"
+            r="10"
+            stroke="currentColor"
+            stroke-width="4"
+          ></circle>
+          <path
+            class="opacity-75"
+            fill="currentColor"
+            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+          ></path>
+        </svg>
+        Suppression... } @else { Supprimer }
       </button>
     </div>
   </div>

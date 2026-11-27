@@ -16,6 +16,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import tools.jackson.databind.exc.InvalidFormatException;
 import tools.jackson.databind.exc.MismatchedInputException;
 
@@ -156,6 +157,13 @@ public class GlobalExceptionHandler {
     ApiResponse<Void> response =
         ApiResponse.error("User account is temporarily suspended", "ACCOUNT_SUSPENDED");
     return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
+  }
+
+  @ExceptionHandler(MaxUploadSizeExceededException.class)
+  public ResponseEntity<ApiResponse<Void>> handleMaxUploadSizeExceeded(
+      MaxUploadSizeExceededException ex) {
+    ApiResponse<Void> response = ApiResponse.error("CORE_FILE_TOO_LARGE", "CORE_FILE_TOO_LARGE");
+    return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE).body(response);
   }
 
   /** Catcher for EXPIRED CREDENTIALS status (isCredentialsNonExpired = false) */

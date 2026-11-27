@@ -9,7 +9,6 @@ import com.tiba.pts.modules.academicyear.repository.AcademicYearRepository;
 import com.tiba.pts.modules.classmanagement.repository.ClassGroupRepository;
 import com.tiba.pts.modules.documents.domain.entity.EnrollmentDocument;
 import com.tiba.pts.modules.documents.dto.request.EnrollmentDocumentRequest;
-import com.tiba.pts.modules.documents.dto.request.EnrollmentDocumentUpdateRequest;
 import com.tiba.pts.modules.documents.dto.response.EnrollmentDocumentResponse;
 import com.tiba.pts.modules.documents.dto.response.EnrollmentDocumentSimpleResponse;
 import com.tiba.pts.modules.documents.mapper.EnrollmentDocumentMapper;
@@ -40,9 +39,10 @@ public class EnrollmentDocumentService {
 
   @Transactional
   public Long addDocument(EnrollmentDocumentRequest request) {
-    validateDocumentUniqueness(request.label(), request.code(), null);
+    validateDocumentUniqueness(request.label(), request.labelAr(), request.code(), null);
 
     EnrollmentDocument document = mapper.toEntity(request);
+    document.setIsActive(false);
     document.setLevels(resolveLevels(request.levelIds()));
 
     return documentRepository.save(document).getId();
@@ -73,7 +73,7 @@ public class EnrollmentDocumentService {
   }
 
   @Transactional
-  public Long update(Long id, EnrollmentDocumentUpdateRequest request) {
+  public Long update(Long id, EnrollmentDocumentRequest request) {
 
     EnrollmentDocument document =
         documentRepository
@@ -81,7 +81,11 @@ public class EnrollmentDocumentService {
             .orElseThrow(
                 () -> new ResourceNotFoundException("DOCUMENTS_ENROLLMENT_DOCUMENT_NOT_FOUND"));
 
-    validateDocumentUniqueness(request.label(), null, id);
+    if (document.getCode() != null && !document.getCode().equalsIgnoreCase(request.code())) {
+      throw new BusinessValidationException("DOCUMENTS_ENROLLMENT_DOCUMENT_CODE_IMMUTABLE");
+    }
+
+    validateDocumentUniqueness(request.label(), request.labelAr(), null, id);
 
     mapper.updateEntityFromRequest(request, document);
     document.setLevels(resolveLevels(request.levelIds()));
@@ -89,7 +93,6 @@ public class EnrollmentDocumentService {
     EnrollmentDocument updatedDocument = documentRepository.save(document);
     return updatedDocument.getId();
   }
-
 
   @Transactional(readOnly = true)
   public List<EnrollmentDocumentResponse> getDocumentsByLevelId(Long levelId) {
@@ -166,7 +169,7 @@ public class EnrollmentDocumentService {
     return new HashSet<>(levels);
   }
 
-  private void validateDocumentUniqueness(String label, String code, Long id) {
+  private void validateDocumentUniqueness(String label, String labelAr, String code, Long id) {
     boolean labelExists =
         (id == null)
             ? documentRepository.existsByLabelIgnoreCase(label)
@@ -174,6 +177,16 @@ public class EnrollmentDocumentService {
 
     if (labelExists) {
       throw new EntityAlreadyExistsException("DOCUMENTS_ENROLLMENT_DOCUMENT_LABEL_ALREADY_EXISTS");
+    }
+
+    boolean labelArExists =
+        (id == null)
+            ? documentRepository.existsByLabelArIgnoreCase(labelAr)
+            : documentRepository.existsByLabelArIgnoreCaseAndIdNot(labelAr, id);
+
+    if (labelArExists) {
+      throw new EntityAlreadyExistsException(
+          "DOCUMENTS_ENROLLMENT_DOCUMENT_LABEL_AR_ALREADY_EXISTS");
     }
 
     if (id == null && documentRepository.existsByCodeIgnoreCase(code)) {

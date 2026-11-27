@@ -109,62 +109,101 @@ class EnrollmentDocumentRequestValidationTest {
   }
 
   @Test
-  @DisplayName("Should pass validation for valid EnrollmentDocumentUpdateRequest")
-  void updateRequest_whenValid_shouldHaveNoViolations() {
-    EnrollmentDocumentUpdateRequest request =
-        new EnrollmentDocumentUpdateRequest(
+  @DisplayName("Should pass validation when EnrollmentDocumentRequest quantity is 20")
+  void createRequest_whenQuantityIs20_shouldHaveNoViolations() {
+    EnrollmentDocumentRequest request =
+        new EnrollmentDocumentRequest(
             "Acte de naissance",
             "شهادة الميلاد",
+            "ACT_NAIS",
+            20,
+            DocumentNature.ORIGINAL,
+            DocumentCondition.ALL_REGISTRATIONS,
+            Set.of(1L),
+            true);
+
+    Set<ConstraintViolation<EnrollmentDocumentRequest>> violations = validator.validate(request);
+
+    assertThat(violations).isEmpty();
+  }
+
+  @Test
+  @DisplayName("Should pass validation when code is normalized from lowercase and spaces")
+  void createRequest_whenCodeIsNormalizedFromLowercaseAndSpaces_shouldHaveNoViolations() {
+    EnrollmentDocumentRequest request =
+        new EnrollmentDocumentRequest(
+            "Extrait de naissance",
+            "مضمون ولادة",
+            " extrait naissance ",
             1,
             DocumentNature.ORIGINAL,
             DocumentCondition.ALL_REGISTRATIONS,
             Set.of(1L),
             true);
 
-    Set<ConstraintViolation<EnrollmentDocumentUpdateRequest>> violations =
-        validator.validate(request);
+    Set<ConstraintViolation<EnrollmentDocumentRequest>> violations = validator.validate(request);
 
     assertThat(violations).isEmpty();
+    assertThat(request.code()).isEqualTo("EXTRAIT_NAISSANCE");
   }
 
   @Test
-  @DisplayName("Should fail validation when EnrollmentDocumentUpdateRequest levelIds contains null")
-  void updateRequest_whenLevelIdsContainsNull_shouldFailWithLevelIdRequired() {
-    Set<Long> levelIds = new HashSet<>(Arrays.asList(1L, null));
-    EnrollmentDocumentUpdateRequest request =
-        new EnrollmentDocumentUpdateRequest(
+  @DisplayName("Should fail validation when EnrollmentDocumentRequest code contains only underscores")
+  void createRequest_whenCodeHasOnlyUnderscores_shouldFailWithCodeInvalidFormat() {
+    EnrollmentDocumentRequest request =
+        new EnrollmentDocumentRequest(
             "Acte de naissance",
             "شهادة الميلاد",
+            "___",
             1,
             DocumentNature.ORIGINAL,
             DocumentCondition.ALL_REGISTRATIONS,
-            levelIds,
+            Set.of(1L),
             true);
 
-    Set<ConstraintViolation<EnrollmentDocumentUpdateRequest>> violations =
-        validator.validate(request);
+    Set<ConstraintViolation<EnrollmentDocumentRequest>> violations = validator.validate(request);
 
     assertThat(violations)
-        .anyMatch(v -> v.getMessage().equals("DOCUMENTS_LEVEL_ID_REQUIRED"));
+        .anyMatch(v -> v.getMessage().equals("DOCUMENTS_CODE_INVALID_FORMAT"));
   }
 
   @Test
-  @DisplayName("Should fail validation when EnrollmentDocumentUpdateRequest levelIds is empty")
-  void updateRequest_whenLevelIdsIsEmpty_shouldFailWithLevelIdsRequired() {
-    EnrollmentDocumentUpdateRequest request =
-        new EnrollmentDocumentUpdateRequest(
+  @DisplayName("Should fail validation when EnrollmentDocumentRequest code starts with underscore")
+  void createRequest_whenCodeStartsWithUnderscore_shouldFailWithCodeInvalidFormat() {
+    EnrollmentDocumentRequest request =
+        new EnrollmentDocumentRequest(
             "Acte de naissance",
             "شهادة الميلاد",
+            " _abc",
             1,
             DocumentNature.ORIGINAL,
             DocumentCondition.ALL_REGISTRATIONS,
-            Set.of(),
+            Set.of(1L),
             true);
 
-    Set<ConstraintViolation<EnrollmentDocumentUpdateRequest>> violations =
-        validator.validate(request);
+    Set<ConstraintViolation<EnrollmentDocumentRequest>> violations = validator.validate(request);
 
     assertThat(violations)
-        .anyMatch(v -> v.getMessage().equals("DOCUMENTS_LEVEL_IDS_REQUIRED"));
+        .anyMatch(v -> v.getMessage().equals("DOCUMENTS_CODE_INVALID_FORMAT"));
+  }
+
+  @Test
+  @DisplayName("Should fail validation when EnrollmentDocumentRequest quantity exceeds 20")
+  void createRequest_whenQuantityExceeds20_shouldFailWithQuantityMaxExceeded() {
+    EnrollmentDocumentRequest request =
+        new EnrollmentDocumentRequest(
+            "Acte de naissance",
+            "شهادة الميلاد",
+            "ACT_NAIS",
+            21,
+            DocumentNature.ORIGINAL,
+            DocumentCondition.ALL_REGISTRATIONS,
+            Set.of(1L),
+            true);
+
+    Set<ConstraintViolation<EnrollmentDocumentRequest>> violations = validator.validate(request);
+
+    assertThat(violations)
+        .anyMatch(v -> v.getMessage().equals("DOCUMENTS_QUANTITY_MAX_EXCEEDED"));
   }
 }

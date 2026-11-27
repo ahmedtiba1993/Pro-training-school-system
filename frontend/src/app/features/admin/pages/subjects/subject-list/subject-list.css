@@ -1,0 +1,17 @@
+.subject-action-btn {
+  min-block-size: 1.75rem;
+  min-inline-size: 1.75rem;
+}
+
+@media (hover: none) {
+  .subject-card-actions {
+    opacity: 1;
+  }
+}
+
+@media (pointer: coarse) {
+  .subject-action-btn {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
+}

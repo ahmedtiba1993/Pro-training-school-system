@@ -3,6 +3,14 @@ spring:
     name: backend
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
+  data:
+    web:
+      pageable:
+        max-page-size: 100
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 12MB
   flyway:
     enabled: true
     locations: classpath:db/migration

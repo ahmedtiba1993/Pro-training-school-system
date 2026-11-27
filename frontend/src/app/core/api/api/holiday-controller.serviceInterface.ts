@@ -45,13 +45,6 @@ export interface HolidayControllerServiceInterface {
     /**
      * 
      * 
-     * @endpoint get /api/v1/holidays/all
-     */
-    getAllHolidaysUnpaged(extraHttpRequestParams?: any): Observable<ApiResponseListHolidayResponse>;
-
-    /**
-     * 
-     * 
      * @endpoint get /api/v1/holidays/academic-year/{academicYearId}
      * @param academicYearId 
      */

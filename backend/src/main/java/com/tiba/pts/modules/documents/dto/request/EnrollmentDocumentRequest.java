@@ -2,6 +2,7 @@ package com.tiba.pts.modules.documents.dto.request;
 
 import com.tiba.pts.modules.documents.domain.enums.DocumentCondition;
 import com.tiba.pts.modules.documents.domain.enums.DocumentNature;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -22,11 +23,12 @@ public record EnrollmentDocumentRequest(
 
     @NotBlank(message = "DOCUMENTS_CODE_REQUIRED")
     @Size(max = 50, message = "DOCUMENTS_CODE_SIZE_EXCEEDED")
-    @Pattern(regexp = "^[a-zA-Z0-9_]+$", message = "DOCUMENTS_CODE_INVALID_FORMAT")
+    @Pattern(regexp = "^[A-Z0-9][A-Z0-9_]*$", message = "DOCUMENTS_CODE_INVALID_FORMAT")
     String code,
 
     @NotNull(message = "DOCUMENTS_QUANTITY_REQUIRED")
     @Positive(message = "DOCUMENTS_QUANTITY_MUST_BE_POSITIVE")
+    @Max(value = 20, message = "DOCUMENTS_QUANTITY_MAX_EXCEEDED")
     Integer quantity,
 
     @NotNull(message = "DOCUMENTS_NATURE_REQUIRED")

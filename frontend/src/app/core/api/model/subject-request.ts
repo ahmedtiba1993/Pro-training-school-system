@@ -15,8 +15,7 @@ export interface SubjectRequest {
     description?: string;
     theoryHours: number;
     practicalHours: number;
-    defaultCoefficient?: number;
-    pdfFilePath?: string;
+    defaultCoefficient: number;
     trainingId: number;
 }
 

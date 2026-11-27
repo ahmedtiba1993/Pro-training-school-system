@@ -172,6 +172,7 @@ model/api-response-page-response-financial-contract-list-response.ts
 model/api-response-page-response-payment-transaction-response.ts
 model/api-response-page-response-student-attendance-record-response.ts
 model/api-response-page-response-student-list-response.ts
+model/api-response-page-response-subject-response.ts
 model/api-response-page-response-teacher-response.ts
 model/api-response-page-response-training-response.ts
 model/api-response-page-response-user-response.ts
@@ -223,7 +224,6 @@ model/default-period-response.ts
 model/enrollment-document-request.ts
 model/enrollment-document-response.ts
 model/enrollment-document-simple-response.ts
-model/enrollment-document-update-request.ts
 model/enrollment-list-response.ts
 model/enrollment-request.ts
 model/enrollment-response.ts
@@ -264,6 +264,7 @@ model/page-response-financial-contract-list-response.ts
 model/page-response-payment-transaction-response.ts
 model/page-response-student-attendance-record-response.ts
 model/page-response-student-list-response.ts
+model/page-response-subject-response.ts
 model/page-response-teacher-response.ts
 model/page-response-training-response.ts
 model/page-response-user-response.ts
@@ -318,6 +319,7 @@ model/subject-info.ts
 model/subject-request.ts
 model/subject-response.ts
 model/subject-short-response.ts
+model/subject-update-request.ts
 model/submitted-document-request.ts
 model/submitted-document-response.ts
 model/teacher-filtre-request.ts

@@ -32,3 +32,4 @@ export namespace AcademicCalendarResponse {
     export type StatusEnum = typeof StatusEnum[keyof typeof StatusEnum];
 }
 
+

@@ -14,6 +14,10 @@ public interface EnrollmentDocumentRepository extends JpaRepository<EnrollmentDo
 
   boolean existsByLabelIgnoreCaseAndIdNot(String label, Long id);
 
+  boolean existsByLabelArIgnoreCase(String labelAr);
+
+  boolean existsByLabelArIgnoreCaseAndIdNot(String labelAr, Long id);
+
   boolean existsByCodeIgnoreCase(String code);
 
   @EntityGraph(attributePaths = {"levels"})
