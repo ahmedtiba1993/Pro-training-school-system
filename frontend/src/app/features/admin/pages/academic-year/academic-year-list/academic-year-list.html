@@ -4,7 +4,7 @@
     class="bg-white border-b border-slate-100 px-6 py-4 flex items-center justify-between sticky top-0 z-10"
   >
     <div class="flex items-center gap-4">
-      <h1 class="text-2xl font-bold text-slate-800">Années Scolaires</h1>
+      <h1 class="text-2xl font-bold text-slate-800">Années de Formation</h1>
     </div>
 
     <button
@@ -248,10 +248,10 @@
             </tr>
             }
 
-            <!-- Itération sur les années -->
+            <!-- Iterate over academic years -->
             @for (year of academicYears(); track year.id) {
             <tr class="hover:bg-slate-50/50 transition-colors group">
-              <!-- LABEL (Cliquable) + BADGE DÉFAUT -->
+              <!-- LABEL (Clickable) + DEFAULT BADGE -->
               <td class="px-6 py-4 transition-colors">
                 <div class="flex items-center gap-3">
                   <a
@@ -456,7 +456,7 @@
                 <button
                   (click)="openDeleteModal(year)"
                   class="text-slate-400 hover:text-rose-600 transition-colors p-2 rounded-lg hover:bg-rose-50"
-                  title="Supprimer l'année scolaire"
+                  title="Supprimer l'année de formation"
                 >
                   <svg
                     class="w-4 h-4"
@@ -478,7 +478,7 @@
             } @empty { @if (!isLoading()) {
             <tr>
               <td colspan="5" class="px-6 py-12 text-center text-slate-500">
-                Aucune année scolaire n'a été trouvée.
+                Aucune année de formation n'a été trouvée.
               </td>
             </tr>
             } }
@@ -1043,7 +1043,7 @@
       </div>
       <h3 class="text-xl font-bold text-slate-800 mb-2">Confirmer l'avancement</h3>
       <p class="text-slate-600 mb-8 leading-relaxed">
-        Voulez-vous vraiment passer l'année scolaire
+        Voulez-vous vraiment passer l'année de formation
         <strong class="text-slate-800">{{ selectedYearDetails()?.label }}</strong> au statut
         <span
           class="inline-block px-2 py-1 bg-indigo-50 text-indigo-700 rounded-md font-black mx-1 uppercase tracking-wide text-xs border border-indigo-100"

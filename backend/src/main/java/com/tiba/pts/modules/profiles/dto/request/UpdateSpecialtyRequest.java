@@ -1,13 +1,15 @@
 package com.tiba.pts.modules.profiles.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
-import lombok.Data;
 
-@Data
-public class UpdateSpecialtyRequest {
+public record UpdateSpecialtyRequest(
+    @NotBlank(message = "SPECIALTY_LABEL_REQUIRED") String label, String description) {
 
-  @NotBlank(message = "SPECIALTY_LABEL_REQUIRED")
-  private String label;
-
-  private String description;
+  public UpdateSpecialtyRequest {
+    label = label != null ? label.trim() : null;
+    if (description != null) {
+      String trimmed = description.trim();
+      description = trimmed.isEmpty() ? null : trimmed;
+    }
+  }
 }

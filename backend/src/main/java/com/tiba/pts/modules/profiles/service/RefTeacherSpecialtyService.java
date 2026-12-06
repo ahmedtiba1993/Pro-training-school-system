@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -31,30 +32,32 @@ public class RefTeacherSpecialtyService {
 
   @Transactional
   public Long createSpecialty(RefTeacherSpecialtyRequest request) {
-    if (specialtyRepository.existsByCode(request.getCode())) {
+    String normalizedCode = request.code().trim().toUpperCase(Locale.ROOT);
+    String normalizedLabel = request.label().trim();
+    if (specialtyRepository.existsByCodeIgnoreCase(normalizedCode)) {
       throw new EntityAlreadyExistsException("SPECIALTY_CODE_ALREADY_EXISTS");
     }
-    if (specialtyRepository.existsByLabel(request.getLabel())) {
+    if (specialtyRepository.existsByLabelIgnoreCase(normalizedLabel)) {
       throw new EntityAlreadyExistsException("SPECIALTY_LABEL_ALREADY_EXISTS");
     }
 
     RefTeacherSpecialty specialty = specialtyMapper.toEntity(request);
+    specialty.setCode(normalizedCode);
+    specialty.setLabel(normalizedLabel);
+    if (specialty.getDescription() != null) {
+      String trimmedDesc = specialty.getDescription().trim();
+      specialty.setDescription(trimmedDesc.isEmpty() ? null : trimmedDesc);
+    }
     RefTeacherSpecialty savedSpecialty = specialtyRepository.save(specialty);
 
-    return specialtyMapper.toResponse(savedSpecialty).getId();
+    return savedSpecialty.getId();
   }
 
   @Transactional(readOnly = true)
   public List<RefTeacherSpecialtyResponse> getAllSpecialtiesWithCount(String keyword) {
-    List<RefTeacherSpecialty> specialties;
-
-    // check if a search parameter has been provided
-    if (keyword != null && !keyword.isBlank()) {
-      specialties = specialtyRepository.findByLabelContainingIgnoreCase(keyword.trim());
-    } else {
-      specialties = specialtyRepository.findAll();
-    }
-
+    String cleanKeyword = (keyword != null && !keyword.isBlank()) ? keyword.trim() : null;
+    List<RefTeacherSpecialtyRepository.SpecialtyWithActiveTeacherCount> specialties =
+        specialtyRepository.findAllWithActiveTeacherCount(cleanKeyword, TeacherStatus.ACTIVE);
     return specialtyMapper.toResponseList(specialties);
   }
 
@@ -66,9 +69,9 @@ public class RefTeacherSpecialtyService {
 
   @Transactional(readOnly = true)
   public RefTeacherSpecialtyResponse getSpecialtyById(Long id) {
-    RefTeacherSpecialty specialty =
+    RefTeacherSpecialtyRepository.SpecialtyWithActiveTeacherCount specialty =
         specialtyRepository
-            .findById(id)
+            .findByIdWithActiveTeacherCount(id, TeacherStatus.ACTIVE)
             .orElseThrow(() -> new ResourceNotFoundException("SPECIALTY_NOT_FOUND"));
     return specialtyMapper.toResponse(specialty);
   }
@@ -81,18 +84,24 @@ public class RefTeacherSpecialtyService {
             .findById(id)
             .orElseThrow(() -> new ResourceNotFoundException("SPECIALTY_NOT_FOUND"));
 
-    // Verify if the new label already exists on another row
-    if (specialtyRepository.existsByLabelAndIdNot(request.getLabel(), id)) {
+    // Verify if the new label already exists on another row (trimmed, case-insensitive)
+    String normalizedLabel = request.label().trim();
+    if (specialtyRepository.existsByLabelIgnoreCaseAndIdNot(normalizedLabel, id)) {
       throw new EntityAlreadyExistsException("SPECIALTY_LABEL_ALREADY_EXISTS");
     }
 
+    String normalizedDescription =
+        (request.description() != null && !request.description().isBlank())
+            ? request.description().trim()
+            : null;
+
     // Mutation of editable fields and saving
-    specialty.setLabel(request.getLabel());
-    specialty.setDescription(request.getDescription());
+    specialty.setLabel(normalizedLabel);
+    specialty.setDescription(normalizedDescription);
 
     RefTeacherSpecialty updatedSpecialty = specialtyRepository.save(specialty);
 
-    return specialtyMapper.toResponse(updatedSpecialty).getId();
+    return updatedSpecialty.getId();
   }
 
   @Transactional(readOnly = true)

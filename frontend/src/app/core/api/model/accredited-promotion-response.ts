@@ -18,12 +18,13 @@ export interface AccreditedPromotionResponse {
     status?: AccreditedPromotionResponse.StatusEnum;
     registrationFee?: number;
     tuitionFee?: number;
-    registrationDeadline?: string;
+    capacity?: number;
+    enrollmentCount?: number;
     registrationOpeningDate?: string;
+    registrationDeadline?: string;
     trainingId?: number;
     trainingLabel?: string;
     specialityLabel?: string;
-    enrollmentCount?: number;
     academicYearId?: number;
     academicYearLabel?: string;
 }

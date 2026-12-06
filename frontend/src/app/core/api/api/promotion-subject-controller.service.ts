@@ -53,12 +53,12 @@ export class PromotionSubjectControllerService extends BaseService implements Pr
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public create(promotionSubjectRequest: PromotionSubjectRequest, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<ApiResponseLong>;
-    public create(promotionSubjectRequest: PromotionSubjectRequest, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ApiResponseLong>>;
-    public create(promotionSubjectRequest: PromotionSubjectRequest, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ApiResponseLong>>;
-    public create(promotionSubjectRequest: PromotionSubjectRequest, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public createPromotionSubject(promotionSubjectRequest: PromotionSubjectRequest, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<ApiResponseLong>;
+    public createPromotionSubject(promotionSubjectRequest: PromotionSubjectRequest, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ApiResponseLong>>;
+    public createPromotionSubject(promotionSubjectRequest: PromotionSubjectRequest, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ApiResponseLong>>;
+    public createPromotionSubject(promotionSubjectRequest: PromotionSubjectRequest, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         if (promotionSubjectRequest === null || promotionSubjectRequest === undefined) {
-            throw new Error('Required parameter promotionSubjectRequest was null or undefined when calling create.');
+            throw new Error('Required parameter promotionSubjectRequest was null or undefined when calling createPromotionSubject.');
         }
 
         let localVarHeaders = this.defaultHeaders;

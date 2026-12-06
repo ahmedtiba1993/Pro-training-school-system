@@ -11,9 +11,6 @@ import java.util.List;
 public interface PromotionSubjectMapper {
 
   @Mapping(source = "subject.name", target = "subjectName")
-  @Mapping(source = "subject.theoryHours", target = "theoryHours")
-  @Mapping(source = "subject.practicalHours", target = "practicalHours")
-  @Mapping(source = "subject.totalHours", target = "totalHours")
   PromotionSubjectResponse toResponse(PromotionSubject promotionSubject);
 
   /**

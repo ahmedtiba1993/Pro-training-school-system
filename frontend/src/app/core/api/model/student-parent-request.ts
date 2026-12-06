@@ -12,10 +12,9 @@ import { ParentRequest } from './parent-request';
 
 export interface StudentParentRequest { 
     link: StudentParentRequest.LinkEnum;
+    isLegalGuardian?: boolean;
     existingParentId?: number;
     parent?: ParentRequest;
-    legalGuardian?: boolean;
-    isLegalGuardian?: boolean;
 }
 export namespace StudentParentRequest {
     export const LinkEnum = {

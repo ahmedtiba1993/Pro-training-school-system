@@ -81,6 +81,12 @@ export class StudentProfileComponent implements OnInit {
           theme: 'bg-fuchsia-50/30 border-fuchsia-100',
           iconTheme: 'bg-fuchsia-50 text-fuchsia-600 border-fuchsia-100'
         };
+      case 'OTHER':
+        return {
+          label: 'Autre tuteur',
+          theme: 'bg-slate-50 border-slate-200',
+          iconTheme: 'bg-white text-slate-600 border-slate-200'
+        };
       default:
         return {
           label: link || 'Autre',
@@ -105,23 +111,28 @@ export class StudentProfileComponent implements OnInit {
     }
   }
 
-  getResidenceLabel(residence: string | undefined): string {
-    if (residence === 'URBAN') return 'Urbain';
-    if (residence === 'RURAL') return 'Rural';
-    if (residence === 'WITH_BOTH_PARENTS') return 'Chez les deux parents';
-    return residence || 'Non précisé';
+  getResidenceLabel(residence: StudentResponse.ResidenceEnum | string | undefined): string {
+    if (!residence) return 'Non précisé';
+    const labels: Record<StudentResponse.ResidenceEnum, string> = {
+      WITH_BOTH_PARENTS: 'Avec les deux parents',
+      WITH_FATHER_ONLY: 'Avec le père uniquement',
+      WITH_MOTHER_ONLY: 'Avec la mère uniquement',
+      WITH_RELATIVES: 'Avec des proches'
+    };
+    return labels[residence as StudentResponse.ResidenceEnum] ?? residence;
   }
 
-  getParentsSituationLabel(situation: string | undefined): string {
-    switch (situation) {
-      case 'MARRIED':
-        return 'Mariés';
-      case 'DIVORCED':
-        return 'Divorcés';
-      case 'LIVING_TOGETHER':
-        return 'Vivent ensemble';
-      default:
-        return situation || 'Non précisée';
-    }
+  getParentsSituationLabel(
+    situation: StudentResponse.ParentsSituationEnum | string | undefined
+  ): string {
+    if (!situation) return 'Non précisée';
+    const labels: Record<StudentResponse.ParentsSituationEnum, string> = {
+      LIVING_TOGETHER: 'Vivent ensemble',
+      SEPARATED: 'Séparés / Divorcés',
+      FATHER_DECEASED: 'Père décédé',
+      MOTHER_DECEASED: 'Mère décédée',
+      BOTH_DECEASED: 'Les deux décédés'
+    };
+    return labels[situation as StudentResponse.ParentsSituationEnum] ?? situation;
   }
 }

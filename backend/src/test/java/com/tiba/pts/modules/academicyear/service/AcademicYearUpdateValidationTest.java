@@ -10,7 +10,6 @@ import com.tiba.pts.modules.academicyear.repository.AcademicYearRepository;
 import com.tiba.pts.modules.academicyear.repository.ExamSessionRepository;
 import com.tiba.pts.modules.academicyear.repository.HolidayRepository;
 import com.tiba.pts.modules.academicyear.repository.PeriodRepository;
-import com.tiba.pts.modules.trainingsession.service.AccreditedPromotionService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -45,9 +44,6 @@ class AcademicYearUpdateValidationTest {
 
   @Mock
   private ExamSessionRepository examSessionRepository;
-
-  @Mock
-  private AccreditedPromotionService accreditedPromotionService;
 
   @InjectMocks
   private AcademicYearService academicYearService;
@@ -348,8 +344,6 @@ class AcademicYearUpdateValidationTest {
 
       assertEquals(yearId, resultId);
       verify(academicYearRepository).save(year);
-      verify(accreditedPromotionService)
-          .syncDatesWithAcademicYear(yearId, request.startDate(), request.endDate());
     }
 
     @Test
@@ -415,7 +409,6 @@ class AcademicYearUpdateValidationTest {
       academicYearService.updateAcademicYear(yearId, request);
 
       verify(academicYearRepository).save(year);
-      verify(accreditedPromotionService).syncDatesWithAcademicYear(yearId, request.startDate(), request.endDate());
     }
   }
 }

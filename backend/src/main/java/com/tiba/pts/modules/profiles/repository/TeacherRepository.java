@@ -5,7 +5,6 @@ import com.tiba.pts.modules.profiles.domain.enums.ContractType;
 import com.tiba.pts.modules.profiles.domain.enums.TeacherStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -22,33 +21,29 @@ public interface TeacherRepository extends JpaRepository<Teacher, Long> {
 
   boolean existsByCin(String cin);
 
-  @EntityGraph(attributePaths = {"specialties"})
-  Page<Teacher> findAll(Pageable pageable);
-
-  @Query("SELECT MAX(t.code) FROM Teacher t WHERE t.code LIKE :prefix%")
-  String findMaxCodeByPrefix(@Param("prefix") String prefix);
-
   long countByStatus(TeacherStatus status);
 
   @Query(
-      "SELECT DISTINCT t FROM Teacher t "
-          + "LEFT JOIN t.specialties s "
+      "SELECT t.id FROM Teacher t "
           + "WHERE (:status IS NULL OR t.status = :status) "
           + "AND (:contractType IS NULL OR t.contractType = :contractType) "
-          + "AND (:specialtyId IS NULL OR s.id = :specialtyId) "
+          + "AND (:specialtyId IS NULL OR EXISTS ("
+          + "SELECT 1 FROM t.specialties s WHERE s.id = :specialtyId)) "
           + "AND (:keyword IS NULL OR :keyword = '' OR "
           + "LOWER(t.firstName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR "
           + "LOWER(t.lastName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR "
           + "LOWER(t.phone) LIKE LOWER(CONCAT('%', :keyword, '%')) OR "
           + "LOWER(t.cin) LIKE LOWER(CONCAT('%', :keyword, '%')) OR "
           + "LOWER(t.code) LIKE LOWER(CONCAT('%', :keyword, '%')))")
-  @EntityGraph(attributePaths = {"specialties"})
-  Page<Teacher> searchTeachers(
+  Page<Long> searchTeacherIds(
       @Param("keyword") String keyword,
       @Param("specialtyId") Long specialtyId,
       @Param("contractType") ContractType contractType,
       @Param("status") TeacherStatus status,
       Pageable pageable);
+
+  @Query("SELECT DISTINCT t FROM Teacher t LEFT JOIN FETCH t.specialties WHERE t.id IN :ids")
+  List<Teacher> findAllWithSpecialtiesByIdIn(@Param("ids") List<Long> ids);
 
   boolean existsByPhone(String phone);
 

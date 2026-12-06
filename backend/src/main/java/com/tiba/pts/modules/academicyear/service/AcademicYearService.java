@@ -9,6 +9,8 @@ import com.tiba.pts.modules.academicyear.domain.entity.Holiday;
 import com.tiba.pts.modules.academicyear.domain.entity.ExamSession;
 import com.tiba.pts.modules.academicyear.domain.entity.Period;
 import com.tiba.pts.modules.academicyear.domain.enums.YearStatus;
+import com.tiba.pts.modules.academicyear.domain.event.AcademicYearStatusChangedEvent;
+import com.tiba.pts.modules.academicyear.domain.event.BeforeAcademicYearDeleteEvent;
 import com.tiba.pts.modules.academicyear.dto.request.AcademicYearRequest;
 import com.tiba.pts.modules.academicyear.dto.response.AcademicCalendarResponse;
 import com.tiba.pts.modules.academicyear.dto.response.AcademicYearResponse;
@@ -20,8 +22,8 @@ import com.tiba.pts.modules.academicyear.repository.HolidayRepository;
 import com.tiba.pts.modules.academicyear.domain.enums.SessionType;
 import com.tiba.pts.modules.academicyear.repository.ExamSessionRepository;
 import com.tiba.pts.modules.academicyear.repository.PeriodRepository;
-import com.tiba.pts.modules.trainingsession.service.AccreditedPromotionService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -43,7 +45,7 @@ public class AcademicYearService {
   private final PeriodRepository periodRepository;
   private final HolidayRepository holidayRepository;
   private final ExamSessionRepository examSessionRepository;
-  private final AccreditedPromotionService accreditedPromotionService;
+  private final ApplicationEventPublisher eventPublisher;
 
   /** Creates a new academic year. */
   @Transactional
@@ -128,12 +130,6 @@ public class AcademicYearService {
     academicYearMapper.updateEntityFromRequest(request, existingYear);
     AcademicYear savedYear = academicYearRepository.save(existingYear);
 
-    // 7. Synchronize attached promotions if dates changed
-    if (datesChanged) {
-      accreditedPromotionService.syncDatesWithAcademicYear(
-          savedYear.getId(), savedYear.getStartDate(), savedYear.getEndDate());
-    }
-
     return savedYear.getId();
   }
 
@@ -164,9 +160,7 @@ public class AcademicYearService {
       throw new BusinessValidationException("ACADEMIC_YEAR_CANNOT_DELETE_HAS_HOLIDAYS");
     }
 
-    if (accreditedPromotionService.hasPromotionsForAcademicYear(id)) {
-      throw new BusinessValidationException("ACADEMIC_YEAR_CANNOT_BE_DELETED_HAS_PROMOTIONS");
-    }
+    eventPublisher.publishEvent(new BeforeAcademicYearDeleteEvent(id));
 
     academicYearRepository.delete(academicYear);
   }
@@ -221,7 +215,7 @@ public class AcademicYearService {
     }
     academicYearRepository.save(targetYear);
 
-    accreditedPromotionService.syncStatusWithAcademicYear(id, newStatus);
+    eventPublisher.publishEvent(new AcademicYearStatusChangedEvent(id, newStatus));
   }
 
   /** Toggles the lock status of an academic year. */

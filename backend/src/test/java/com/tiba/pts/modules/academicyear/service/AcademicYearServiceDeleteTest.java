@@ -4,18 +4,19 @@ import com.tiba.pts.core.exception.BusinessValidationException;
 import com.tiba.pts.core.exception.ResourceNotFoundException;
 import com.tiba.pts.modules.academicyear.domain.entity.AcademicYear;
 import com.tiba.pts.modules.academicyear.domain.enums.YearStatus;
+import com.tiba.pts.modules.academicyear.domain.event.BeforeAcademicYearDeleteEvent;
 import com.tiba.pts.modules.academicyear.mapper.AcademicYearMapper;
 import com.tiba.pts.modules.academicyear.repository.AcademicYearRepository;
 import com.tiba.pts.modules.academicyear.repository.ExamSessionRepository;
 import com.tiba.pts.modules.academicyear.repository.HolidayRepository;
 import com.tiba.pts.modules.academicyear.repository.PeriodRepository;
-import com.tiba.pts.modules.trainingsession.service.AccreditedPromotionService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.Optional;
 
@@ -39,7 +40,7 @@ class AcademicYearServiceDeleteTest {
   private HolidayRepository holidayRepository;
 
   @Mock
-  private AccreditedPromotionService accreditedPromotionService;
+  private ApplicationEventPublisher eventPublisher;
 
   @InjectMocks
   private AcademicYearService academicYearService;
@@ -56,10 +57,10 @@ class AcademicYearServiceDeleteTest {
 
     when(academicYearRepository.findById(yearId)).thenReturn(Optional.of(year));
     when(periodRepository.existsByAcademicYearId(yearId)).thenReturn(false);
-    when(accreditedPromotionService.hasPromotionsForAcademicYear(yearId)).thenReturn(false);
 
     academicYearService.deleteAcademicYear(yearId);
 
+    verify(eventPublisher).publishEvent(new BeforeAcademicYearDeleteEvent(yearId));
     verify(academicYearRepository).delete(year);
   }
 
@@ -177,7 +178,9 @@ class AcademicYearServiceDeleteTest {
 
     when(academicYearRepository.findById(yearId)).thenReturn(Optional.of(year));
     when(periodRepository.existsByAcademicYearId(yearId)).thenReturn(false);
-    when(accreditedPromotionService.hasPromotionsForAcademicYear(yearId)).thenReturn(true);
+    doThrow(new BusinessValidationException("ACADEMIC_YEAR_CANNOT_BE_DELETED_HAS_PROMOTIONS"))
+        .when(eventPublisher)
+        .publishEvent(new BeforeAcademicYearDeleteEvent(yearId));
 
     BusinessValidationException ex = assertThrows(
         BusinessValidationException.class,

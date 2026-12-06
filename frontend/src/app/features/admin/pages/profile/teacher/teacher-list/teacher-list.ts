@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal, computed } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import {
   FormBuilder,
   FormGroup,
@@ -7,18 +7,37 @@ import {
   FormControl
 } from '@angular/forms';
 import { DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 
 import { TeacherControllerService } from '../../../../../../core/api/api/teacher-controller.service';
 import { RefTeacherSpecialtyControllerService } from '../../../../../../core/api/api/ref-teacher-specialty-controller.service';
 import { TeacherResponse } from '../../../../../../core/api/model/teacher-response';
 import { RefTeacherSpecialtySimpleResponse } from '../../../../../../core/api/model/ref-teacher-specialty-simple-response';
 import { TeacherRequest } from '../../../../../../core/api/model/teacher-request';
+import { TeacherFiltreRequest } from '../../../../../../core/api/model/teacher-filtre-request';
 import { PaginationComponent } from '../../../../../../shared/components/pagination/pagination';
+import { ModalDialogComponent } from '../../../../../../shared/components/modal-dialog/modal-dialog';
+import { ToastService } from '../../../../../../shared/services/toast.service';
+import { InitialsPipe } from '../../../../../../shared/pipes/initials.pipe';
+import {
+  TeacherContractPipe,
+  TeacherDegreePipe,
+  TeacherStatusPipe
+} from '../../../../../../shared/pipes/teacher-display.pipes';
 
 @Component({
   selector: 'app-teacher-list',
   standalone: true,
-  imports: [ReactiveFormsModule, DatePipe, PaginationComponent],
+  imports: [
+    ReactiveFormsModule,
+    DatePipe,
+    PaginationComponent,
+    ModalDialogComponent,
+    InitialsPipe,
+    TeacherStatusPipe,
+    TeacherContractPipe,
+    TeacherDegreePipe
+  ],
   templateUrl: './teacher-list.html',
   styleUrls: ['./teacher-list.css']
 })
@@ -26,6 +45,7 @@ export class TeacherList implements OnInit {
   private teacherService = inject(TeacherControllerService);
   private specialtyService = inject(RefTeacherSpecialtyControllerService);
   private fb = inject(FormBuilder);
+  private readonly toastService = inject(ToastService);
 
   // === GLOBAL STATE ===
   teachers = signal<TeacherResponse[]>([]);
@@ -43,9 +63,11 @@ export class TeacherList implements OnInit {
   isModalOpen = signal<boolean>(false);
   isSubmitting = signal<boolean>(false);
   errorMessage = signal<string | null>(null);
+  statusErrorMessage = signal<string | null>(null);
 
-  // Signal pour différencier Création (null) et Édition (ID du prof)
+  // Signal to distinguish Create (null) from Edit (teacher ID)
   editingTeacherId = signal<number | null>(null);
+  selectedSpecialtyIds = signal<ReadonlySet<number>>(new Set());
 
   isDetailsModalOpen = signal<boolean>(false);
   isDetailsLoading = signal<boolean>(false);
@@ -57,7 +79,7 @@ export class TeacherList implements OnInit {
   // === FORMS ===
   filterForm: FormGroup;
   createForm: FormGroup;
-  statusControl: FormControl;
+  statusControl: FormControl<TeacherResponse.StatusEnum | null>;
 
   constructor() {
     this.filterForm = this.fb.group({
@@ -75,13 +97,15 @@ export class TeacherList implements OnInit {
       cin: ['', Validators.required],
       gender: ['MALE', Validators.required],
       contractType: ['CDI', Validators.required],
-      status: ['ONBOARDING', Validators.required],
       hireDate: ['', Validators.required],
       degree: ['ENGINEERING_DEGREE', Validators.required],
       specialtyIds: [[], Validators.required]
     });
 
-    this.statusControl = this.fb.control('', Validators.required);
+    this.statusControl = this.fb.control<TeacherResponse.StatusEnum | null>(
+      null,
+      Validators.required
+    );
   }
 
   ngOnInit(): void {
@@ -99,15 +123,16 @@ export class TeacherList implements OnInit {
   // === API DATA LOADING ===
   loadSpecialties(): void {
     this.specialtyService.getAllTeacherSpecialtiesSimple().subscribe({
-      next: (res: any) => this.specialties.set(res.data || [])
+      next: res => this.specialties.set(res.data ?? []),
+      error: () => this.toastService.error('Impossible de charger la liste des spécialités.')
     });
   }
 
   loadActiveCount(): void {
     this.isActiveCountLoading.set(true);
     this.teacherService.getActiveTeachersCount().subscribe({
-      next: (res: any) => {
-        this.activeTeachersCount.set(res.data || 0);
+      next: res => {
+        this.activeTeachersCount.set(res.data ?? 0);
         this.isActiveCountLoading.set(false);
       },
       error: () => this.isActiveCountLoading.set(false)
@@ -118,9 +143,9 @@ export class TeacherList implements OnInit {
     this.isLoading.set(true);
     const filters = this.filterForm.value;
 
-    const filtreRequest = {
+    const filtreRequest: TeacherFiltreRequest = {
       keyword: filters.keyword || undefined,
-      specialtyId: filters.specialtyId || undefined,
+      specialtyId: filters.specialtyId ? Number(filters.specialtyId) : undefined,
       contractType: filters.contractType || undefined,
       status: filters.status || undefined
     };
@@ -128,13 +153,16 @@ export class TeacherList implements OnInit {
     this.teacherService
       .getAllTeachers(filtreRequest, this.currentPage(), this.pageSize())
       .subscribe({
-        next: (res: any) => {
+        next: res => {
           const pageData = res.data;
-          this.teachers.set(pageData.content || []);
-          this.totalElements.set(res?.data?.totalElements || 0);
+          this.teachers.set(pageData?.content ?? []);
+          this.totalElements.set(pageData?.totalElements ?? 0);
           this.isLoading.set(false);
         },
-        error: () => this.isLoading.set(false)
+        error: () => {
+          this.isLoading.set(false);
+          this.toastService.error('Impossible de charger la liste des formateurs.');
+        }
       });
   }
 
@@ -146,11 +174,11 @@ export class TeacherList implements OnInit {
   // === MODAL MANAGEMENT (CREATE & EDIT) ===
   openModal(): void {
     this.errorMessage.set(null);
-    this.editingTeacherId.set(null); // Mode Création
+    this.editingTeacherId.set(null); // Create mode
+    this.selectedSpecialtyIds.set(new Set());
     this.createForm.reset({
       gender: 'MALE',
       contractType: 'CDI',
-      status: 'ONBOARDING',
       degree: 'ENGINEERING_DEGREE',
       specialtyIds: []
     });
@@ -159,15 +187,15 @@ export class TeacherList implements OnInit {
 
   openEditModal(teacher: TeacherResponse): void {
     this.errorMessage.set(null);
-    this.editingTeacherId.set(teacher.id!); // Mode Édition
+    this.editingTeacherId.set(teacher.id!); // Edit mode
 
-    // Formatage de la date pour l'input type="date" (YYYY-MM-DD)
+    // Format date for input type="date" (YYYY-MM-DD)
     let formattedDate = '';
     if (teacher.hireDate) {
       formattedDate = new Date(teacher.hireDate).toISOString().split('T')[0];
     }
 
-    // Gestion sécurisée de Set vs Array pour extraire les IDs
+    // Safely handle Set vs Array when extracting IDs
     let specIds: number[] = [];
     if (teacher.specialties) {
       if (Array.isArray(teacher.specialties)) {
@@ -177,6 +205,7 @@ export class TeacherList implements OnInit {
       }
     }
 
+    this.selectedSpecialtyIds.set(new Set(specIds));
     this.createForm.patchValue({
       firstName: teacher.firstName,
       lastName: teacher.lastName,
@@ -185,7 +214,6 @@ export class TeacherList implements OnInit {
       cin: teacher.cin,
       gender: teacher.gender,
       contractType: teacher.contractType,
-      status: teacher.status,
       hireDate: formattedDate,
       degree: teacher.degree,
       specialtyIds: specIds
@@ -198,11 +226,12 @@ export class TeacherList implements OnInit {
     this.errorMessage.set(null);
     this.isModalOpen.set(false);
     this.editingTeacherId.set(null);
+    this.selectedSpecialtyIds.set(new Set());
   }
 
-  private handleBackendError(err: any): void {
+  private handleBackendError(err: HttpErrorResponse): void {
     this.isSubmitting.set(false);
-    const backendMessage = err.error?.message;
+    const backendMessage = (err.error as { message?: string } | null)?.message;
 
     switch (backendMessage) {
       case 'EMAIL_ALREADY_EXISTS':
@@ -214,6 +243,17 @@ export class TeacherList implements OnInit {
       case 'PHONE_NUMBER_ALREADY_EXISTS':
         this.errorMessage.set('Ce numéro de téléphone est déjà associé à un autre formateur.');
         break;
+      case 'PROFILES_TEACHER_EMAIL_REQUIRED_WHEN_ACCOUNT_EXISTS':
+        this.errorMessage.set(
+          "L'adresse e-mail est obligatoire car ce formateur dispose déjà d'un compte."
+        );
+        break;
+      case 'USER_USERNAME_ALREADY_EXISTS':
+        this.errorMessage.set('Un compte utilisateur utilise déjà cette adresse e-mail.');
+        break;
+      case 'ONE_OR_MORE_SPECIALTIES_NOT_FOUND':
+        this.errorMessage.set('Une ou plusieurs spécialités sélectionnées sont introuvables.');
+        break;
       default:
         this.errorMessage.set(
           'Une erreur inattendue est survenue. Veuillez vérifier les informations saisies.'
@@ -222,7 +262,7 @@ export class TeacherList implements OnInit {
     }
   }
 
-  // Gère l'ajout et la modification
+  // Handle teacher creation and update
   submitTeacher(): void {
     if (this.createForm.invalid) return;
 
@@ -233,7 +273,7 @@ export class TeacherList implements OnInit {
     const currentId = this.editingTeacherId();
 
     if (currentId) {
-      // Mode Édition
+      // Edit mode
       this.teacherService.updateTeacher(currentId, request).subscribe({
         next: () => {
           this.isSubmitting.set(false);
@@ -243,7 +283,7 @@ export class TeacherList implements OnInit {
         error: err => this.handleBackendError(err)
       });
     } else {
-      // Mode Création
+      // Create mode
       this.teacherService.createTeacher(request).subscribe({
         next: () => {
           this.isSubmitting.set(false);
@@ -256,21 +296,16 @@ export class TeacherList implements OnInit {
     }
   }
 
-  isSpecialtySelected(id: number): boolean {
-    const currentSpecialties = (this.createForm.get('specialtyIds')?.value as number[]) || [];
-    return currentSpecialties.includes(id);
-  }
-
   toggleSpecialty(id: number, event: Event): void {
     const isChecked = (event.target as HTMLInputElement).checked;
-    const currentSpecialties = (this.createForm.get('specialtyIds')?.value as number[]) || [];
+    const nextSet = new Set(this.selectedSpecialtyIds());
     if (isChecked) {
-      this.createForm.patchValue({ specialtyIds: [...currentSpecialties, id] });
+      nextSet.add(id);
     } else {
-      this.createForm.patchValue({
-        specialtyIds: currentSpecialties.filter(specId => specId !== id)
-      });
+      nextSet.delete(id);
     }
+    this.selectedSpecialtyIds.set(nextSet);
+    this.createForm.patchValue({ specialtyIds: Array.from(nextSet) });
   }
 
   // === DETAILS MODAL MANAGEMENT ===
@@ -279,11 +314,15 @@ export class TeacherList implements OnInit {
     this.isDetailsLoading.set(true);
 
     this.teacherService.getTeacherById(id).subscribe({
-      next: (res: any) => {
-        this.selectedTeacher.set(res.data);
+      next: res => {
+        this.selectedTeacher.set(res.data ?? null);
         this.isDetailsLoading.set(false);
       },
-      error: () => this.isDetailsLoading.set(false)
+      error: () => {
+        this.isDetailsLoading.set(false);
+        this.closeDetailsModal();
+        this.toastService.error('Impossible de charger les détails du formateur.');
+      }
     });
   }
 
@@ -294,88 +333,67 @@ export class TeacherList implements OnInit {
 
   // === STATUS MODAL MANAGEMENT ===
   openStatusModal(teacher: TeacherResponse): void {
+    this.statusErrorMessage.set(null);
     this.targetTeacherId.set(teacher.id!);
-    this.statusControl.setValue(teacher.status);
+    this.statusControl.setValue(teacher.status ?? null);
     this.isStatusModalOpen.set(true);
   }
 
   closeStatusModal(): void {
+    this.statusErrorMessage.set(null);
     this.isStatusModalOpen.set(false);
     this.targetTeacherId.set(null);
   }
 
+  private mapStatusError(err: HttpErrorResponse): string {
+    const backendMessage = (err.error as { message?: string } | null)?.message;
+
+    switch (backendMessage) {
+      case 'PROFILES_TEACHER_EMAIL_REQUIRED_FOR_ACTIVATION':
+      case 'EMAIL_REQUIRED_FOR_ACTIVATION':
+        return 'Une adresse e-mail est requise pour activer ce formateur et créer son compte.';
+      case 'PROFILES_TEACHER_INVALID_STATUS_TRANSITION':
+        return "Cette transition de statut n'est pas autorisée pour ce formateur.";
+      case 'USER_USERNAME_ALREADY_EXISTS':
+        return 'Un compte utilisateur existe déjà avec cette adresse e-mail.';
+      case 'USER_PERSON_ROLE_ALREADY_EXISTS':
+        return 'Un compte formateur existe déjà pour cette personne.';
+      case 'TEACHER_NOT_FOUND':
+        return 'Formateur introuvable.';
+      case 'USER_INVALID_STATUS_FOR_SUSPENSION':
+        return 'Impossible de suspendre ce compte dans son état actuel.';
+      case 'USER_ALREADY_SUSPENDED':
+        return 'Ce compte est déjà suspendu.';
+      case 'USER_ALREADY_ARCHIVED':
+        return 'Ce compte est déjà archivé.';
+      default:
+        return 'Impossible de mettre à jour le statut du formateur.';
+    }
+  }
+
   submitStatus(): void {
-    if (this.statusControl.invalid || !this.targetTeacherId()) return;
+    const selectedStatus = this.statusControl.value;
+    if (this.statusControl.invalid || !this.targetTeacherId() || !selectedStatus) return;
 
     this.isSubmitting.set(true);
+    this.statusErrorMessage.set(null);
 
     this.teacherService
-      .updateTeacherStatus(this.targetTeacherId()!, this.statusControl.value)
+      .updateTeacherStatus(this.targetTeacherId()!, selectedStatus)
       .subscribe({
         next: () => {
           this.isSubmitting.set(false);
           this.closeStatusModal();
+          this.toastService.success('Statut du formateur mis à jour avec succès.');
           this.loadTeachers();
           this.loadActiveCount();
         },
-        error: () => this.isSubmitting.set(false)
+        error: err => {
+          this.isSubmitting.set(false);
+          const message = this.mapStatusError(err);
+          this.statusErrorMessage.set(message);
+          this.toastService.error(message);
+        }
       });
-  }
-
-  // === TRANSLATIONS AND DISPLAY HELPERS ===
-  getStatusConfig(status: string) {
-    const configs: Record<string, { label: string; classes: string; icon: string }> = {
-      ACTIVE: {
-        label: 'Actif',
-        classes: 'bg-emerald-50 text-emerald-700 border-emerald-100',
-        icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'
-      },
-      ONBOARDING: {
-        label: 'En intégration',
-        classes: 'bg-blue-50 text-blue-700 border-blue-100',
-        icon: 'M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z'
-      },
-      ON_LEAVE: {
-        label: 'En congé',
-        classes: 'bg-amber-50 text-amber-700 border-amber-100',
-        icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'
-      },
-      SUSPENDED: {
-        label: 'Suspendu',
-        classes: 'bg-rose-50 text-rose-700 border-rose-100',
-        icon:
-          'M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636'
-      },
-      DEPARTED: {
-        label: 'Parti',
-        classes: 'bg-slate-100 text-slate-700 border-slate-200',
-        icon:
-          'M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1'
-      }
-    };
-    return configs[status] || { label: status, classes: 'bg-slate-100 text-slate-700', icon: '' };
-  }
-
-  getDegreeLabel(degree: string | undefined | null): string {
-    if (!degree) return 'Non renseigné';
-    const degrees: Record<string, string> = {
-      BACHELOR: 'Licence (Bac+3)',
-      FOUR_YEAR_BACHELOR: 'Maîtrise (Bac+4)',
-      MASTER: 'Master (Bac+5)',
-      ENGINEERING_DEGREE: "Diplôme d'Ingénieur",
-      DOCTORATE: 'Doctorat'
-    };
-    return degrees[degree] || degree;
-  }
-
-  getContractLabel(contract: string | undefined | null): string {
-    if (!contract) return 'Non renseigné';
-    const contracts: Record<string, string> = {
-      CDI: 'CDI',
-      CDD: 'CDD',
-      FREELANCE: 'Freelance / Vacataire',
-      GUEST: 'Invité'
-    };
-    return contracts[contract] || contract;
   }
 }

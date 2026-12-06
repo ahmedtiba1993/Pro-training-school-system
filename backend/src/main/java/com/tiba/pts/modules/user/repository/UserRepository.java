@@ -22,6 +22,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
   boolean existsByUsername(String username);
 
+  boolean existsByUsernameIgnoreCaseAndIdNot(String username, Long id);
+
   Optional<User> findByPersonId(Long personId);
 
   @EntityGraph(attributePaths = {"person"})

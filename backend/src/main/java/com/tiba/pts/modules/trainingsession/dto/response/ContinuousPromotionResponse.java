@@ -1,13 +1,28 @@
 package com.tiba.pts.modules.trainingsession.dto.response;
 
 import com.tiba.pts.core.domain.enums.DurationUnit;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
+import com.tiba.pts.modules.trainingsession.domain.enums.PromotionStatus;
 
-@Data
-@EqualsAndHashCode(callSuper = true)
-public class ContinuousPromotionResponse extends BasePromotionResponse {
-  private Integer durationValue;
-  private DurationUnit durationUnit;
-  private Integer capacity;
-}
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+public record ContinuousPromotionResponse(
+    Long id,
+    String name,
+    String code,
+    LocalDate startDate,
+    LocalDate endDate,
+    PromotionStatus status,
+    BigDecimal registrationFee,
+    BigDecimal tuitionFee,
+    Integer capacity,
+    Integer minCapacity,
+    Integer enrollmentCount,
+    LocalDate registrationOpeningDate,
+    LocalDate registrationDeadline,
+    Long trainingId,
+    String trainingLabel,
+    String specialityLabel,
+    Integer durationValue,
+    DurationUnit durationUnit,
+    String cancellationReason) {}

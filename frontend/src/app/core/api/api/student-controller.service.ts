@@ -19,7 +19,7 @@ import { OpenApiHttpParams, QueryParamStyle } from '../query.params';
 // @ts-ignore
 import { ApiResponseExistenceCheckResponse } from '../model/api-response-existence-check-response';
 // @ts-ignore
-import { ApiResponseListStudentResponse } from '../model/api-response-list-student-response';
+import { ApiResponseListStudentSearchResponse } from '../model/api-response-list-student-search-response';
 // @ts-ignore
 import { ApiResponseLong } from '../model/api-response-long';
 // @ts-ignore
@@ -469,14 +469,15 @@ export class StudentControllerService extends BaseService implements StudentCont
     /**
      * @endpoint get /api/v1/profiles/students/search
      * @param keyword 
+     * @param limit 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public searchStudents(keyword?: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<ApiResponseListStudentResponse>;
-    public searchStudents(keyword?: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ApiResponseListStudentResponse>>;
-    public searchStudents(keyword?: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ApiResponseListStudentResponse>>;
-    public searchStudents(keyword?: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public searchStudents(keyword?: string, limit?: number, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<ApiResponseListStudentSearchResponse>;
+    public searchStudents(keyword?: string, limit?: number, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ApiResponseListStudentSearchResponse>>;
+    public searchStudents(keyword?: string, limit?: number, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ApiResponseListStudentSearchResponse>>;
+    public searchStudents(keyword?: string, limit?: number, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
 
         let localVarQueryParameters = new OpenApiHttpParams(this.encoder);
 
@@ -484,6 +485,15 @@ export class StudentControllerService extends BaseService implements StudentCont
             localVarQueryParameters,
             'keyword',
             <any>keyword,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'limit',
+            <any>limit,
             QueryParamStyle.Form,
             true,
         );
@@ -519,7 +529,7 @@ export class StudentControllerService extends BaseService implements StudentCont
 
         let localVarPath = `/api/v1/profiles/students/search`;
         const { basePath, withCredentials } = this.configuration;
-        return this.httpClient.request<ApiResponseListStudentResponse>('get', `${basePath}${localVarPath}`,
+        return this.httpClient.request<ApiResponseListStudentSearchResponse>('get', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
                 params: localVarQueryParameters.toHttpParams(),

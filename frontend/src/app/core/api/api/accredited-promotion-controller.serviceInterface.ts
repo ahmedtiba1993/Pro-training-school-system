@@ -15,11 +15,10 @@ import { AccreditedPromotionRequest } from '../model/models';
 import { AccreditedPromotionUpdateRequest } from '../model/models';
 import { ApiResponseAccreditedPromotionResponse } from '../model/models';
 import { ApiResponseListAccreditedPromotionResponse } from '../model/models';
-import { ApiResponseListAccreditedPromotionStatsResponse } from '../model/models';
 import { ApiResponseListOngoingPromotionResponse } from '../model/models';
 import { ApiResponseLong } from '../model/models';
 import { ApiResponsePageResponseAccreditedPromotionResponse } from '../model/models';
-import { ApiResponseVoid } from '../model/models';
+import { Pageable } from '../model/models';
 
 
 import { Configuration }                                     from '../configuration';
@@ -29,15 +28,6 @@ import { Configuration }                                     from '../configurat
 export interface AccreditedPromotionControllerServiceInterface {
     defaultHeaders: HttpHeaders;
     configuration: Configuration;
-
-    /**
-     * 
-     * 
-     * @endpoint patch /api/v1/promotions/accredited/{id}/status
-     * @param id 
-     * @param status 
-     */
-    changePromotionStatus(id: number, status: 'PLANNED' | 'ENROLLMENT' | 'IN_PROGRESS' | 'CLOSING' | 'COMPLETED' | 'CANCELLED', extraHttpRequestParams?: any): Observable<ApiResponseVoid>;
 
     /**
      * 
@@ -58,18 +48,19 @@ export interface AccreditedPromotionControllerServiceInterface {
     /**
      * 
      * 
-     * @endpoint get /api/v1/promotions/accredited/statistics
+     * @endpoint get /api/v1/promotions/accredited/status/{status}
+     * @param status 
+     * @param limit 
      */
-    getAccreditedPromotionStatistics(extraHttpRequestParams?: any): Observable<ApiResponseListAccreditedPromotionStatsResponse>;
+    getAccreditedPromotionsByStatus(status: 'PLANNED' | 'ENROLLMENT' | 'IN_PROGRESS' | 'CLOSING' | 'COMPLETED' | 'CANCELLED', limit?: number, extraHttpRequestParams?: any): Observable<ApiResponseListAccreditedPromotionResponse>;
 
     /**
      * 
      * 
      * @endpoint get /api/v1/promotions/accredited
-     * @param page 
-     * @param size 
+     * @param pageable 
      */
-    getAllAccreditedPromotions(page?: number, size?: number, extraHttpRequestParams?: any): Observable<ApiResponsePageResponseAccreditedPromotionResponse>;
+    getAllAccreditedPromotions(pageable: Pageable, extraHttpRequestParams?: any): Observable<ApiResponsePageResponseAccreditedPromotionResponse>;
 
     /**
      * 
@@ -78,15 +69,6 @@ export interface AccreditedPromotionControllerServiceInterface {
      * @param limit 
      */
     getOngoingPromotions(limit?: number, extraHttpRequestParams?: any): Observable<ApiResponseListOngoingPromotionResponse>;
-
-    /**
-     * 
-     * 
-     * @endpoint get /api/v1/promotions/accredited/status/{status}
-     * @param status 
-     * @param limit 
-     */
-    getPromotionsByStatus(status: 'PLANNED' | 'ENROLLMENT' | 'IN_PROGRESS' | 'CLOSING' | 'COMPLETED' | 'CANCELLED', limit?: number, extraHttpRequestParams?: any): Observable<ApiResponseListAccreditedPromotionResponse>;
 
     /**
      * 

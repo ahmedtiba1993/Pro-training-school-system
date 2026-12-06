@@ -201,22 +201,29 @@
 <!-- ========================================== -->
 <!-- MODAL: ADD / EDIT -->
 <!-- ========================================== -->
-@if (isModalOpen()) {
-<div class="fixed inset-0 z-50 flex items-center justify-center p-4">
-  <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" (click)="closeModal()"></div>
-  <div
-    class="relative bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden flex flex-col max-h-full"
-  >
-    <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-      <h2 class="text-lg font-bold text-slate-800">
-        {{ modalMode() === 'CREATE' ? 'Nouvelle Spécialité' : 'Modifier la Spécialité' }}
-      </h2>
-      <button (click)="closeModal()" class="text-slate-400 hover:text-slate-600 transition-colors">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-        </svg>
-      </button>
-    </div>
+<app-modal-dialog
+  [open]="isModalOpen()"
+  labelledBy="specialty-form-modal-title"
+  maxWidthClass="max-w-md"
+  [dismissible]="!isSubmitting()"
+  (closed)="closeModal()"
+>
+  <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+    <h2 id="specialty-form-modal-title" class="text-lg font-bold text-slate-800">
+      {{ modalMode() === 'CREATE' ? 'Nouvelle Spécialité' : 'Modifier la Spécialité' }}
+    </h2>
+    <button
+      type="button"
+      [disabled]="isSubmitting()"
+      aria-label="Fermer"
+      (click)="closeModal()"
+      class="text-slate-400 hover:text-slate-600 transition-colors"
+    >
+      <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    </button>
+  </div>
 
     <form
       [formGroup]="specialtyForm"
@@ -289,17 +296,18 @@
       >
         <button
           type="button"
+          [disabled]="isSubmitting()"
           (click)="closeModal()"
-          class="px-4 py-2 text-sm font-semibold text-slate-600 hover:text-slate-800 transition-colors"
+          class="px-4 py-2 text-sm font-semibold text-slate-600 hover:text-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           Annuler
         </button>
         <button
           type="submit"
-          [disabled]="specialtyForm.invalid || isLoading()"
+          [disabled]="specialtyForm.invalid || isSubmitting()"
           class="bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white px-5 py-2 rounded-xl text-sm font-semibold transition-all shadow-sm flex items-center gap-2"
         >
-          @if (isLoading()) {
+          @if (isSubmitting()) {
           <svg class="animate-spin w-4 h-4 text-white" fill="none" viewBox="0 0 24 24">
             <circle
               class="opacity-25"
@@ -320,59 +328,57 @@
         </button>
       </div>
     </form>
-  </div>
-</div>
-}
+</app-modal-dialog>
 
 <!-- ========================================== -->
 <!-- MODAL: ACTIVE TEACHERS LIST -->
 <!-- ========================================== -->
-@if (isActiveTeachersModalOpen()) {
-<div class="fixed inset-0 z-[60] flex items-center justify-center p-4">
+<app-modal-dialog
+  [open]="isActiveTeachersModalOpen()"
+  labelledBy="active-teachers-modal-title"
+  maxWidthClass="max-w-lg"
+  (closed)="closeActiveTeachersModal()"
+>
   <div
-    class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm"
-    (click)="closeActiveTeachersModal()"
-  ></div>
-  <div
-    class="relative bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden flex flex-col max-h-[80vh]"
+    class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50 shrink-0"
   >
-    <div
-      class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50 shrink-0"
-    >
-      <div class="flex items-center gap-3">
-        <div
-          class="w-8 h-8 bg-indigo-100 text-indigo-600 rounded-lg flex items-center justify-center"
-        >
-          <svg
-            class="w-4 h-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            stroke-width="2"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
-            />
-          </svg>
-        </div>
-        <div>
-          <h2 class="text-sm font-bold text-slate-800">Professeurs Actifs</h2>
-          <p class="text-[10px] text-slate-500 font-semibold uppercase tracking-wider">
-            {{ selectedSpecialtyName() }}
-          </p>
-        </div>
-      </div>
-      <button
-        (click)="closeActiveTeachersModal()"
-        class="text-slate-400 hover:text-slate-600 transition-colors"
+    <div class="flex items-center gap-3">
+      <div
+        class="w-8 h-8 bg-indigo-100 text-indigo-600 rounded-lg flex items-center justify-center"
       >
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        <svg
+          aria-hidden="true"
+          class="w-4 h-4"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+          stroke-width="2"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
+          />
         </svg>
-      </button>
+      </div>
+      <div>
+        <h2 id="active-teachers-modal-title" class="text-sm font-bold text-slate-800">Professeurs Actifs</h2>
+        <p class="text-[10px] text-slate-500 font-semibold uppercase tracking-wider">
+          {{ selectedSpecialtyName() }}
+        </p>
+      </div>
     </div>
+    <button
+      type="button"
+      aria-label="Fermer"
+      (click)="closeActiveTeachersModal()"
+      class="text-slate-400 hover:text-slate-600 transition-colors"
+    >
+      <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    </button>
+  </div>
 
     <div class="p-0 overflow-y-auto flex-1">
       @if (isActiveTeachersLoading()) {
@@ -410,7 +416,7 @@
           <div
             class="w-10 h-10 rounded-full bg-indigo-50 text-indigo-700 flex items-center justify-center font-bold text-sm border border-indigo-100 shrink-0"
           >
-            {{ teacher.firstName?.charAt(0) }}{{ teacher.lastName?.charAt(0) }}
+            {{ teacher.firstName | initials: teacher.lastName }}
           </div>
           <div class="flex-1 min-w-0">
             <p class="text-sm font-bold text-slate-800 truncate">
@@ -447,12 +453,11 @@
 
     <div class="px-6 py-4 border-t border-slate-100 bg-slate-50 shrink-0">
       <button
+        type="button"
         (click)="closeActiveTeachersModal()"
         class="w-full bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 text-slate-700 px-4 py-2 rounded-xl text-sm font-semibold transition-all shadow-sm"
       >
         Fermer
       </button>
     </div>
-  </div>
-</div>
-}
+</app-modal-dialog>

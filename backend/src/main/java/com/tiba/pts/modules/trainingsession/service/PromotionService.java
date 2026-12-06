@@ -31,12 +31,10 @@ public class PromotionService {
   @Transactional(readOnly = true)
   public List<PromotionLookupResponse> getOpenPromotionsLookupByTrainingId(Long trainingId) {
     if (!trainingRepository.existsById(trainingId)) {
-      throw new ResourceNotFoundException("TRAINING_NOT_FOUND");
+      throw new ResourceNotFoundException("SESSION_TRAINING_NOT_FOUND");
     }
 
-    List<Promotion> promotions =
-        promotionRepository.findByTrainingIdAndStatusOrRegistrationOpen(
-            trainingId, PromotionStatus.ENROLLMENT);
+    List<Promotion> promotions = promotionRepository.findOpenForEnrollmentByTrainingId(trainingId);
 
     return promotions.stream().map(promotionMapper::toLookupResponse).toList();
   }

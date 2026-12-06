@@ -6,6 +6,7 @@ import com.tiba.pts.modules.profiles.domain.enums.StudentResidence;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Past;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -18,6 +19,7 @@ public class StudentInfoRequest extends PersonInfoRequest {
   private Long id;
 
   @NotNull(message = "BIRTH_DATE_REQUIRED")
+  @Past(message = "PROFILES_STUDENT_BIRTH_DATE_MUST_BE_PAST")
   private LocalDate birthDate;
 
   private String birthPlace;
@@ -26,6 +28,7 @@ public class StudentInfoRequest extends PersonInfoRequest {
   private String residenceAddress;
   private String correspondenceAddress;
 
+  @NotNull(message = "PROFILES_STUDENT_RESIDENCE_REQUIRED")
   private StudentResidence residence;
   private ParentsSituation parentsSituation;
   private boolean hasChronicDisease;

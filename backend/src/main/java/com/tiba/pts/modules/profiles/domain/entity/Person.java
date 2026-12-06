@@ -4,11 +4,13 @@ import com.tiba.pts.core.domain.BaseEntity;
 import com.tiba.pts.modules.profiles.domain.enums.Gender;
 import com.tiba.pts.modules.user.domain.entity.User;
 import com.tiba.pts.modules.user.domain.enums.Role;
-import java.util.ArrayList;
-import java.util.List;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
 @Entity
 @Table(name = "persons")
@@ -63,5 +65,35 @@ public abstract class Person extends BaseEntity {
       return null;
     }
     return users.get(0);
+  }
+
+  @PrePersist
+  @PreUpdate
+  private void normalizeContactFields() {
+    this.email = normalizeLower(this.email);
+    this.cin = normalizeUpper(this.cin);
+    this.phone = normalizeTrim(this.phone);
+    this.firstName = normalizeTrim(this.firstName);
+    this.lastName = normalizeTrim(this.lastName);
+    this.firstNameAr = normalizeTrim(this.firstNameAr);
+    this.lastNameAr = normalizeTrim(this.lastNameAr);
+  }
+
+  private static String normalizeTrim(String value) {
+    if (value == null) {
+      return null;
+    }
+    String trimmed = value.trim();
+    return trimmed.isEmpty() ? null : trimmed;
+  }
+
+  private static String normalizeLower(String value) {
+    String trimmed = normalizeTrim(value);
+    return trimmed != null ? trimmed.toLowerCase(Locale.ROOT) : null;
+  }
+
+  private static String normalizeUpper(String value) {
+    String trimmed = normalizeTrim(value);
+    return trimmed != null ? trimmed.toUpperCase(Locale.ROOT) : null;
   }
 }

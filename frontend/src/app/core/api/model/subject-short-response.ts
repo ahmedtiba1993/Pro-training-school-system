@@ -13,5 +13,7 @@ export interface SubjectShortResponse {
     id?: number;
     name?: string;
     defaultCoefficient?: number;
+    theoryHours?: number;
+    practicalHours?: number;
 }
 

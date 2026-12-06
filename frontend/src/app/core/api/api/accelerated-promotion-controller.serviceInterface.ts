@@ -12,11 +12,13 @@ import { HttpHeaders }                                       from '@angular/comm
 import { Observable }                                        from 'rxjs';
 
 import { AcceleratedPromotionRequest } from '../model/models';
+import { AcceleratedPromotionUpdateRequest } from '../model/models';
 import { ApiResponseAcceleratedPromotionResponse } from '../model/models';
 import { ApiResponseListAcceleratedPromotionResponse } from '../model/models';
 import { ApiResponseLong } from '../model/models';
 import { ApiResponsePageResponseAcceleratedPromotionResponse } from '../model/models';
 import { ApiResponseVoid } from '../model/models';
+import { Pageable } from '../model/models';
 
 
 import { Configuration }                                     from '../configuration';
@@ -33,8 +35,9 @@ export interface AcceleratedPromotionControllerServiceInterface {
      * @endpoint patch /api/v1/promotions/accelerated/{id}/status
      * @param id 
      * @param status 
+     * @param cancellationReason 
      */
-    changeAcceleratedStatus(id: number, status: 'PLANNED' | 'ENROLLMENT' | 'IN_PROGRESS' | 'CLOSING' | 'COMPLETED' | 'CANCELLED', extraHttpRequestParams?: any): Observable<ApiResponseVoid>;
+    changeAcceleratedStatus(id: number, status: 'PLANNED' | 'ENROLLMENT' | 'IN_PROGRESS' | 'CLOSING' | 'COMPLETED' | 'CANCELLED', cancellationReason?: string, extraHttpRequestParams?: any): Observable<ApiResponseVoid>;
 
     /**
      * 
@@ -55,28 +58,27 @@ export interface AcceleratedPromotionControllerServiceInterface {
     /**
      * 
      * 
-     * @endpoint get /api/v1/promotions/accelerated
-     * @param page 
-     * @param size 
-     */
-    getAllAcceleratedPromotions(page?: number, size?: number, extraHttpRequestParams?: any): Observable<ApiResponsePageResponseAcceleratedPromotionResponse>;
-
-    /**
-     * 
-     * 
      * @endpoint get /api/v1/promotions/accelerated/status/{status}
      * @param status 
      * @param limit 
      */
-    getPromotionsByStatus1(status: 'PLANNED' | 'ENROLLMENT' | 'IN_PROGRESS' | 'CLOSING' | 'COMPLETED' | 'CANCELLED', limit?: number, extraHttpRequestParams?: any): Observable<ApiResponseListAcceleratedPromotionResponse>;
+    getAcceleratedPromotionsByStatus(status: 'PLANNED' | 'ENROLLMENT' | 'IN_PROGRESS' | 'CLOSING' | 'COMPLETED' | 'CANCELLED', limit?: number, extraHttpRequestParams?: any): Observable<ApiResponseListAcceleratedPromotionResponse>;
+
+    /**
+     * 
+     * 
+     * @endpoint get /api/v1/promotions/accelerated
+     * @param pageable 
+     */
+    getAllAcceleratedPromotions(pageable: Pageable, extraHttpRequestParams?: any): Observable<ApiResponsePageResponseAcceleratedPromotionResponse>;
 
     /**
      * 
      * 
      * @endpoint put /api/v1/promotions/accelerated/{id}
      * @param id 
-     * @param acceleratedPromotionRequest 
+     * @param acceleratedPromotionUpdateRequest 
      */
-    updateAcceleratedPromotion(id: number, acceleratedPromotionRequest: AcceleratedPromotionRequest, extraHttpRequestParams?: any): Observable<ApiResponseLong>;
+    updateAcceleratedPromotion(id: number, acceleratedPromotionUpdateRequest: AcceleratedPromotionUpdateRequest, extraHttpRequestParams?: any): Observable<ApiResponseLong>;
 
 }

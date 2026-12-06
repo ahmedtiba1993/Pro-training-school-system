@@ -299,7 +299,7 @@ export class PaymentTransaction implements OnInit {
       reference: formValue.reference || undefined
     };
 
-    this.paymentTransactionService.create1(payload).subscribe({
+    this.paymentTransactionService.create(payload).subscribe({
       next: () => {
         this.isSubmitting.set(false);
         this.closeConfirmModal();

@@ -1,19 +1,17 @@
 package com.tiba.pts.modules.trainingsession.dto.response;
 
-import lombok.*;
+import com.tiba.pts.modules.trainingsession.domain.enums.PromotionStatus;
+import lombok.Builder;
 
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
+import java.math.BigDecimal;
+
 @Builder
-public class PromotionStatsResponse {
-
-  private String promotionName;
-  private String academicYearLabel;
-  private Long totalSubjects;
-  private Double totalCoefficient;
-  private Double globalHourlyVolume;
-  private String promotionType;
-  private String trainingLabel;
-}
+public record PromotionStatsResponse(
+    String promotionName,
+    String academicYearLabel,
+    Long totalSubjects,
+    BigDecimal totalCoefficient,
+    Long globalHourlyVolume,
+    String promotionType,
+    PromotionStatus promotionStatus,
+    String trainingLabel) {}

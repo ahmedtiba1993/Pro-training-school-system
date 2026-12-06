@@ -172,7 +172,7 @@ export class AcademicYearsPeriod implements OnInit {
     }
 
     if (this.isYearLocked()) {
-      this.toast.error("Opération impossible : l'année scolaire parente est verrouillée.");
+      this.toast.error("Opération impossible : l'année de formation parente est verrouillée.");
       return;
     }
 
@@ -228,7 +228,7 @@ export class AcademicYearsPeriod implements OnInit {
       return;
     }
     if (this.isYearLocked()) {
-      this.toast.error("Impossible de modifier une période : l'année scolaire parente est verrouillée.");
+      this.toast.error("Impossible de modifier une période : l'année de formation parente est verrouillée.");
       return;
     }
     this.editingPeriodId.set(period.id!);
@@ -293,7 +293,7 @@ export class AcademicYearsPeriod implements OnInit {
       return;
     }
     if (this.isYearLocked()) {
-      this.toast.error("Impossible de modifier une session : l'année scolaire parente est verrouillée.");
+      this.toast.error("Impossible de modifier une session : l'année de formation parente est verrouillée.");
       return;
     }
 
@@ -326,7 +326,7 @@ export class AcademicYearsPeriod implements OnInit {
     }
 
     if (this.isYearLocked()) {
-      this.toast.error("Opération impossible : l'année scolaire parente est verrouillée.");
+      this.toast.error("Opération impossible : l'année de formation parente est verrouillée.");
       return;
     }
 
@@ -406,12 +406,12 @@ export class AcademicYearsPeriod implements OnInit {
       this.toast.error('Le nom de cette période existe déjà pour cette année.');
     } else if (errorBody?.message === 'PERIOD_DATES_MUST_BE_WITHIN_ACADEMIC_YEAR_DATES') {
       this.toast.error(
-        "Les dates de la période doivent être comprises dans celles de l'année scolaire."
+        "Les dates de la période doivent être comprises dans celles de l'année de formation."
       );
     } else if (errorBody?.message === 'PERIOD_DATES_OVERLAP_EXISTING_PERIOD') {
       this.toast.error('Les dates se chevauchent avec une autre période déjà existante.');
     } else if (errorBody?.message === 'ACADEMIC_YEAR_IS_LOCKED') {
-      this.toast.error("Opération impossible : l'année scolaire parente est verrouillée.");
+      this.toast.error("Opération impossible : l'année de formation parente est verrouillée.");
     } else if (errorBody?.message === 'CANNOT_UPDATE_LOCKED_PERIOD') {
       this.toast.error('Impossible de modifier une période verrouillée.');
     } else if (
@@ -419,7 +419,7 @@ export class AcademicYearsPeriod implements OnInit {
       errorBody?.message === 'UPDATE_FORBIDDEN_YEAR_IS_CLOSING_OR_COMPLETED'
     ) {
       this.toast.error(
-        "Opération impossible : l'année scolaire est en cours de clôture ou clôturée."
+        "Opération impossible : l'année de formation est en cours de clôture ou clôturée."
       );
     } else {
       this.toast.error('Une erreur inattendue est survenue.');
@@ -444,12 +444,12 @@ export class AcademicYearsPeriod implements OnInit {
     // Dictionary of Session-specific errors
     const errorMessages: Record<string, string> = {
       ACADEMIC_YEAR_IS_LOCKED:
-        "Opération impossible : l'année scolaire parente est verrouillée.",
+        "Opération impossible : l'année de formation parente est verrouillée.",
       // Period / Year related errors
       CREATION_FORBIDDEN_YEAR_IS_CLOSING_OR_COMPLETED:
-        "Impossible d'ajouter une session : l'année scolaire est en cours de clôture ou clôturée.",
+        "Impossible d'ajouter une session : l'année de formation est en cours de clôture ou clôturée.",
       UPDATE_FORBIDDEN_YEAR_IS_CLOSING_OR_COMPLETED:
-        "Impossible de modifier une session : l'année scolaire est en cours de clôture ou clôturée.",
+        "Impossible de modifier une session : l'année de formation est en cours de clôture ou clôturée.",
       CANNOT_CREATE_MAIN_SESSION_IN_LOCKED_PERIOD:
         "Impossible d'ajouter une session dans une période verrouillée.",
       CANNOT_UPDATE_LOCKED_EXAM_SESSION:
@@ -529,7 +529,7 @@ export class AcademicYearsPeriod implements OnInit {
           this.toast.error('Impossible de verrouiller cette période avant sa date de fin.');
         } else if (errorMessage === 'CANNOT_UNLOCK_PERIOD_OF_COMPLETED_YEAR') {
           this.toast.error(
-            "Impossible de modifier le verrouillage d'une période si l'année scolaire est définitivement terminée."
+            "Impossible de modifier le verrouillage d'une période si l'année de formation est définitivement terminée."
           );
         } else {
           this.toast.error('Erreur lors de la modification du verrouillage de la période.');
@@ -618,7 +618,7 @@ export class AcademicYearsPeriod implements OnInit {
     if (!period || !period.id) return;
 
     if (this.isYearLocked()) {
-      this.toast.error("Impossible de supprimer la période : l'année scolaire parente est verrouillée.");
+      this.toast.error("Impossible de supprimer la période : l'année de formation parente est verrouillée.");
       return;
     }
 
@@ -641,12 +641,12 @@ export class AcademicYearsPeriod implements OnInit {
         const errorCode = err?.error?.message;
 
         if (errorCode === 'ACADEMIC_YEAR_IS_LOCKED') {
-          this.toast.error("Impossible de supprimer la période : l'année scolaire parente est verrouillée.");
+          this.toast.error("Impossible de supprimer la période : l'année de formation parente est verrouillée.");
         } else if (
           errorCode === 'PERIOD_CANNOT_DELETE_LOCKED' ||
           errorCode === 'ACADEMIC_PERIOD_CANNOT_BE_DELETED_LOCKED'
         ) {
-          this.toast.error("Impossible de supprimer la période : elle ou l'année scolaire parente est verrouillée.");
+          this.toast.error("Impossible de supprimer la période : elle ou l'année de formation parente est verrouillée.");
         } else if (
           errorCode === 'PERIOD_CANNOT_BE_DELETED_HAS_EXAM_SESSIONS' ||
           errorCode === 'ACADEMIC_PERIOD_CANNOT_BE_DELETED_HAS_SESSIONS'
@@ -655,7 +655,7 @@ export class AcademicYearsPeriod implements OnInit {
         } else if (errorCode === 'PERIOD_CANNOT_DELETE_IN_USE') {
           this.toast.error("Impossible de supprimer la période : elle est utilisée par d'autres modules.");
         } else if (errorCode === 'ACADEMIC_PERIOD_CANNOT_BE_DELETED_NOT_PLANNED') {
-          this.toast.error("Impossible de supprimer la période : l'année scolaire parente doit être au statut Planifiée.");
+          this.toast.error("Impossible de supprimer la période : l'année de formation parente doit être au statut Planifiée.");
         } else {
           this.toast.error('Erreur lors de la suppression de la période.');
           console.error('Erreur API DeletePeriod:', err);
@@ -682,7 +682,7 @@ export class AcademicYearsPeriod implements OnInit {
     if (!session || !session.id) return;
 
     if (this.isYearLocked()) {
-      this.toast.error("Impossible de supprimer la session : l'année scolaire parente est verrouillée.");
+      this.toast.error("Impossible de supprimer la session : l'année de formation parente est verrouillée.");
       return;
     }
 
@@ -711,7 +711,7 @@ export class AcademicYearsPeriod implements OnInit {
         const errorCode = err?.error?.message;
 
         if (errorCode === 'ACADEMIC_YEAR_IS_LOCKED') {
-          this.toast.error("Impossible de supprimer la session : l'année scolaire parente est verrouillée.");
+          this.toast.error("Impossible de supprimer la session : l'année de formation parente est verrouillée.");
         } else if (
           errorCode === 'EXAM_SESSION_CANNOT_DELETE_LOCKED' ||
           errorCode === 'ACADEMIC_EXAM_SESSION_CANNOT_BE_DELETED_LOCKED'
@@ -720,7 +720,7 @@ export class AcademicYearsPeriod implements OnInit {
         } else if (errorCode === 'EXAM_SESSION_CANNOT_DELETE_IN_USE') {
           this.toast.error("Impossible de supprimer la session : elle est utilisée par d'autres modules.");
         } else if (errorCode === 'ACADEMIC_EXAM_SESSION_CANNOT_BE_DELETED_NOT_PLANNED') {
-          this.toast.error("Impossible de supprimer la session : l'année scolaire parente doit être au statut Planifiée.");
+          this.toast.error("Impossible de supprimer la session : l'année de formation parente doit être au statut Planifiée.");
         } else if (errorCode === 'ACADEMIC_EXAM_SESSION_CANNOT_DELETE_MAIN_WITH_RETAKE') {
           this.toast.error("Impossible de supprimer la session principale tant qu'une session de rattrapage existe.");
         } else {

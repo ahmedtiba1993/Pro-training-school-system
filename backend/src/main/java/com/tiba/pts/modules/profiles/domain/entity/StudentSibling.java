@@ -14,8 +14,11 @@ import lombok.*;
 public class StudentSibling extends BaseEntity {
 
   @Id
-  @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "StudentSibling_seq")
-  @SequenceGenerator(name = "StudentSibling_seq", sequenceName = "StudentSibling_seq")
+  @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "student_sibling_seq")
+  @SequenceGenerator(
+      name = "student_sibling_seq",
+      sequenceName = "student_sibling_seq",
+      allocationSize = 1)
   private Long id;
 
   @Column(name = "full_name", nullable = false)

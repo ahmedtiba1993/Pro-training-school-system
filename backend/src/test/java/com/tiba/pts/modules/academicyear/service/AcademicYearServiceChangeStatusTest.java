@@ -3,18 +3,19 @@ package com.tiba.pts.modules.academicyear.service;
 import com.tiba.pts.core.exception.BusinessValidationException;
 import com.tiba.pts.modules.academicyear.domain.entity.AcademicYear;
 import com.tiba.pts.modules.academicyear.domain.enums.YearStatus;
+import com.tiba.pts.modules.academicyear.domain.event.AcademicYearStatusChangedEvent;
 import com.tiba.pts.modules.academicyear.mapper.AcademicYearMapper;
 import com.tiba.pts.modules.academicyear.repository.AcademicYearRepository;
 import com.tiba.pts.modules.academicyear.repository.ExamSessionRepository;
 import com.tiba.pts.modules.academicyear.repository.HolidayRepository;
 import com.tiba.pts.modules.academicyear.repository.PeriodRepository;
-import com.tiba.pts.modules.trainingsession.service.AccreditedPromotionService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.LocalDate;
 import java.util.Collections;
@@ -42,7 +43,7 @@ class AcademicYearServiceChangeStatusTest {
   private ExamSessionRepository examSessionRepository;
 
   @Mock
-  private AccreditedPromotionService accreditedPromotionService;
+  private ApplicationEventPublisher eventPublisher;
 
   @InjectMocks
   private AcademicYearService academicYearService;
@@ -64,7 +65,7 @@ class AcademicYearServiceChangeStatusTest {
 
     verify(academicYearRepository, never()).save(any());
     verify(academicYearMapper, never()).toResponse(any());
-    verify(accreditedPromotionService, never()).syncStatusWithAcademicYear(anyLong(), any());
+    verifyNoInteractions(eventPublisher);
   }
 
   @Test
@@ -87,7 +88,8 @@ class AcademicYearServiceChangeStatusTest {
     assertEquals(YearStatus.CLOSING, year.getStatus());
     assertTrue(year.getIsLocked());
     verify(academicYearRepository, times(1)).save(year);
-    verify(accreditedPromotionService, times(1)).syncStatusWithAcademicYear(2L, YearStatus.CLOSING);
+    verify(eventPublisher, times(1))
+        .publishEvent(new AcademicYearStatusChangedEvent(2L, YearStatus.CLOSING));
   }
 
   @Test
@@ -110,7 +112,8 @@ class AcademicYearServiceChangeStatusTest {
     assertEquals(YearStatus.COMPLETED, year.getStatus());
     assertTrue(year.getIsLocked());
     verify(academicYearRepository, times(1)).save(year);
-    verify(accreditedPromotionService, times(1)).syncStatusWithAcademicYear(3L, YearStatus.COMPLETED);
+    verify(eventPublisher, times(1))
+        .publishEvent(new AcademicYearStatusChangedEvent(3L, YearStatus.COMPLETED));
   }
 
   @Test
@@ -131,5 +134,6 @@ class AcademicYearServiceChangeStatusTest {
 
     assertEquals("STATUS_MUST_BE_IN_PROGRESS_TO_START_CLOSING", ex.getMessage());
     verify(academicYearRepository, never()).save(any());
+    verifyNoInteractions(eventPublisher);
   }
 }

@@ -80,7 +80,7 @@ describe('AcademicYearsPeriod', () => {
     expect(component.isYearLocked()).toBe(true);
   });
 
-  it('devrait bloquer la suppression d une période si l année scolaire est verrouillée', () => {
+  it('devrait bloquer la suppression d une période si l année de formation est verrouillée', () => {
     component.academicYear.set({
       id: 1,
       label: '2025-2026',
@@ -98,12 +98,12 @@ describe('AcademicYearsPeriod', () => {
     component.confirmDeletePeriod();
 
     expect(mockToastService.error).toHaveBeenCalledWith(
-      "Impossible de supprimer la période : l'année scolaire parente est verrouillée."
+      "Impossible de supprimer la période : l'année de formation parente est verrouillée."
     );
     expect(mockPeriodApi.deletePeriod).not.toHaveBeenCalled();
   });
 
-  it('devrait bloquer la suppression d une session si l année scolaire est verrouillée', () => {
+  it('devrait bloquer la suppression d une session si l année de formation est verrouillée', () => {
     component.academicYear.set({
       id: 1,
       label: '2025-2026',
@@ -121,7 +121,7 @@ describe('AcademicYearsPeriod', () => {
     component.confirmDeleteSession();
 
     expect(mockToastService.error).toHaveBeenCalledWith(
-      "Impossible de supprimer la session : l'année scolaire parente est verrouillée."
+      "Impossible de supprimer la session : l'année de formation parente est verrouillée."
     );
     expect(mockExamSessionApi.deleteExamSession).not.toHaveBeenCalled();
   });
@@ -148,7 +148,7 @@ describe('AcademicYearsPeriod', () => {
     component.confirmDeletePeriod();
 
     expect(mockToastService.error).toHaveBeenCalledWith(
-      "Impossible de supprimer la période : l'année scolaire parente est verrouillée."
+      "Impossible de supprimer la période : l'année de formation parente est verrouillée."
     );
   });
 
@@ -174,7 +174,7 @@ describe('AcademicYearsPeriod', () => {
     component.confirmDeletePeriod();
 
     expect(mockToastService.error).toHaveBeenCalledWith(
-      "Impossible de supprimer la période : elle ou l'année scolaire parente est verrouillée."
+      "Impossible de supprimer la période : elle ou l'année de formation parente est verrouillée."
     );
   });
 
@@ -252,7 +252,7 @@ describe('AcademicYearsPeriod', () => {
     component.confirmDeleteSession();
 
     expect(mockToastService.error).toHaveBeenCalledWith(
-      "Impossible de supprimer la session : l'année scolaire parente est verrouillée."
+      "Impossible de supprimer la session : l'année de formation parente est verrouillée."
     );
   });
 
@@ -379,13 +379,13 @@ describe('AcademicYearsPeriod', () => {
       expect(component.showPeriodModal()).toBe(false);
     });
 
-    it('devrait bloquer editPeriod si l année scolaire est verrouillée', () => {
+    it('devrait bloquer editPeriod si l année de formation est verrouillée', () => {
       component.academicYear.set({ id: 1, isLocked: true } as AcademicYearResponse);
       const period: PeriodResponse = { id: 10, label: 'S1', isLocked: false };
       component.editPeriod(period);
 
       expect(mockToastService.error).toHaveBeenCalledWith(
-        "Impossible de modifier une période : l'année scolaire parente est verrouillée."
+        "Impossible de modifier une période : l'année de formation parente est verrouillée."
       );
       expect(component.showPeriodModal()).toBe(false);
     });
@@ -410,7 +410,7 @@ describe('AcademicYearsPeriod', () => {
       expect(component.showSessionModal()).toBe(false);
     });
 
-    it('devrait bloquer editSession si l année scolaire est verrouillée', () => {
+    it('devrait bloquer editSession si l année de formation est verrouillée', () => {
       component.academicYear.set({ id: 1, isLocked: true } as AcademicYearResponse);
       const session: ExamSessionResponse = { id: 20, label: 'Exam 1', isLocked: false };
       component.periods.set([{ id: 10, isLocked: false } as PeriodResponse]);
@@ -418,7 +418,7 @@ describe('AcademicYearsPeriod', () => {
       component.editSession(session, 10);
 
       expect(mockToastService.error).toHaveBeenCalledWith(
-        "Impossible de modifier une session : l'année scolaire parente est verrouillée."
+        "Impossible de modifier une session : l'année de formation parente est verrouillée."
       );
       expect(component.showSessionModal()).toBe(false);
     });
@@ -527,7 +527,7 @@ describe('AcademicYearsPeriod', () => {
       component.submitSessionForm();
 
       expect(mockToastService.error).toHaveBeenCalledWith(
-        "Impossible d'ajouter une session : l'année scolaire est en cours de clôture ou clôturée."
+        "Impossible d'ajouter une session : l'année de formation est en cours de clôture ou clôturée."
       );
     });
 
@@ -785,13 +785,13 @@ describe('AcademicYearsPeriod', () => {
     });
 
     it('ne devrait pas fermer les modales lors de l appui sur Escape si une opération est en cours', () => {
-      // Period modal en cours d'enregistrement
+      // Period modal saving in progress
       component.showPeriodModal.set(true);
       component.isSaving.set(true);
       component.handleEscape();
       expect(component.showPeriodModal()).toBe(true);
 
-      // Toggle lock period en cours
+      // Toggle lock period in progress
       component.isSaving.set(false);
       component.closePeriodModal();
       component.showToggleLockModal.set(true);
@@ -799,7 +799,7 @@ describe('AcademicYearsPeriod', () => {
       component.handleEscape();
       expect(component.showToggleLockModal()).toBe(true);
 
-      // Delete period en cours
+      // Delete period in progress
       component.isTogglingLock.set(false);
       component.closeToggleLockModal();
       component.showDeletePeriodModal.set(true);

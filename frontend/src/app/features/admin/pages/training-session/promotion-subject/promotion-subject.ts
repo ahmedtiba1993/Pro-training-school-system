@@ -1,32 +1,37 @@
-import { Component, OnInit, inject, signal, computed, DestroyRef } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
-import { HttpErrorResponse } from '@angular/common/http';
-
 import {
-  PromotionSubjectControllerService,
   PeriodControllerService,
-  SubjectControllerService,
-  PromotionStatsResponse,
   PeriodResponse,
+  PromotionStatsResponse,
+  PromotionSubjectControllerService,
+  PromotionSubjectRequest,
   PromotionSubjectResponse,
-  SubjectShortResponse,
-  PromotionSubjectRequest
+  SubjectControllerService,
+  SubjectShortResponse
 } from '../../../../../core/api';
 import { ToastService } from '../../../../../shared/services/toast.service';
+import {
+  coefficientValidator,
+  promotionSubjectHoursValidator,
+  translatePromotionError
+} from '../utils/promotion-validators';
 
 @Component({
   selector: 'app-promotion-subject',
   standalone: true,
   imports: [CommonModule, RouterLink, DatePipe, ReactiveFormsModule],
   templateUrl: './promotion-subject.html',
-  styleUrl: './promotion-subject.css'
+  styleUrl: './promotion-subject.css',
+  host: {
+    '(document:keydown.escape)': 'onEscapeKey()'
+  }
 })
 export class PromotionSubject implements OnInit {
-  // --- DEPENDENCY INJECTIONS ---
   private readonly route = inject(ActivatedRoute);
   private readonly promotionSubjectService = inject(PromotionSubjectControllerService);
   private readonly periodService = inject(PeriodControllerService);
@@ -35,7 +40,7 @@ export class PromotionSubject implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly toastService = inject(ToastService);
 
-  // --- DATA STATE SIGNALS ---
+  // DATA STATE SIGNALS
   public readonly promotionId = signal<number | null>(null);
   public readonly stats = signal<PromotionStatsResponse | null>(null);
   public readonly periods = signal<PeriodResponse[]>([]);
@@ -43,20 +48,18 @@ export class PromotionSubject implements OnInit {
   public readonly flatSubjects = signal<PromotionSubjectResponse[]>([]);
   public readonly availableSubjects = signal<SubjectShortResponse[]>([]);
 
-  // --- INTERFACE & UI STATE SIGNALS ---
+  // UI STATE SIGNALS
   public readonly expandedPeriods = signal<Set<number>>(new Set());
   public readonly loadingSubjectsPeriods = signal<Set<number>>(new Set());
 
-  // Modals
+  // MODALS
   public readonly isAssignmentModalOpen = signal<boolean>(false);
   public readonly selectedPeriodForAssignment = signal<PeriodResponse | null>(null);
   public readonly isDeleteModalOpen = signal<boolean>(false);
   public readonly idSubjectToDelete = signal<number | null>(null);
   public readonly targetPeriodIdForDelete = signal<number | null>(null);
 
-  public assignmentForm!: FormGroup;
-
-  // Reactive loading states
+  // LOADING STATES
   public readonly isStatsLoading = signal<boolean>(true);
   public readonly isPeriodsLoading = signal<boolean>(false);
   public readonly isFlatSubjectsLoading = signal<boolean>(false);
@@ -65,51 +68,126 @@ export class PromotionSubject implements OnInit {
   public readonly isDeleting = signal<boolean>(false);
   public readonly error = signal<string | null>(null);
 
-  // --- COMPUTED SIGNALS ---
+  public readonly assignmentForm = this.fb.group(
+    {
+      subjectId: ['', Validators.required],
+      coefficient: ['', [coefficientValidator]],
+      theoryHours: [
+        0,
+        [Validators.required, Validators.min(0), Validators.max(1000), Validators.pattern(/^\d+$/)]
+      ],
+      practicalHours: [
+        0,
+        [Validators.required, Validators.min(0), Validators.max(1000), Validators.pattern(/^\d+$/)]
+      ]
+    },
+    { validators: [promotionSubjectHoursValidator] }
+  );
+
+  // COMPUTED SIGNALS
   public readonly backRoute = computed<string>(() => {
     const type = this.stats()?.promotionType;
-    if (!type) return '/promotions/accredited';
+    if (!type) return '/admin/promotions/accredited';
     return `/admin/promotions/${type.toLowerCase()}`;
   });
 
-  public readonly isAccredited = computed<boolean>(() => {
-    return this.stats()?.promotionType === 'ACCREDITED';
+  public readonly isAccredited = computed<boolean>(
+    () => this.stats()?.promotionType === 'ACCREDITED'
+  );
+
+  public readonly canAddSubject = computed<boolean>(() => {
+    const status = this.stats()?.promotionStatus;
+    return !status || status === 'PLANNED' || status === 'ENROLLMENT';
+  });
+
+  public readonly canDeleteSubject = computed<boolean>(() => {
+    const status = this.stats()?.promotionStatus;
+    return status === 'PLANNED' || status === 'ENROLLMENT';
   });
 
   public readonly flatTotalCoef = computed(() =>
-    this.flatSubjects().reduce((sum, item) => sum + (item.coefficient || 0), 0)
+    this.flatSubjects().reduce((sum, item) => sum + (item.coefficient ?? 0), 0)
   );
 
   public readonly flatTotalHours = computed(() =>
-    this.flatSubjects().reduce((sum, item) => sum + (item.totalHours || 0), 0)
+    this.flatSubjects().reduce((sum, item) => sum + (item.totalHours ?? 0), 0)
   );
 
   public ngOnInit(): void {
-    this.initAssignmentForm();
-    this.extractRouteParams();
+    this.setupSubjectChangeListener();
+    this.observeRouteParams();
   }
 
-  private initAssignmentForm(): void {
-    this.assignmentForm = this.fb.group({
-      subjectId: ['', Validators.required],
-      coefficient: ['', [Validators.required, Validators.min(1), Validators.max(10)]]
-    });
+  public onEscapeKey(): void {
+    if (this.isDeleteModalOpen() && !this.isDeleting()) {
+      this.closeDeleteModal();
+      return;
+    }
+    if (this.isAssignmentModalOpen() && !this.isSubmitting()) {
+      this.closeAssignmentModal();
+    }
+  }
 
+  private setupSubjectChangeListener(): void {
     this.assignmentForm
       .get('subjectId')
       ?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(id => {
+      .subscribe((id) => {
         if (!id) return;
-        const selectedSubject = this.availableSubjects().find(s => s.id === +id);
-        if (selectedSubject && selectedSubject.defaultCoefficient != null) {
-          this.assignmentForm.get('coefficient')?.setValue(selectedSubject.defaultCoefficient);
-        }
+        const selectedSubject = this.availableSubjects().find((s) => s.id === Number(id));
+        if (!selectedSubject) return;
+        this.assignmentForm.patchValue(
+          {
+            ...(selectedSubject.defaultCoefficient != null
+              ? { coefficient: String(selectedSubject.defaultCoefficient) }
+              : {}),
+            theoryHours: selectedSubject.theoryHours ?? 0,
+            practicalHours: selectedSubject.practicalHours ?? 0
+          },
+          { emitEvent: false }
+        );
+        this.assignmentForm.updateValueAndValidity({ emitEvent: false });
       });
   }
 
+  private observeRouteParams(): void {
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const rawId = params.get('id');
+      const parsedId = rawId !== null ? Number(rawId) : NaN;
+      if (!Number.isInteger(parsedId) || parsedId <= 0) {
+        this.promotionId.set(null);
+        this.isStatsLoading.set(false);
+        this.error.set('Identifiant de session invalide.');
+        return;
+      }
+
+      this.resetStateForPromotion(parsedId);
+      this.loadInitialContext(parsedId);
+    });
+  }
+
+  private resetStateForPromotion(promotionId: number): void {
+    this.promotionId.set(promotionId);
+    this.stats.set(null);
+    this.periods.set([]);
+    this.subjectsByPeriod.set({});
+    this.flatSubjects.set([]);
+    this.availableSubjects.set([]);
+    this.expandedPeriods.set(new Set());
+    this.loadingSubjectsPeriods.set(new Set());
+    this.error.set(null);
+  }
+
   public openAssignmentModal(period?: PeriodResponse): void {
-    this.selectedPeriodForAssignment.set(period || null);
-    this.assignmentForm.reset({ subjectId: '', coefficient: '' });
+    if (!this.canAddSubject()) return;
+    this.selectedPeriodForAssignment.set(period ?? null);
+    this.assignmentForm.enable({ emitEvent: false });
+    this.assignmentForm.reset({
+      subjectId: '',
+      coefficient: '',
+      theoryHours: 0,
+      practicalHours: 0
+    });
     this.isAssignmentModalOpen.set(true);
 
     const currentPromotionId = this.promotionId();
@@ -121,25 +199,37 @@ export class PromotionSubject implements OnInit {
   public closeAssignmentModal(): void {
     this.isAssignmentModalOpen.set(false);
     this.selectedPeriodForAssignment.set(null);
+    this.assignmentForm.enable({ emitEvent: false });
   }
 
   private loadActiveSubjects(promotionId: number): void {
     this.isSubjectsLoading.set(true);
+    this.assignmentForm.get('subjectId')?.disable({ emitEvent: false });
+
     this.subjectService
       .getCatalogSubjectsByPromotionId(promotionId)
-      .pipe(finalize(() => this.isSubjectsLoading.set(false)))
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => {
+          this.isSubjectsLoading.set(false);
+          this.assignmentForm.get('subjectId')?.enable({ emitEvent: false });
+        })
+      )
       .subscribe({
-        next: (response: any) => {
-          if (response?.success && response?.data) {
-            this.availableSubjects.set(response.data as SubjectShortResponse[]);
+        next: (response) => {
+          if (response?.success && response.data) {
+            this.availableSubjects.set(response.data);
           }
         },
-        error: err => console.error('Error loading subjects', err)
+        error: (err) =>
+          this.toastService.error(
+            translatePromotionError(err, 'Impossible de charger les matières du catalogue.')
+          )
       });
   }
 
   public onAssignmentSubmit(): void {
-    if (this.assignmentForm.invalid) {
+    if (this.assignmentForm.invalid || this.isSubmitting() || this.isSubjectsLoading()) {
       this.assignmentForm.markAllAsTouched();
       return;
     }
@@ -147,21 +237,32 @@ export class PromotionSubject implements OnInit {
     const currentPromoId = this.promotionId();
     if (!currentPromoId) return;
 
+    const periodId = this.selectedPeriodForAssignment()?.id;
+    const raw = this.assignmentForm.getRawValue();
     const payload: PromotionSubjectRequest = {
       promotionId: currentPromoId,
-      subjectId: Number(this.assignmentForm.value.subjectId),
-      academicPeriodId: this.isAccredited() ? this.selectedPeriodForAssignment()?.id : undefined,
-      coefficient: Number(this.assignmentForm.value.coefficient)
+      subjectId: Number(raw.subjectId),
+      academicPeriodId: this.isAccredited() ? periodId : undefined,
+      coefficient: Number(raw.coefficient),
+      theoryHours: Number(raw.theoryHours),
+      practicalHours: Number(raw.practicalHours)
     };
 
     this.isSubmitting.set(true);
+    this.assignmentForm.disable({ emitEvent: false });
     this.error.set(null);
 
     this.promotionSubjectService
-      .create(payload)
-      .pipe(finalize(() => this.isSubmitting.set(false)))
+      .createPromotionSubject(payload)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => {
+          this.isSubmitting.set(false);
+          this.assignmentForm.enable({ emitEvent: false });
+        })
+      )
       .subscribe({
-        next: (response: any) => {
+        next: (response) => {
           if (response && response.success === false) {
             this.handleBackendError(response);
             return;
@@ -171,11 +272,10 @@ export class PromotionSubject implements OnInit {
           this.closeAssignmentModal();
 
           if (this.isAccredited()) {
-            const periodId = this.selectedPeriodForAssignment()?.id;
             if (periodId) {
               this.loadSubjectsForPeriod(periodId);
               if (!this.expandedPeriods().has(periodId)) {
-                this.expandedPeriods.update(set => new Set(set).add(periodId));
+                this.expandedPeriods.update((set) => new Set(set).add(periodId));
               }
             }
           } else {
@@ -184,14 +284,14 @@ export class PromotionSubject implements OnInit {
 
           this.refreshPromotionStats(currentPromoId);
         },
-        error: (err: HttpErrorResponse) => this.handleBackendError(err.error)
+        error: (err) => this.handleBackendError(err)
       });
   }
 
-  // --- DELETION ACTIONS WITH SECURE ERROR HANDLING ---
-  public openDeleteModal(promotionSubjectId: number, periodId?: number): void {
+  public openDeleteModal(promotionSubjectId?: number, periodId?: number): void {
+    if (!promotionSubjectId || !this.canDeleteSubject()) return;
     this.idSubjectToDelete.set(promotionSubjectId);
-    this.targetPeriodIdForDelete.set(periodId || null);
+    this.targetPeriodIdForDelete.set(periodId ?? null);
     this.isDeleteModalOpen.set(true);
   }
 
@@ -203,16 +303,20 @@ export class PromotionSubject implements OnInit {
 
   public onDeleteConfirm(): void {
     const idToDelete = this.idSubjectToDelete();
+    const periodId = this.targetPeriodIdForDelete();
     const currentPromoId = this.promotionId();
 
-    if (!idToDelete || !currentPromoId) return;
+    if (!idToDelete || !currentPromoId || this.isDeleting()) return;
 
     this.isDeleting.set(true);
     this.promotionSubjectService
       .deletePromotionSubject(idToDelete)
-      .pipe(finalize(() => this.isDeleting.set(false)))
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isDeleting.set(false))
+      )
       .subscribe({
-        next: (response: any) => {
+        next: (response) => {
           if (response && response.success === false) {
             this.handleDeleteBackendError(response);
             return;
@@ -222,62 +326,38 @@ export class PromotionSubject implements OnInit {
           this.closeDeleteModal();
 
           if (this.isAccredited()) {
-            const periodId = this.targetPeriodIdForDelete();
-            if (periodId) this.loadSubjectsForPeriod(periodId);
+            if (periodId) {
+              this.loadSubjectsForPeriod(periodId);
+            }
           } else {
             this.loadFlatSubjects(currentPromoId);
           }
 
           this.refreshPromotionStats(currentPromoId);
         },
-        error: (err: HttpErrorResponse) => {
-          this.handleDeleteBackendError(err.error);
+        error: (err) => {
+          this.handleDeleteBackendError(err);
           this.closeDeleteModal();
         }
       });
   }
 
-  /**
-   * Targeted error handler for deletion
-   */
-  private handleDeleteBackendError(errorBody: any): void {
-    if (!errorBody) {
-      this.toastService.error('Une erreur réseau inconnue est survenue.');
-      return;
-    }
-
-    // Specific capture of the error on the promotion status
-    if (
-      errorBody.errorCode === 'ERR_VALIDATION' &&
-      errorBody.message === 'PROMOTION_STATUS_FORBIDS_SUBJECT_DELETION'
-    ) {
-      this.toastService.error(
-        'Impossible de supprimer la matière : le statut actuel de la promotion bloque toute modification.'
-      );
-    } else {
-      this.toastService.error(errorBody.message || 'Une erreur est survenue lors du retrait.');
-    }
+  private handleDeleteBackendError(err: unknown): void {
+    this.toastService.error(
+      translatePromotionError(err, 'Une erreur est survenue lors du retrait.')
+    );
   }
 
-  private handleBackendError(errorBody: any): void {
-    if (!errorBody) {
-      this.toastService.error('Une erreur réseau inconnue est survenue.');
-      return;
-    }
-    if (
-      errorBody.errorCode === 'ENTITY_ALREADY_EXISTS' ||
-      errorBody.message === 'SUBJECT_ALREADY_ASSIGNED_TO_THIS_PERIOD'
-    ) {
-      this.toastService.error('Cette matière est déjà affectée à ce programme.');
-    } else {
-      this.toastService.error(errorBody.message || "Erreur lors de l'affectation.");
-    }
+  private handleBackendError(err: unknown): void {
+    this.toastService.error(
+      translatePromotionError(err, "Erreur lors de l'affectation.")
+    );
   }
 
   public togglePeriod(periodId: number): void {
     if (!periodId) return;
     const isExpanded = this.expandedPeriods().has(periodId);
-    this.expandedPeriods.update(set => {
+    this.expandedPeriods.update((set) => {
       const nextSet = new Set(set);
       if (isExpanded) nextSet.delete(periodId);
       else nextSet.add(periodId);
@@ -293,12 +373,13 @@ export class PromotionSubject implements OnInit {
     const promoId = this.promotionId();
     if (!promoId) return;
 
-    this.loadingSubjectsPeriods.update(set => new Set(set).add(periodId));
+    this.loadingSubjectsPeriods.update((set) => new Set(set).add(periodId));
     this.promotionSubjectService
       .getSubjectsByPromotionAndPeriod(promoId, periodId)
       .pipe(
+        takeUntilDestroyed(this.destroyRef),
         finalize(() =>
-          this.loadingSubjectsPeriods.update(set => {
+          this.loadingSubjectsPeriods.update((set) => {
             const nextSet = new Set(set);
             nextSet.delete(periodId);
             return nextSet;
@@ -306,11 +387,15 @@ export class PromotionSubject implements OnInit {
         )
       )
       .subscribe({
-        next: (res: any) => {
-          if (res?.success) {
-            this.subjectsByPeriod.update(cache => ({ ...cache, [periodId]: res.data }));
+        next: (res) => {
+          if (res?.success && res.data) {
+            this.subjectsByPeriod.update((cache) => ({ ...cache, [periodId]: res.data! }));
           }
-        }
+        },
+        error: (err) =>
+          this.toastService.error(
+            translatePromotionError(err, 'Impossible de charger les matières de la période.')
+          )
       });
   }
 
@@ -318,51 +403,56 @@ export class PromotionSubject implements OnInit {
     this.isFlatSubjectsLoading.set(true);
     this.promotionSubjectService
       .getSubjectsByPromotionId(promotionId)
-      .pipe(finalize(() => this.isFlatSubjectsLoading.set(false)))
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isFlatSubjectsLoading.set(false))
+      )
       .subscribe({
-        next: (res: any) => {
-          if (res?.success) this.flatSubjects.set(res.data);
+        next: (res) => {
+          if (res?.success && res.data) {
+            this.flatSubjects.set(res.data);
+          }
         },
-        error: err => console.error('Error loading global subjects', err)
+        error: (err) =>
+          this.toastService.error(
+            translatePromotionError(err, 'Impossible de charger les matières du programme.')
+          )
       });
   }
 
   private refreshPromotionStats(promotionId: number): void {
-    this.promotionSubjectService.getPromotionStats(promotionId).subscribe({
-      next: (res: any) => {
-        if (res?.success) this.stats.set(res.data);
-      }
-    });
+    this.promotionSubjectService
+      .getPromotionStats(promotionId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          if (res?.success && res.data) {
+            this.stats.set(res.data);
+          }
+        }
+      });
   }
 
   public isPeriodExpanded(periodId: number): boolean {
     return this.expandedPeriods().has(periodId);
   }
+
   public isPeriodSubjectsLoading(periodId: number): boolean {
     return this.loadingSubjectsPeriods().has(periodId);
   }
 
   public getPeriodCoefTotal(periodId: number): number {
-    return (this.subjectsByPeriod()[periodId] || []).reduce(
-      (sum, item) => sum + (item.coefficient || 0),
+    return (this.subjectsByPeriod()[periodId] ?? []).reduce(
+      (sum, item) => sum + (item.coefficient ?? 0),
       0
     );
   }
 
   public getPeriodHoursTotal(periodId: number): number {
-    return (this.subjectsByPeriod()[periodId] || []).reduce(
-      (sum, item) => sum + (item.totalHours || 0),
+    return (this.subjectsByPeriod()[periodId] ?? []).reduce(
+      (sum, item) => sum + (item.totalHours ?? 0),
       0
     );
-  }
-
-  private extractRouteParams(): void {
-    const idParam = this.route.snapshot.paramMap.get('id');
-    if (idParam) {
-      const id = +idParam;
-      this.promotionId.set(id);
-      this.loadInitialContext(id);
-    }
   }
 
   private loadInitialContext(promotionId: number): void {
@@ -371,10 +461,13 @@ export class PromotionSubject implements OnInit {
 
     this.promotionSubjectService
       .getPromotionStats(promotionId)
-      .pipe(finalize(() => this.isStatsLoading.set(false)))
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isStatsLoading.set(false))
+      )
       .subscribe({
-        next: (res: any) => {
-          if (res?.success) {
+        next: (res) => {
+          if (res?.success && res.data) {
             this.stats.set(res.data);
             if (this.isAccredited()) {
               this.loadPeriodsStructure(promotionId);
@@ -383,8 +476,13 @@ export class PromotionSubject implements OnInit {
             }
           }
         },
-        error: () =>
-          this.error.set('A network error occurred while loading statistics.')
+        error: (err) =>
+          this.error.set(
+            translatePromotionError(
+              err,
+              'Une erreur réseau est survenue lors du chargement des statistiques.'
+            )
+          )
       });
   }
 
@@ -392,16 +490,23 @@ export class PromotionSubject implements OnInit {
     this.isPeriodsLoading.set(true);
     this.periodService
       .getPeriodsByPromotionId(promotionId)
-      .pipe(finalize(() => this.isPeriodsLoading.set(false)))
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isPeriodsLoading.set(false))
+      )
       .subscribe({
-        next: (res: any) => {
+        next: (res) => {
           if (res?.success && res.data) {
-            const sorted = (res.data as PeriodResponse[]).sort(
+            const sorted = [...res.data].sort(
               (a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0)
             );
             this.periods.set(sorted);
           }
-        }
+        },
+        error: (err) =>
+          this.error.set(
+            translatePromotionError(err, 'Impossible de charger les périodes académiques.')
+          )
       });
   }
 }

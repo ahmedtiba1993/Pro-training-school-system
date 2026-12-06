@@ -4,7 +4,6 @@ import com.tiba.pts.modules.trainingsession.domain.entity.ContinuousPromotion;
 import com.tiba.pts.modules.trainingsession.domain.enums.PromotionStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -24,10 +23,9 @@ public interface ContinuousPromotionRepository extends JpaRepository<ContinuousP
   Optional<ContinuousPromotion> findById(Long id);
 
   @EntityGraph(attributePaths = {"training.level", "training.specialty"})
-  Page<ContinuousPromotion> findByStatus(PromotionStatus status, Pageable pageable);
-
-  @EntityGraph(attributePaths = {"training.level", "training.specialty"})
-  List<ContinuousPromotion> findByStatus(PromotionStatus status, Sort sort);
+  List<ContinuousPromotion> findByStatus(PromotionStatus status, Pageable pageable);
 
   boolean existsByNameIgnoreCase(String name);
+
+  boolean existsByNameIgnoreCaseAndIdNot(String name, Long id);
 }

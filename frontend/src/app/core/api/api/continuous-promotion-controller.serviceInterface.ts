@@ -17,6 +17,8 @@ import { ApiResponseLong } from '../model/models';
 import { ApiResponsePageResponseContinuousPromotionResponse } from '../model/models';
 import { ApiResponseVoid } from '../model/models';
 import { ContinuousPromotionRequest } from '../model/models';
+import { ContinuousPromotionUpdateRequest } from '../model/models';
+import { Pageable } from '../model/models';
 
 
 import { Configuration }                                     from '../configuration';
@@ -33,8 +35,9 @@ export interface ContinuousPromotionControllerServiceInterface {
      * @endpoint patch /api/v1/promotions/continuous/{id}/status
      * @param id 
      * @param status 
+     * @param cancellationReason 
      */
-    changeContinuousStatus(id: number, status: 'PLANNED' | 'ENROLLMENT' | 'IN_PROGRESS' | 'CLOSING' | 'COMPLETED' | 'CANCELLED', extraHttpRequestParams?: any): Observable<ApiResponseVoid>;
+    changeContinuousStatus(id: number, status: 'PLANNED' | 'ENROLLMENT' | 'IN_PROGRESS' | 'CLOSING' | 'COMPLETED' | 'CANCELLED', cancellationReason?: string, extraHttpRequestParams?: any): Observable<ApiResponseVoid>;
 
     /**
      * 
@@ -48,10 +51,9 @@ export interface ContinuousPromotionControllerServiceInterface {
      * 
      * 
      * @endpoint get /api/v1/promotions/continuous
-     * @param page 
-     * @param size 
+     * @param pageable 
      */
-    getAllContinuousPromotions(page?: number, size?: number, extraHttpRequestParams?: any): Observable<ApiResponsePageResponseContinuousPromotionResponse>;
+    getAllContinuousPromotions(pageable: Pageable, extraHttpRequestParams?: any): Observable<ApiResponsePageResponseContinuousPromotionResponse>;
 
     /**
      * 
@@ -68,15 +70,15 @@ export interface ContinuousPromotionControllerServiceInterface {
      * @param status 
      * @param limit 
      */
-    getContinuousPromotionByStatus(status: 'PLANNED' | 'ENROLLMENT' | 'IN_PROGRESS' | 'CLOSING' | 'COMPLETED' | 'CANCELLED', limit?: number, extraHttpRequestParams?: any): Observable<ApiResponseListContinuousPromotionResponse>;
+    getContinuousPromotionsByStatus(status: 'PLANNED' | 'ENROLLMENT' | 'IN_PROGRESS' | 'CLOSING' | 'COMPLETED' | 'CANCELLED', limit?: number, extraHttpRequestParams?: any): Observable<ApiResponseListContinuousPromotionResponse>;
 
     /**
      * 
      * 
      * @endpoint put /api/v1/promotions/continuous/{id}
      * @param id 
-     * @param continuousPromotionRequest 
+     * @param continuousPromotionUpdateRequest 
      */
-    updateContinuousPromotion(id: number, continuousPromotionRequest: ContinuousPromotionRequest, extraHttpRequestParams?: any): Observable<ApiResponseLong>;
+    updateContinuousPromotion(id: number, continuousPromotionUpdateRequest: ContinuousPromotionUpdateRequest, extraHttpRequestParams?: any): Observable<ApiResponseLong>;
 
 }

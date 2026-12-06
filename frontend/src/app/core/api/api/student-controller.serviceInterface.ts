@@ -12,7 +12,7 @@ import { HttpHeaders }                                       from '@angular/comm
 import { Observable }                                        from 'rxjs';
 
 import { ApiResponseExistenceCheckResponse } from '../model/models';
-import { ApiResponseListStudentResponse } from '../model/models';
+import { ApiResponseListStudentSearchResponse } from '../model/models';
 import { ApiResponseLong } from '../model/models';
 import { ApiResponsePageResponseStudentListResponse } from '../model/models';
 import { ApiResponseStudentResponse } from '../model/models';
@@ -83,7 +83,8 @@ export interface StudentControllerServiceInterface {
      * 
      * @endpoint get /api/v1/profiles/students/search
      * @param keyword 
+     * @param limit 
      */
-    searchStudents(keyword?: string, extraHttpRequestParams?: any): Observable<ApiResponseListStudentResponse>;
+    searchStudents(keyword?: string, limit?: number, extraHttpRequestParams?: any): Observable<ApiResponseListStudentSearchResponse>;
 
 }

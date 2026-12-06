@@ -460,7 +460,7 @@ class SubjectServiceTest {
   @Test
   void getCatalogSubjectsByPromotion_whenFound_shouldReturnActiveShortResponses() {
     SubjectShortResponse shortResponse =
-        new SubjectShortResponse(1L, "Algorithmique", new BigDecimal("2.0"));
+        new SubjectShortResponse(1L, "Algorithmique", new BigDecimal("2.0"), 2, 2);
 
     when(promotionRepository.findTrainingIdById(5L)).thenReturn(Optional.of(10L));
     when(subjectRepository.findShortByTrainingIdAndStatus(10L, SubjectStatus.ACTIVE))
@@ -470,6 +470,8 @@ class SubjectServiceTest {
 
     assertEquals(1, result.size());
     assertEquals("Algorithmique", result.get(0).name());
+    assertEquals(2, result.get(0).theoryHours());
+    assertEquals(2, result.get(0).practicalHours());
     verify(subjectRepository).findShortByTrainingIdAndStatus(10L, SubjectStatus.ACTIVE);
     verifyNoInteractions(subjectMapper);
   }

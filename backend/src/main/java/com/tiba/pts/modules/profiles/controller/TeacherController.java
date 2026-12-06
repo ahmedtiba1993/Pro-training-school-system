@@ -32,7 +32,7 @@ public class TeacherController {
   private final TeacherService teacherService;
 
   @PostMapping
-  @PreAuthorize("hasAnyRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<Long>> createTeacher(
       @Valid @RequestBody TeacherRequest request) {
     Long teacherId = teacherService.createTeacher(request);
@@ -41,7 +41,7 @@ public class TeacherController {
   }
 
   @GetMapping
-  @PreAuthorize("hasAnyRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<PageResponse<TeacherResponse>>> getAllTeachers(
       TeacherFiltreRequest filtre,
       @RequestParam(defaultValue = "0") @Min(0) int page,
@@ -53,14 +53,14 @@ public class TeacherController {
   }
 
   @GetMapping("/active")
-  @PreAuthorize("hasAnyRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<List<TeacherSimpleResponse>>> getActiveTeachers() {
     List<TeacherSimpleResponse> activeTeachers = teacherService.getActiveTeachers();
     return ResponseEntity.ok(ApiResponse.success("ACTIVE_TEACHERS_RETRIEVED_SUCCESSFULLY", activeTeachers));
   }
 
   @GetMapping("/count/active")
-  @PreAuthorize("hasAnyRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<Long>> getActiveTeachersCount() {
     long count = teacherService.countActiveTeachers();
     return ResponseEntity.ok(
@@ -68,7 +68,7 @@ public class TeacherController {
   }
 
   @GetMapping("/{id}")
-  @PreAuthorize("hasAnyRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<TeacherResponse>> getTeacherById(@PathVariable Long id) {
 
     TeacherResponse response = teacherService.getTeacherById(id);
@@ -77,7 +77,7 @@ public class TeacherController {
   }
 
   @PutMapping("/{id}/status")
-  @PreAuthorize("hasAnyRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<Long>> updateTeacherStatus(
       @PathVariable @NotNull Long id, @RequestParam @NotNull TeacherStatus status) {
 
@@ -86,7 +86,7 @@ public class TeacherController {
   }
 
   @PutMapping("/{id}")
-  @PreAuthorize("hasAnyRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<Long>> updateTeacher(
       @PathVariable Long id, @Valid @RequestBody TeacherRequest request) {
 

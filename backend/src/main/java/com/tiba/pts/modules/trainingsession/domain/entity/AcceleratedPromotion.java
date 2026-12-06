@@ -1,8 +1,6 @@
 package com.tiba.pts.modules.trainingsession.domain.entity;
 
-import com.tiba.pts.core.domain.enums.DurationUnit;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -15,13 +13,11 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
-@AllArgsConstructor
-public class AcceleratedPromotion extends Promotion {
+public class AcceleratedPromotion extends ShortTermPromotion {
 
-  @Column(nullable = false)
-  private Integer durationValue;
+  @Column(name = "total_duration")
+  private Integer totalDuration;
 
-  @Enumerated(EnumType.STRING)
-  @Column(nullable = false)
-  private DurationUnit durationUnit;
+  @Column(name = "cancellation_reason", length = 500)
+  private String cancellationReason;
 }

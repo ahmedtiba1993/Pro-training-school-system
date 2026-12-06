@@ -23,7 +23,7 @@ public class RefTeacherSpecialtyController {
   private final RefTeacherSpecialtyService specialtyService;
 
   @PostMapping
-  @PreAuthorize("hasRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<Long>> createTeacherSpecialty(
       @Valid @RequestBody RefTeacherSpecialtyRequest request) {
     Long response = specialtyService.createSpecialty(request);
@@ -32,7 +32,7 @@ public class RefTeacherSpecialtyController {
 
   // GET ALL WITHOUT COUNT (Used for selectors/dropdowns)
   @GetMapping
-  @PreAuthorize("hasAnyRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<List<RefTeacherSpecialtySimpleResponse>>>
       getAllTeacherSpecialtiesSimple() {
     List<RefTeacherSpecialtySimpleResponse> response = specialtyService.getAllSpecialtiesSimple();
@@ -40,7 +40,7 @@ public class RefTeacherSpecialtyController {
   }
 
   @GetMapping("/with-count")
-  @PreAuthorize("hasAnyRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<List<RefTeacherSpecialtyResponse>>>
       getAllTeacherSpecialtiesWithCount(
           @RequestParam(required = false, name = "search") String search) {
@@ -53,7 +53,7 @@ public class RefTeacherSpecialtyController {
   }
 
   @GetMapping("/{id}")
-  @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_SECRETARIAT')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<RefTeacherSpecialtyResponse>> getTeacherSpecialty(
       @PathVariable Long id) {
     RefTeacherSpecialtyResponse response = specialtyService.getSpecialtyById(id);
@@ -61,7 +61,7 @@ public class RefTeacherSpecialtyController {
   }
 
   @PutMapping("/{id}/label")
-  @PreAuthorize("hasRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<Long>> updateRefTeacherSpeciality(
       @PathVariable Long id, @Valid @RequestBody UpdateSpecialtyRequest request) {
     Long response = specialtyService.update(id, request);
@@ -69,7 +69,7 @@ public class RefTeacherSpecialtyController {
   }
 
   @GetMapping("/{id}/active-teachers")
-  @PreAuthorize("hasAnyRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<List<TeacherSimpleResponse>>> getActiveTeachersBySpecialty(
       @PathVariable Long id) {
 

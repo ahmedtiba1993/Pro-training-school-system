@@ -41,7 +41,7 @@ export interface PaymentTransactionControllerServiceInterface {
      * @endpoint post /api/v1/payment-transactions
      * @param paymentTransactionRequest 
      */
-    create1(paymentTransactionRequest: PaymentTransactionRequest, extraHttpRequestParams?: any): Observable<ApiResponseLong>;
+    create(paymentTransactionRequest: PaymentTransactionRequest, extraHttpRequestParams?: any): Observable<ApiResponseLong>;
 
     /**
      * 

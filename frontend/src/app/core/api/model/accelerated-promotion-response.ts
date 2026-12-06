@@ -18,15 +18,17 @@ export interface AcceleratedPromotionResponse {
     status?: AcceleratedPromotionResponse.StatusEnum;
     registrationFee?: number;
     tuitionFee?: number;
-    registrationDeadline?: string;
+    capacity?: number;
+    enrollmentCount?: number;
     registrationOpeningDate?: string;
+    registrationDeadline?: string;
     trainingId?: number;
     trainingLabel?: string;
     specialityLabel?: string;
-    enrollmentCount?: number;
     durationValue?: number;
     durationUnit?: AcceleratedPromotionResponse.DurationUnitEnum;
-    capacity?: number;
+    totalDuration?: number;
+    cancellationReason?: string;
 }
 export namespace AcceleratedPromotionResponse {
     export const StatusEnum = {

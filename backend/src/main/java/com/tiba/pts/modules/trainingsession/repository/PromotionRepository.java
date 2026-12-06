@@ -4,6 +4,7 @@ import com.tiba.pts.modules.specialty.domain.enums.TrainingType;
 import com.tiba.pts.modules.trainingsession.domain.entity.Promotion;
 import com.tiba.pts.modules.trainingsession.domain.enums.PromotionStatus;
 import com.tiba.pts.modules.trainingsession.dto.response.PromotionStatisticsResponse;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -12,10 +13,13 @@ import java.util.List;
 import java.util.Optional;
 
 public interface PromotionRepository extends JpaRepository<Promotion, Long> {
-  boolean existsByCode(String code);
 
   @Query("SELECT p.training.id FROM Promotion p WHERE p.id = :id")
   Optional<Long> findTrainingIdById(@Param("id") Long id);
+
+  @EntityGraph(attributePaths = {"training.level", "training.specialty"})
+  @Query("SELECT p FROM Promotion p WHERE p.id = :id")
+  Optional<Promotion> findWithTrainingDetailsById(@Param("id") Long id);
 
   @Query(
       """
@@ -24,7 +28,7 @@ public interface PromotionRepository extends JpaRepository<Promotion, Long> {
           COUNT(CASE WHEN p.status = ENROLLMENT THEN 1 END),
           COUNT(CASE WHEN p.status = IN_PROGRESS THEN 1 END),
           COUNT(CASE WHEN p.status = CLOSING THEN 1 END),
-          COALESCE(SUM(p.enrollmentCount), 0L)
+          COALESCE(SUM(CASE WHEN p.status != CANCELLED THEN p.enrollmentCount ELSE 0 END), 0L)
       )
       FROM Promotion p
       WHERE (:trainingType IS NULL OR p.training.trainingType = :trainingType)
@@ -33,10 +37,16 @@ public interface PromotionRepository extends JpaRepository<Promotion, Long> {
       @Param("trainingType") TrainingType trainingType);
 
   @Query(
-      "SELECT p FROM Promotion p WHERE p.training.id = :trainingId "
-          + "AND (p.status = :status OR (CURRENT_DATE >= p.registrationOpeningDate AND CURRENT_DATE <= p.registrationDeadline))")
-  List<Promotion> findByTrainingIdAndStatusOrRegistrationOpen(
-      @Param("trainingId") Long trainingId, @Param("status") PromotionStatus status);
+      """
+      SELECT p FROM Promotion p
+      WHERE p.training.id = :trainingId
+        AND p.enrollmentCount < p.capacity
+        AND (p.status = com.tiba.pts.modules.trainingsession.domain.enums.PromotionStatus.ENROLLMENT
+             OR (p.status = com.tiba.pts.modules.trainingsession.domain.enums.PromotionStatus.IN_PROGRESS
+                 AND CURRENT_DATE >= p.registrationOpeningDate
+                 AND CURRENT_DATE <= p.registrationDeadline))
+      """)
+  List<Promotion> findOpenForEnrollmentByTrainingId(@Param("trainingId") Long trainingId);
 
   boolean existsByTrainingId(Long id);
 

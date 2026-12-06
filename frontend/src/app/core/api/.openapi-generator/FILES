@@ -88,9 +88,9 @@ model/academic-year-request.ts
 model/academic-year-response.ts
 model/accelerated-promotion-request.ts
 model/accelerated-promotion-response.ts
+model/accelerated-promotion-update-request.ts
 model/accredited-promotion-request.ts
 model/accredited-promotion-response.ts
-model/accredited-promotion-stats-response.ts
 model/accredited-promotion-update-request.ts
 model/activate-contract-request.ts
 model/active-academic-year-response.ts
@@ -122,7 +122,6 @@ model/api-response-level-response.ts
 model/api-response-list-academic-year-response.ts
 model/api-response-list-accelerated-promotion-response.ts
 model/api-response-list-accredited-promotion-response.ts
-model/api-response-list-accredited-promotion-stats-response.ts
 model/api-response-list-active-class-group-response.ts
 model/api-response-list-assessment-lookup-response.ts
 model/api-response-list-assessment-response.ts
@@ -154,7 +153,7 @@ model/api-response-list-schedule-response.ts
 model/api-response-list-specialty-response.ts
 model/api-response-list-student-attendance-response.ts
 model/api-response-list-student-enrollment-simple-response.ts
-model/api-response-list-student-response.ts
+model/api-response-list-student-search-response.ts
 model/api-response-list-subject-response.ts
 model/api-response-list-subject-short-response.ts
 model/api-response-list-teacher-simple-response.ts
@@ -215,6 +214,7 @@ model/class-management-stats-response.ts
 model/class-student-response.ts
 model/continuous-promotion-request.ts
 model/continuous-promotion-response.ts
+model/continuous-promotion-update-request.ts
 model/course-session-request.ts
 model/course-session-response.ts
 model/course-session-search-request.ts
@@ -311,6 +311,7 @@ model/student-parent-response.ts
 model/student-parent-summary-response.ts
 model/student-request.ts
 model/student-response.ts
+model/student-search-response.ts
 model/student-sibling-info-request.ts
 model/student-sibling-request.ts
 model/student-sibling-response.ts

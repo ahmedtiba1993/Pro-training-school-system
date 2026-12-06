@@ -5,6 +5,8 @@ import com.tiba.pts.core.exception.EntityAlreadyExistsException;
 import com.tiba.pts.core.exception.ResourceNotFoundException;
 import com.tiba.pts.modules.academicyear.domain.entity.AcademicYear;
 import com.tiba.pts.modules.academicyear.domain.enums.YearStatus;
+import com.tiba.pts.modules.academicyear.domain.event.AcademicYearStatusChangedEvent;
+import com.tiba.pts.modules.academicyear.domain.event.BeforeAcademicYearDeleteEvent;
 import com.tiba.pts.modules.academicyear.repository.AcademicYearRepository;
 import com.tiba.pts.modules.specialty.domain.entity.Training;
 import com.tiba.pts.modules.specialty.domain.enums.TrainingStatus;
@@ -16,7 +18,6 @@ import com.tiba.pts.modules.trainingsession.dto.request.AccreditedPromotionReque
 import com.tiba.pts.modules.trainingsession.dto.request.AccreditedPromotionUpdateRequest;
 import com.tiba.pts.modules.trainingsession.mapper.AccreditedPromotionMapper;
 import com.tiba.pts.modules.trainingsession.repository.AccreditedPromotionRepository;
-import com.tiba.pts.modules.trainingsession.repository.PromotionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -25,36 +26,29 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class AccreditedPromotionServiceTest {
 
-  @Mock
-  private AccreditedPromotionRepository accreditedPromotionRepository;
+  @Mock private AccreditedPromotionRepository accreditedPromotionRepository;
+  @Mock private AccreditedPromotionMapper mapper;
+  @Mock private TrainingRepository trainingRepository;
+  @Mock private AcademicYearRepository academicYearRepository;
+  @Mock private PromotionCodeGenerator promotionCodeGenerator;
 
-  @Mock
-  private AccreditedPromotionMapper mapper;
-
-  @Mock
-  private TrainingRepository trainingRepository;
-
-  @Mock
-  private AcademicYearRepository academicYearRepository;
-
-  @Mock
-  private PromotionRepository promotionRepository;
-
-  @InjectMocks
-  private AccreditedPromotionService service;
+  @InjectMocks private AccreditedPromotionService service;
 
   private Training training;
   private AcademicYear academicYear;
@@ -62,298 +56,344 @@ class AccreditedPromotionServiceTest {
 
   @BeforeEach
   void setUp() {
-    training = Training.builder()
-        .id(1L)
-        .code("BTS-INFO-HOM")
-        .trainingType(TrainingType.ACCREDITED)
-        .status(TrainingStatus.ACTIVE)
-        .build();
+    training =
+        Training.builder()
+            .id(1L)
+            .code("BTS-INFO-HOM")
+            .trainingType(TrainingType.ACCREDITED)
+            .status(TrainingStatus.ACTIVE)
+            .build();
 
-    academicYear = AcademicYear.builder()
-        .id(10L)
-        .label("2025-2026")
-        .status(YearStatus.IN_PROGRESS)
-        .startDate(LocalDate.of(2025, 9, 1))
-        .endDate(LocalDate.of(2026, 6, 30))
-        .build();
+    academicYear =
+        AcademicYear.builder()
+            .id(10L)
+            .label("2025-2026")
+            .status(YearStatus.ENROLLMENT)
+            .isLocked(false)
+            .startDate(LocalDate.of(2025, 9, 1))
+            .endDate(LocalDate.of(2026, 6, 30))
+            .build();
 
-    request = new AccreditedPromotionRequest();
-    request.setName("Promotion Informatique Septembre");
-    request.setTrainingId(1L);
-    request.setAcademicYearId(10L);
-    request.setRegistrationOpeningDate(LocalDate.of(2025, 6, 1));
-    request.setRegistrationDeadline(LocalDate.of(2025, 8, 31));
-    request.setRegistrationFee(new BigDecimal("200.00"));
-    request.setTuitionFee(new BigDecimal("1500.00"));
-    request.setCapacity(30);
+    request =
+        new AccreditedPromotionRequest(
+            "Promotion Informatique Septembre",
+            LocalDate.of(2025, 6, 1),
+            LocalDate.of(2025, 8, 31),
+            new BigDecimal("200.00"),
+            new BigDecimal("1500.00"),
+            30,
+            1L,
+            10L);
   }
 
   @Test
-  @DisplayName("Should generate P01 code when first promotion for training and academic year")
-  void createAccreditedPromotion_shouldGenerateP01Code_whenFirstPromotion() {
-    // Given
+  @DisplayName("Should create accredited promotion and generate code")
+  void createAccreditedPromotion_shouldSucceed() {
     when(trainingRepository.findById(1L)).thenReturn(Optional.of(training));
     when(academicYearRepository.findById(10L)).thenReturn(Optional.of(academicYear));
-    when(accreditedPromotionRepository.existsByTrainingIdAndAcademicYearIdAndNameIgnoreCase(1L, 10L, request.getName()))
+    when(accreditedPromotionRepository.existsByTrainingIdAndAcademicYearIdAndStatusNot(
+            1L, 10L, PromotionStatus.CANCELLED))
         .thenReturn(false);
-    when(accreditedPromotionRepository.countByTrainingAndAcademicYear(1L, 10L)).thenReturn(0L);
-    when(promotionRepository.existsByCodeIgnoreCase("BTS-INFO-HOM-2526-P01")).thenReturn(false);
+    when(promotionCodeGenerator.generateAccreditedCode(training, academicYear))
+        .thenReturn("BTS-INFO-HOM-2526");
 
     AccreditedPromotion promotionToSave = new AccreditedPromotion();
     when(mapper.toEntity(request)).thenReturn(promotionToSave);
 
     AccreditedPromotion savedPromotion = new AccreditedPromotion();
     savedPromotion.setId(100L);
-    savedPromotion.setCode("BTS-INFO-HOM-2526-P01");
-    when(accreditedPromotionRepository.save(any(AccreditedPromotion.class))).thenReturn(savedPromotion);
+    when(accreditedPromotionRepository.save(any(AccreditedPromotion.class)))
+        .thenReturn(savedPromotion);
 
-    // When
     Long resultId = service.createAccreditedPromotion(request);
 
-    // Then
     assertThat(resultId).isEqualTo(100L);
-
     ArgumentCaptor<AccreditedPromotion> captor = ArgumentCaptor.forClass(AccreditedPromotion.class);
     verify(accreditedPromotionRepository).save(captor.capture());
     AccreditedPromotion captured = captor.getValue();
-
-    assertThat(captured.getCode()).isEqualTo("BTS-INFO-HOM-2526-P01");
-    assertThat(captured.getTraining()).isEqualTo(training);
-    assertThat(captured.getAcademicYear()).isEqualTo(academicYear);
-    assertThat(captured.getStartDate()).isEqualTo(academicYear.getStartDate());
-    assertThat(captured.getEndDate()).isEqualTo(academicYear.getEndDate());
-    assertThat(captured.getStatus()).isEqualTo(PromotionStatus.IN_PROGRESS);
+    assertThat(captured.getCode()).isEqualTo("BTS-INFO-HOM-2526");
+    assertThat(captured.getStatus()).isEqualTo(PromotionStatus.ENROLLMENT);
+    assertThat(captured.getEnrollmentCount()).isZero();
+    assertThat(captured.getAcademicYear()).isSameAs(academicYear);
   }
 
   @Test
-  @DisplayName("Should generate P02 code when second promotion (rentrée décalée) for same training and year")
-  void createAccreditedPromotion_shouldGenerateP02Code_whenSecondPromotion() {
-    // Given
-    request.setName("Promotion Informatique Rentrée Décalée Novembre");
+  @DisplayName("Should set initial status to PLANNED when AcademicYear is PLANNED")
+  void createAccreditedPromotion_shouldSetPlannedStatusWhenAcademicYearIsPlanned() {
+    academicYear.setStatus(YearStatus.PLANNED);
     when(trainingRepository.findById(1L)).thenReturn(Optional.of(training));
     when(academicYearRepository.findById(10L)).thenReturn(Optional.of(academicYear));
-    when(accreditedPromotionRepository.existsByTrainingIdAndAcademicYearIdAndNameIgnoreCase(1L, 10L, request.getName()))
+    when(accreditedPromotionRepository.existsByTrainingIdAndAcademicYearIdAndStatusNot(
+            1L, 10L, PromotionStatus.CANCELLED))
         .thenReturn(false);
-    when(accreditedPromotionRepository.countByTrainingAndAcademicYear(1L, 10L)).thenReturn(1L);
-    when(promotionRepository.existsByCodeIgnoreCase("BTS-INFO-HOM-2526-P02")).thenReturn(false);
+    when(promotionCodeGenerator.generateAccreditedCode(training, academicYear))
+        .thenReturn("BTS-INFO-HOM-2526");
 
     AccreditedPromotion promotionToSave = new AccreditedPromotion();
     when(mapper.toEntity(request)).thenReturn(promotionToSave);
 
     AccreditedPromotion savedPromotion = new AccreditedPromotion();
     savedPromotion.setId(101L);
-    when(accreditedPromotionRepository.save(any(AccreditedPromotion.class))).thenReturn(savedPromotion);
+    when(accreditedPromotionRepository.save(any(AccreditedPromotion.class)))
+        .thenReturn(savedPromotion);
 
-    // When
-    Long resultId = service.createAccreditedPromotion(request);
-
-    // Then
-    assertThat(resultId).isEqualTo(101L);
+    service.createAccreditedPromotion(request);
 
     ArgumentCaptor<AccreditedPromotion> captor = ArgumentCaptor.forClass(AccreditedPromotion.class);
     verify(accreditedPromotionRepository).save(captor.capture());
-    assertThat(captor.getValue().getCode()).isEqualTo("BTS-INFO-HOM-2526-P02");
+    assertThat(captor.getValue().getStatus()).isEqualTo(PromotionStatus.PLANNED);
   }
 
   @Test
-  @DisplayName("Should resolve collision by incrementing sequence when code already exists in DB")
-  void createAccreditedPromotion_shouldResolveCollision_whenCodeAlreadyExists() {
-    // Given
-    when(trainingRepository.findById(1L)).thenReturn(Optional.of(training));
-    when(academicYearRepository.findById(10L)).thenReturn(Optional.of(academicYear));
-    when(accreditedPromotionRepository.existsByTrainingIdAndAcademicYearIdAndNameIgnoreCase(1L, 10L, request.getName()))
-        .thenReturn(false);
-    when(accreditedPromotionRepository.countByTrainingAndAcademicYear(1L, 10L)).thenReturn(0L);
-
-    // P01 exists, P02 does not
-    when(promotionRepository.existsByCodeIgnoreCase("BTS-INFO-HOM-2526-P01")).thenReturn(true);
-    when(promotionRepository.existsByCodeIgnoreCase("BTS-INFO-HOM-2526-P02")).thenReturn(false);
-
-    AccreditedPromotion promotionToSave = new AccreditedPromotion();
-    when(mapper.toEntity(request)).thenReturn(promotionToSave);
-
-    AccreditedPromotion savedPromotion = new AccreditedPromotion();
-    savedPromotion.setId(102L);
-    when(accreditedPromotionRepository.save(any(AccreditedPromotion.class))).thenReturn(savedPromotion);
-
-    // When
-    Long resultId = service.createAccreditedPromotion(request);
-
-    // Then
-    assertThat(resultId).isEqualTo(102L);
-
-    ArgumentCaptor<AccreditedPromotion> captor = ArgumentCaptor.forClass(AccreditedPromotion.class);
-    verify(accreditedPromotionRepository).save(captor.capture());
-    assertThat(captor.getValue().getCode()).isEqualTo("BTS-INFO-HOM-2526-P02");
-  }
-
-  @Test
-  @DisplayName("Should throw BusinessValidationException when AcademicYear label is not in YYYY-YYYY format")
-  void createAccreditedPromotion_shouldThrowException_whenAcademicYearLabelInvalid() {
-    // Given
-    academicYear.setLabel("2025/2026");
+  @DisplayName("Should fail create when AcademicYear is IN_PROGRESS")
+  void create_shouldThrowWhenAcademicYearInProgress() {
+    academicYear.setStatus(YearStatus.IN_PROGRESS);
     when(trainingRepository.findById(1L)).thenReturn(Optional.of(training));
     when(academicYearRepository.findById(10L)).thenReturn(Optional.of(academicYear));
 
-    // When & Then
     assertThatThrownBy(() -> service.createAccreditedPromotion(request))
         .isInstanceOf(BusinessValidationException.class)
-        .hasMessage("ACADEMIC_YEAR_INVALID_LABEL_FORMAT");
-
-    verify(accreditedPromotionRepository, never()).save(any());
+        .hasMessage("SESSION_ACADEMIC_YEAR_MUST_BE_ACTIVE");
   }
 
   @Test
-  @DisplayName("Should throw EntityAlreadyExistsException when promotion with same name already exists for same year")
-  void createAccreditedPromotion_shouldThrowException_whenNameAlreadyExistsForSameYear() {
-    // Given
+  @DisplayName("Should fail create when AcademicYear is locked")
+  void create_shouldThrowWhenAcademicYearLocked() {
+    academicYear.setIsLocked(true);
     when(trainingRepository.findById(1L)).thenReturn(Optional.of(training));
     when(academicYearRepository.findById(10L)).thenReturn(Optional.of(academicYear));
-    when(accreditedPromotionRepository.existsByTrainingIdAndAcademicYearIdAndNameIgnoreCase(1L, 10L, request.getName()))
+
+    assertThatThrownBy(() -> service.createAccreditedPromotion(request))
+        .isInstanceOf(BusinessValidationException.class)
+        .hasMessage("SESSION_ACADEMIC_YEAR_IS_LOCKED");
+  }
+
+  @Test
+  @DisplayName("Should throw EntityAlreadyExistsException when non-cancelled promotion exists for training and year")
+  void create_shouldThrowWhenNonCancelledPromotionAlreadyExistsForTrainingAndYear() {
+    when(trainingRepository.findById(1L)).thenReturn(Optional.of(training));
+    when(academicYearRepository.findById(10L)).thenReturn(Optional.of(academicYear));
+    when(accreditedPromotionRepository.existsByTrainingIdAndAcademicYearIdAndStatusNot(
+            1L, 10L, PromotionStatus.CANCELLED))
         .thenReturn(true);
 
-    // When & Then
     assertThatThrownBy(() -> service.createAccreditedPromotion(request))
         .isInstanceOf(EntityAlreadyExistsException.class)
-        .hasMessage("ACCREDITED_PROMOTION_NAME_ALREADY_EXISTS_FOR_THIS_YEAR");
-
-    verify(accreditedPromotionRepository, never()).save(any());
+        .hasMessage("SESSION_ACCREDITED_PROMOTION_ALREADY_EXISTS");
   }
 
   @Test
-  @DisplayName("Should throw BusinessValidationException when AcademicYear is not active")
-  void createAccreditedPromotion_shouldThrowException_whenAcademicYearNotActive() {
-    // Given
-    academicYear.setStatus(YearStatus.COMPLETED);
-    when(trainingRepository.findById(1L)).thenReturn(Optional.of(training));
-    when(academicYearRepository.findById(10L)).thenReturn(Optional.of(academicYear));
-
-    // When & Then
-    assertThatThrownBy(() -> service.createAccreditedPromotion(request))
-        .isInstanceOf(BusinessValidationException.class)
-        .hasMessage("ACADEMIC_YEAR_MUST_BE_ACTIVE");
-
-    verify(accreditedPromotionRepository, never()).save(any());
-  }
-
-  @Test
-  @DisplayName("Should throw BusinessValidationException when registrationDeadline is after academicYear startDate")
-  void createAccreditedPromotion_shouldThrowException_whenRegistrationDeadlineAfterStartDate() {
-    // Given: registrationDeadline = 2025-09-15, but academicYear.startDate = 2025-09-01
-    request.setRegistrationDeadline(LocalDate.of(2025, 9, 15));
-    when(trainingRepository.findById(1L)).thenReturn(Optional.of(training));
-    when(academicYearRepository.findById(10L)).thenReturn(Optional.of(academicYear));
-
-    // When & Then
-    assertThatThrownBy(() -> service.createAccreditedPromotion(request))
-        .isInstanceOf(BusinessValidationException.class)
-        .hasMessage("REGISTRATION_DEADLINE_MUST_BE_BEFORE_OR_EQUAL_START_DATE");
-
-    verify(accreditedPromotionRepository, never()).save(any());
-  }
-
-  @Test
-  @DisplayName("Should throw BusinessValidationException when Training is not of ACCREDITED type")
-  void createAccreditedPromotion_shouldThrowException_whenTrainingNotAccredited() {
-    // Given
-    training.setTrainingType(TrainingType.CONTINUOUS);
-    when(trainingRepository.findById(1L)).thenReturn(Optional.of(training));
-    when(academicYearRepository.findById(10L)).thenReturn(Optional.of(academicYear));
-
-    // When & Then
-    assertThatThrownBy(() -> service.createAccreditedPromotion(request))
-        .isInstanceOf(BusinessValidationException.class)
-        .hasMessage("TRAINING_MUST_BE_ACCREDITED_TYPE");
-
-    verify(accreditedPromotionRepository, never()).save(any());
-  }
-
-  @Test
-  @DisplayName("Should throw BusinessValidationException when Training is not active")
-  void createAccreditedPromotion_shouldThrowException_whenTrainingNotActive() {
-    // Given
-    training.setStatus(TrainingStatus.ARCHIVED);
-    when(trainingRepository.findById(1L)).thenReturn(Optional.of(training));
-    when(academicYearRepository.findById(10L)).thenReturn(Optional.of(academicYear));
-
-    // When & Then
-    assertThatThrownBy(() -> service.createAccreditedPromotion(request))
-        .isInstanceOf(BusinessValidationException.class)
-        .hasMessage("TRAINING_MUST_BE_ACTIVE");
-
-    verify(accreditedPromotionRepository, never()).save(any());
-  }
-
-  @Test
-  @DisplayName("Should throw BusinessValidationException on update when registrationDeadline is after promotion startDate")
-  void updateAccreditedPromotion_shouldThrowException_whenRegistrationDeadlineAfterStartDate() {
-    // Given
-    AccreditedPromotion promotion = new AccreditedPromotion();
-    promotion.setId(100L);
-    promotion.setStartDate(LocalDate.of(2025, 9, 1));
-    promotion.setStatus(PromotionStatus.PLANNED);
-    promotion.setEnrollmentCount(0);
-    promotion.setRegistrationFee(new BigDecimal("200.00"));
-    promotion.setTuitionFee(new BigDecimal("1500.00"));
-
+  @DisplayName("Should fail update when capacity < enrollmentCount")
+  void update_shouldThrowWhenCapacityLessThanEnrollments() {
+    AccreditedPromotion promotion = buildPromotion(PromotionStatus.ENROLLMENT, 10);
     when(accreditedPromotionRepository.findById(100L)).thenReturn(Optional.of(promotion));
 
-    AccreditedPromotionUpdateRequest updateRequest = new AccreditedPromotionUpdateRequest(
-        "Updated Name",
-        LocalDate.of(2025, 6, 1),
-        LocalDate.of(2025, 9, 5), // after start date (2025-09-01)
-        new BigDecimal("200.00"),
-        new BigDecimal("1500.00"),
-        30
-    );
+    AccreditedPromotionUpdateRequest updateRequest =
+        new AccreditedPromotionUpdateRequest(
+            "Updated Name",
+            LocalDate.of(2025, 6, 1),
+            LocalDate.of(2025, 8, 30),
+            new BigDecimal("200.00"),
+            new BigDecimal("1500.00"),
+            9);
 
-    // When & Then
     assertThatThrownBy(() -> service.updateAccreditedPromotion(100L, updateRequest))
         .isInstanceOf(BusinessValidationException.class)
-        .hasMessage("REGISTRATION_DEADLINE_MUST_BE_BEFORE_OR_EQUAL_START_DATE");
+        .hasMessage("SESSION_CAPACITY_LESS_THAN_ENROLLMENT_COUNT");
+  }
 
+  @Test
+  @DisplayName("Should fail update when registrationDeadline is after promotion startDate")
+  void update_shouldThrowWhenRegistrationDeadlineAfterStartDate() {
+    AccreditedPromotion promotion = buildPromotion(PromotionStatus.PLANNED, 0);
+    when(accreditedPromotionRepository.findById(100L)).thenReturn(Optional.of(promotion));
+
+    AccreditedPromotionUpdateRequest updateRequest =
+        new AccreditedPromotionUpdateRequest(
+            "Updated Name",
+            LocalDate.of(2025, 6, 1),
+            LocalDate.of(2025, 9, 5),
+            new BigDecimal("200.00"),
+            new BigDecimal("1500.00"),
+            30);
+
+    assertThatThrownBy(() -> service.updateAccreditedPromotion(100L, updateRequest))
+        .isInstanceOf(BusinessValidationException.class)
+        .hasMessage("SESSION_REGISTRATION_DEADLINE_MUST_BE_BEFORE_OR_EQUAL_START_DATE");
+  }
+
+  @Test
+  @DisplayName("Should block AcademicYear IN_PROGRESS transition when active promotion has no subjects")
+  void onAcademicYearStatusChanged_shouldBlockInProgressWhenActivePromotionHasNoSubjects() {
+    when(accreditedPromotionRepository.existsActivePromotionWithoutSubjectsByAcademicYearId(10L))
+        .thenReturn(true);
+
+    assertThatThrownBy(
+            () ->
+                service.onAcademicYearStatusChanged(
+                    new AcademicYearStatusChangedEvent(10L, YearStatus.IN_PROGRESS)))
+        .isInstanceOf(BusinessValidationException.class)
+        .hasMessage("SESSION_PROMOTION_REQUIRES_SUBJECTS_BEFORE_START");
+
+    verify(accreditedPromotionRepository, never()).updateStatusByAcademicYearId(any(), any());
+  }
+
+  @Test
+  @DisplayName("Should synchronize promotions to IN_PROGRESS when all active promotions have subjects")
+  void onAcademicYearStatusChanged_shouldUpdateStatusWhenInProgressAndAllPromotionsHaveSubjects() {
+    when(accreditedPromotionRepository.existsActivePromotionWithoutSubjectsByAcademicYearId(10L))
+        .thenReturn(false);
+
+    service.onAcademicYearStatusChanged(
+        new AcademicYearStatusChangedEvent(10L, YearStatus.IN_PROGRESS));
+
+    verify(accreditedPromotionRepository)
+        .updateStatusByAcademicYearId(PromotionStatus.IN_PROGRESS, 10L);
+  }
+
+  @Test
+  @DisplayName("Should synchronize promotions without subject check for non-IN_PROGRESS statuses")
+  void onAcademicYearStatusChanged_shouldUpdateStatusWithoutSubjectCheckForOtherStatuses() {
+    service.onAcademicYearStatusChanged(
+        new AcademicYearStatusChangedEvent(10L, YearStatus.CLOSING));
+
+    verify(accreditedPromotionRepository, never())
+        .existsActivePromotionWithoutSubjectsByAcademicYearId(any());
+    verify(accreditedPromotionRepository)
+        .updateStatusByAcademicYearId(PromotionStatus.CLOSING, 10L);
+  }
+
+  @Test
+  @DisplayName("Should block AcademicYear deletion when accredited promotions exist")
+  void onBeforeAcademicYearDelete_shouldThrowWhenAcademicYearHasPromotions() {
+    when(accreditedPromotionRepository.existsByAcademicYearId(10L)).thenReturn(true);
+
+    assertThatThrownBy(
+            () -> service.onBeforeAcademicYearDelete(new BeforeAcademicYearDeleteEvent(10L)))
+        .isInstanceOf(BusinessValidationException.class)
+        .hasMessage("ACADEMIC_YEAR_CANNOT_BE_DELETED_HAS_PROMOTIONS");
+  }
+
+  @Test
+  @DisplayName("Should allow AcademicYear deletion when no accredited promotions exist")
+  void onBeforeAcademicYearDelete_shouldPassWhenAcademicYearHasNoPromotions() {
+    when(accreditedPromotionRepository.existsByAcademicYearId(10L)).thenReturn(false);
+
+    service.onBeforeAcademicYearDelete(new BeforeAcademicYearDeleteEvent(10L));
+
+    verify(accreditedPromotionRepository).existsByAcademicYearId(10L);
+  }
+
+  @Test
+  @DisplayName("Should cap limit to 100 in getPromotionsByStatus and getOngoingPromotions")
+  void listEndpoints_shouldCapLimitAt100() {
+    when(accreditedPromotionRepository.findByStatus(eq(PromotionStatus.IN_PROGRESS), any(Pageable.class)))
+        .thenReturn(List.of());
+    when(accreditedPromotionRepository.findByStatusIn(anyList(), any(Pageable.class)))
+        .thenReturn(List.of());
+
+    service.getPromotionsByStatus(PromotionStatus.IN_PROGRESS, 500);
+    service.getOngoingPromotions(null);
+
+    ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+    verify(accreditedPromotionRepository)
+        .findByStatus(eq(PromotionStatus.IN_PROGRESS), captor.capture());
+    assertThat(captor.getValue().getPageSize()).isEqualTo(100);
+    assertThat(captor.getValue().getSort().getOrderFor("academicYear.startDate")).isNotNull();
+    assertThat(captor.getValue().getSort().getOrderFor("academicYear.startDate").isDescending())
+        .isTrue();
+
+    verify(accreditedPromotionRepository).findByStatusIn(anyList(), captor.capture());
+    assertThat(captor.getValue().getPageSize()).isEqualTo(100);
+    assertThat(captor.getValue().getSort().getOrderFor("academicYear.startDate")).isNotNull();
+    assertThat(captor.getValue().getSort().getOrderFor("academicYear.startDate").isDescending())
+        .isTrue();
+  }
+
+  @Test
+  void getById_shouldThrowWhenNotFound() {
+    when(accreditedPromotionRepository.findById(999L)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> service.getById(999L))
+        .isInstanceOf(ResourceNotFoundException.class)
+        .hasMessage("SESSION_PROMOTION_NOT_FOUND");
+  }
+
+  @Test
+  @DisplayName("Should fail update when status is CLOSING")
+  void update_shouldThrowWhenStatusIsClosing() {
+    AccreditedPromotion promotion = buildPromotion(PromotionStatus.CLOSING, 0);
+    when(accreditedPromotionRepository.findById(100L)).thenReturn(Optional.of(promotion));
+
+    AccreditedPromotionUpdateRequest updateRequest =
+        new AccreditedPromotionUpdateRequest(
+            "Updated Name",
+            LocalDate.of(2025, 6, 1),
+            LocalDate.of(2025, 8, 31),
+            new BigDecimal("200.00"),
+            new BigDecimal("1500.00"),
+            30);
+
+    assertThatThrownBy(() -> service.updateAccreditedPromotion(100L, updateRequest))
+        .isInstanceOf(BusinessValidationException.class)
+        .hasMessage("SESSION_PROMOTION_CANNOT_BE_MODIFIED_IN_CURRENT_STATUS");
     verify(mapper, never()).updateEntity(any(), any());
   }
 
   @Test
-  @DisplayName("Should be idempotent and do nothing when changing to identical status")
-  void changeStatus_shouldBeIdempotent_whenStatusIsIdentical() {
-    AccreditedPromotion promotion = new AccreditedPromotion();
-    promotion.setId(100L);
-    promotion.setStatus(PromotionStatus.PLANNED);
+  @DisplayName("Should fail update when modifying registration dates in IN_PROGRESS status")
+  void update_shouldThrowWhenModifyingRegistrationDatesInProgress() {
+    AccreditedPromotion promotion = buildPromotion(PromotionStatus.IN_PROGRESS, 0);
     when(accreditedPromotionRepository.findById(100L)).thenReturn(Optional.of(promotion));
 
-    service.changeStatus(100L, PromotionStatus.PLANNED);
+    AccreditedPromotionUpdateRequest updateRequest =
+        new AccreditedPromotionUpdateRequest(
+            "Updated Name",
+            LocalDate.of(2025, 6, 5),
+            LocalDate.of(2025, 8, 31),
+            new BigDecimal("200.00"),
+            new BigDecimal("1500.00"),
+            30);
 
-    verify(accreditedPromotionRepository, never()).save(any());
-  }
-
-  @Test
-  @DisplayName("Should update status when transition is valid")
-  void changeStatus_shouldUpdateStatus_whenTransitionIsValid() {
-    AccreditedPromotion promotion = new AccreditedPromotion();
-    promotion.setId(100L);
-    promotion.setStatus(PromotionStatus.PLANNED);
-    when(accreditedPromotionRepository.findById(100L)).thenReturn(Optional.of(promotion));
-
-    service.changeStatus(100L, PromotionStatus.ENROLLMENT);
-
-    assertThat(promotion.getStatus()).isEqualTo(PromotionStatus.ENROLLMENT);
-    verify(accreditedPromotionRepository).save(promotion);
-  }
-
-  @Test
-  @DisplayName("Should throw BusinessValidationException when transition is invalid")
-  void changeStatus_shouldThrowException_whenTransitionIsInvalid() {
-    AccreditedPromotion promotion = new AccreditedPromotion();
-    promotion.setId(100L);
-    promotion.setStatus(PromotionStatus.PLANNED);
-    when(accreditedPromotionRepository.findById(100L)).thenReturn(Optional.of(promotion));
-
-    assertThatThrownBy(() -> service.changeStatus(100L, PromotionStatus.CLOSING))
+    assertThatThrownBy(() -> service.updateAccreditedPromotion(100L, updateRequest))
         .isInstanceOf(BusinessValidationException.class)
-        .hasMessage("INVALID_STATUS_TRANSITION");
+        .hasMessage("SESSION_CANNOT_MODIFY_REGISTRATION_DATES_IN_CURRENT_STATUS");
+    verify(mapper, never()).updateEntity(any(), any());
+  }
 
-    verify(accreditedPromotionRepository, never()).save(any());
+  @Test
+  @DisplayName("Should allow updating name and capacity in IN_PROGRESS when registration dates unchanged")
+  void update_shouldAllowUpdatingNameAndCapacityInProgressWhenRegistrationDatesUnchanged() {
+    AccreditedPromotion promotion = buildPromotion(PromotionStatus.IN_PROGRESS, 5);
+    when(accreditedPromotionRepository.findById(100L)).thenReturn(Optional.of(promotion));
+
+    AccreditedPromotionUpdateRequest updateRequest =
+        new AccreditedPromotionUpdateRequest(
+            "Updated Name",
+            LocalDate.of(2025, 6, 1),
+            LocalDate.of(2025, 8, 31),
+            new BigDecimal("200.00"),
+            new BigDecimal("1500.00"),
+            40);
+
+    service.updateAccreditedPromotion(100L, updateRequest);
+
+    verify(mapper).updateEntity(updateRequest, promotion);
+  }
+
+  private AccreditedPromotion buildPromotion(PromotionStatus status, int enrollmentCount) {
+    AccreditedPromotion promotion = new AccreditedPromotion();
+    promotion.setId(100L);
+    promotion.setName("Promo");
+    promotion.setTraining(training);
+    promotion.setAcademicYear(academicYear);
+    promotion.setRegistrationOpeningDate(LocalDate.of(2025, 6, 1));
+    promotion.setRegistrationDeadline(LocalDate.of(2025, 8, 31));
+    promotion.setStatus(status);
+    promotion.setEnrollmentCount(enrollmentCount);
+    promotion.setCapacity(30);
+    promotion.setRegistrationFee(new BigDecimal("200.00"));
+    promotion.setTuitionFee(new BigDecimal("1500.00"));
+    return promotion;
   }
 }

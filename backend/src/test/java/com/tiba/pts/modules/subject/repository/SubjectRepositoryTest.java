@@ -300,6 +300,8 @@ class SubjectRepositoryTest {
         List.of("Algorithmique Avancée", "anglais technique", "Bases de Données"),
         result.stream().map(SubjectShortResponse::name).toList());
     assertEquals(0, new BigDecimal("2.0").compareTo(result.get(0).defaultCoefficient()));
+    assertEquals(2, result.get(0).theoryHours());
+    assertEquals(1, result.get(0).practicalHours());
     assertEquals(0, new BigDecimal("1.0").compareTo(result.get(1).defaultCoefficient()));
     assertEquals(0, new BigDecimal("2.5").compareTo(result.get(2).defaultCoefficient()));
     assertEquals(1L, statistics.getPrepareStatementCount());

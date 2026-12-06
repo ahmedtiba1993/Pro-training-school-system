@@ -22,7 +22,6 @@ import com.tiba.pts.modules.academicyear.repository.ExamSessionRepository;
 import com.tiba.pts.modules.academicyear.repository.HolidayRepository;
 import com.tiba.pts.modules.academicyear.repository.PeriodRepository;
 import com.tiba.pts.modules.trainingsession.repository.PromotionRepository;
-import com.tiba.pts.modules.trainingsession.service.AccreditedPromotionService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -50,7 +49,7 @@ class AcademicYearLockTest {
     @Mock private AcademicYearMapper academicYearMapper;
     @Mock private PeriodRepository periodRepository;
     @Mock private HolidayRepository holidayRepository;
-    @Mock private AccreditedPromotionService accreditedPromotionService;
+    @Mock private ApplicationEventPublisher eventPublisher;
     @Mock private ExamSessionRepository examSessionRepository;
 
     @InjectMocks private AcademicYearService academicYearService;

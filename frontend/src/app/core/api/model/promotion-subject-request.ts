@@ -14,5 +14,7 @@ export interface PromotionSubjectRequest {
     subjectId: number;
     academicPeriodId?: number;
     coefficient: number;
+    theoryHours: number;
+    practicalHours: number;
 }
 

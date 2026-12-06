@@ -159,7 +159,7 @@ describe('AcademicYearList', () => {
     component.confirmChangeStatus();
 
     expect(mockToastService.error).toHaveBeenCalledWith(
-      "Pour ouvrir les inscriptions, l'année scolaire doit comporter au moins une période."
+      "Pour ouvrir les inscriptions, l'année de formation doit comporter au moins une période."
     );
   });
 
@@ -182,6 +182,28 @@ describe('AcademicYearList', () => {
 
     expect(mockToastService.error).toHaveBeenCalledWith(
       "Chaque période scolaire doit comporter une session d'examen principale (MAIN)."
+    );
+  });
+
+  it('devrait notifier si une promotion homologuée active n a aucune matière lors du passage en IN_PROGRESS', () => {
+    const year: AcademicYearResponse = {
+      id: 1,
+      label: '2025-2026',
+      status: 'ENROLLMENT',
+      isLocked: false
+    };
+
+    component.selectedYearDetails.set(year);
+    component.pendingNextStatus.set('IN_PROGRESS');
+
+    mockApiService.changeAcademicYearStatus = vi.fn().mockReturnValue(
+      throwError(() => ({ error: { message: 'SESSION_PROMOTION_REQUIRES_SUBJECTS_BEFORE_START' } }))
+    );
+
+    component.confirmChangeStatus();
+
+    expect(mockToastService.error).toHaveBeenCalledWith(
+      "Impossible de démarrer l'année : au moins une promotion homologuée active n'a aucune matière affectée."
     );
   });
 
@@ -226,7 +248,7 @@ describe('AcademicYearList', () => {
     component.submitAddForm();
 
     expect(mockToastService.error).toHaveBeenCalledWith(
-      'Impossible de modifier une année scolaire en cours de clôture ou terminée.'
+      'Impossible de modifier une année de formation en cours de clôture ou terminée.'
     );
   });
 

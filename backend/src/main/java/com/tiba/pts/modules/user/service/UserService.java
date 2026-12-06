@@ -32,6 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 @Slf4j
@@ -235,7 +236,7 @@ public class UserService {
       throw new BusinessValidationException("USER_ALREADY_SUSPENDED");
     }
 
-    if (user.getStatus() != UserStatus.ACTIVE) {
+    if (user.getStatus() != UserStatus.ACTIVE && user.getStatus() != UserStatus.PENDING) {
       throw new BusinessValidationException("USER_INVALID_STATUS_FOR_SUSPENSION");
     }
 
@@ -353,6 +354,33 @@ public class UserService {
     userRepository.save(user);
     refreshTokenService.revokeAllUserTokens(user);
     log.info("SECURITY: First-login password changed for user ID {}", userId);
+  }
+
+  /** Updates a user's login username and revokes active sessions. */
+  @Transactional
+  public void updateUsername(Long userId, String newUsername) {
+    if (newUsername == null || newUsername.isBlank()) {
+      throw new BusinessValidationException("USER_USERNAME_REQUIRED");
+    }
+    String normalized = newUsername.trim().toLowerCase(Locale.ROOT);
+
+    User user =
+        userRepository
+            .findById(userId)
+            .orElseThrow(() -> new ResourceNotFoundException("USER_NOT_FOUND"));
+
+    if (normalized.equals(user.getUsername())) {
+      return;
+    }
+
+    if (userRepository.existsByUsernameIgnoreCaseAndIdNot(normalized, userId)) {
+      throw new EntityAlreadyExistsException("USER_USERNAME_ALREADY_EXISTS");
+    }
+
+    user.setUsername(normalized);
+    userRepository.save(user);
+    refreshTokenService.revokeAllUserTokens(user);
+    log.info("SECURITY: Username updated for user ID {}", userId);
   }
 
   /** Validates user ownership or administrator privileges. */

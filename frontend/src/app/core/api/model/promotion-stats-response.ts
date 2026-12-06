@@ -16,6 +16,19 @@ export interface PromotionStatsResponse {
     totalCoefficient?: number;
     globalHourlyVolume?: number;
     promotionType?: string;
+    promotionStatus?: PromotionStatsResponse.PromotionStatusEnum;
     trainingLabel?: string;
 }
+export namespace PromotionStatsResponse {
+    export const PromotionStatusEnum = {
+        Planned: 'PLANNED',
+        Enrollment: 'ENROLLMENT',
+        InProgress: 'IN_PROGRESS',
+        Closing: 'CLOSING',
+        Completed: 'COMPLETED',
+        Cancelled: 'CANCELLED'
+    } as const;
+    export type PromotionStatusEnum = typeof PromotionStatusEnum[keyof typeof PromotionStatusEnum];
+}
+
 

@@ -127,12 +127,12 @@ export class PaymentTransactionControllerService extends BaseService implements 
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public create1(paymentTransactionRequest: PaymentTransactionRequest, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<ApiResponseLong>;
-    public create1(paymentTransactionRequest: PaymentTransactionRequest, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ApiResponseLong>>;
-    public create1(paymentTransactionRequest: PaymentTransactionRequest, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ApiResponseLong>>;
-    public create1(paymentTransactionRequest: PaymentTransactionRequest, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public create(paymentTransactionRequest: PaymentTransactionRequest, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<ApiResponseLong>;
+    public create(paymentTransactionRequest: PaymentTransactionRequest, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ApiResponseLong>>;
+    public create(paymentTransactionRequest: PaymentTransactionRequest, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ApiResponseLong>>;
+    public create(paymentTransactionRequest: PaymentTransactionRequest, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         if (paymentTransactionRequest === null || paymentTransactionRequest === undefined) {
-            throw new Error('Required parameter paymentTransactionRequest was null or undefined when calling create1.');
+            throw new Error('Required parameter paymentTransactionRequest was null or undefined when calling create.');
         }
 
         let localVarHeaders = this.defaultHeaders;

@@ -32,7 +32,7 @@ export interface PromotionSubjectControllerServiceInterface {
      * @endpoint post /api/v1/promotion-subjects
      * @param promotionSubjectRequest 
      */
-    create(promotionSubjectRequest: PromotionSubjectRequest, extraHttpRequestParams?: any): Observable<ApiResponseLong>;
+    createPromotionSubject(promotionSubjectRequest: PromotionSubjectRequest, extraHttpRequestParams?: any): Observable<ApiResponseLong>;
 
     /**
      * 

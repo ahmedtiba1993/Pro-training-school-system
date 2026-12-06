@@ -30,7 +30,7 @@ public interface SubjectRepository extends JpaRepository<Subject, Long> {
   @Query(
       """
       SELECT new com.tiba.pts.modules.subject.dto.response.SubjectShortResponse(
-          s.id, s.name, s.defaultCoefficient
+          s.id, s.name, s.defaultCoefficient, s.theoryHours, s.practicalHours
       )
       FROM Subject s
       WHERE s.training.id = :trainingId

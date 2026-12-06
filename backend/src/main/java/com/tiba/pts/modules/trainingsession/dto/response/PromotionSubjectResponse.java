@@ -1,18 +1,11 @@
 package com.tiba.pts.modules.trainingsession.dto.response;
 
-import lombok.*;
+import java.math.BigDecimal;
 
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
-public class PromotionSubjectResponse {
-
-  private Long id;
-  private String subjectName;
-  private Double theoryHours;
-  private Double practicalHours;
-  private Double totalHours;
-  private Double coefficient;
-}
+public record PromotionSubjectResponse(
+    Long id,
+    String subjectName,
+    Integer theoryHours,
+    Integer practicalHours,
+    Integer totalHours,
+    BigDecimal coefficient) {}

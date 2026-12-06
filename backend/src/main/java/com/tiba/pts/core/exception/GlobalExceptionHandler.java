@@ -16,6 +16,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import tools.jackson.databind.exc.InvalidFormatException;
 import tools.jackson.databind.exc.MismatchedInputException;
@@ -77,6 +78,25 @@ public class GlobalExceptionHandler {
               String field = ((FieldError) error).getField();
               String message = error.getDefaultMessage();
               errors.add(new ErrorDetail(field, message));
+            });
+
+    ApiResponse<Void> response = ApiResponse.error("Validation failed", "VALIDATION_ERROR", errors);
+    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+  }
+
+  @ExceptionHandler(HandlerMethodValidationException.class)
+  public ResponseEntity<ApiResponse<Void>> handleMethodValidationException(
+      HandlerMethodValidationException ex) {
+    List<ErrorDetail> errors = new ArrayList<>();
+    ex.getParameterValidationResults()
+        .forEach(
+            result -> {
+              String paramName = result.getMethodParameter().getParameterName();
+              String field = paramName != null ? paramName : "parameter";
+              result
+                  .getResolvableErrors()
+                  .forEach(
+                      error -> errors.add(new ErrorDetail(field, error.getDefaultMessage())));
             });
 
     ApiResponse<Void> response = ApiResponse.error("Validation failed", "VALIDATION_ERROR", errors);

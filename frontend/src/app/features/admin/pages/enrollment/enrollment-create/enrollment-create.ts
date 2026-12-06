@@ -20,7 +20,7 @@ import {
   EnrollmentControllerService,
   EnrollmentDocumentResponse,
   StudentControllerService,
-  StudentResponse,
+  StudentSearchResponse,
   ParentControllerService,
   ParentResponse
 } from '../../../../../core/api';
@@ -74,10 +74,10 @@ export class EnrollmentCreate implements OnInit {
 
   // --- STUDENT SEARCH ---
   searchCtrl = new FormControl('');
-  searchResults = signal<StudentResponse[]>([]);
+  searchResults = signal<StudentSearchResponse[]>([]);
   isSearching = signal<boolean>(false);
   hasSearched = signal<boolean>(false);
-  selectedStudent = signal<StudentResponse | null>(null);
+  selectedStudent = signal<StudentSearchResponse | null>(null);
 
   // --- PARENT SEARCH ---
   fatherMode = signal<'SEARCH' | 'NEW' | 'SELECTED'>('SEARCH');
@@ -282,7 +282,7 @@ export class EnrollmentCreate implements OnInit {
     });
   }
 
-  selectExistingStudent(student: StudentResponse): void {
+  selectExistingStudent(student: StudentSearchResponse): void {
     this.selectedStudent.set(student);
     this.enrollmentMode.set('EXISTING');
     this.enrollmentForm.patchValue({ type: 'NEW', existingStudentId: student.id });
@@ -559,12 +559,18 @@ export class EnrollmentCreate implements OnInit {
 
         results.forEach((res, index) => {
           const data = res.data;
-          if (res.message === 'CONFLICTS_FOUND' || data.emailExists || data.phoneExists) {
+          if (
+            res.message === 'CONFLICTS_FOUND' ||
+            data.cinExists ||
+            data.emailExists ||
+            data.phoneExists
+          ) {
             hasConflict = true;
             let fields = [];
+            if (data.cinExists) fields.push('le CIN');
             if (data.emailExists) fields.push("l'Email");
             if (data.phoneExists) fields.push('le Téléphone');
-            errorMessages.push(`${checkLabels[index]} (${fields.join(' et ')})`);
+            errorMessages.push(`${checkLabels[index]} (${fields.join(', ')})`);
           }
         });
 

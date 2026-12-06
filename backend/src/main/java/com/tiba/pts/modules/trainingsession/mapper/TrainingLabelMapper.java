@@ -15,17 +15,22 @@ public class TrainingLabelMapper {
       return null;
     }
 
-    String levelCode =
-        (training.getLevel() != null && training.getLevel().getCode() != null)
-            ? training.getLevel().getCode().trim()
-            : "";
-
+    String levelCode = training.getLevel() != null ? training.getLevel().getCode() : null;
     String specialtyCode =
-        (training.getSpecialty() != null && training.getSpecialty().getCode() != null)
-            ? training.getSpecialty().getCode().trim()
-            : "";
+        training.getSpecialty() != null ? training.getSpecialty().getCode() : null;
 
-    String result = (levelCode + " " + specialtyCode).trim();
+    return mapTrainingLabel(levelCode, specialtyCode);
+  }
+
+  /**
+   * Safely concatenates raw level and specialty codes.
+   * Example: "BTS" + " " + "INFO" -> "BTS INFO".
+   */
+  public String mapTrainingLabel(String levelCode, String specialtyCode) {
+    String cleanedLevelCode = levelCode != null ? levelCode.trim() : "";
+    String cleanedSpecialtyCode = specialtyCode != null ? specialtyCode.trim() : "";
+
+    String result = (cleanedLevelCode + " " + cleanedSpecialtyCode).trim();
     return result.isEmpty() ? null : result;
   }
 }

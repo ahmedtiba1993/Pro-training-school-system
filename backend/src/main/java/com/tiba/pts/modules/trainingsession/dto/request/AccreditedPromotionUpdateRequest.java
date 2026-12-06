@@ -7,17 +7,20 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public record AccreditedPromotionUpdateRequest(
-    @NotBlank(message = "NAME_REQUIRED") String name,
-    @NotNull(message = "REGISTRATION_OPENING_DATE_REQUIRED") LocalDate registrationOpeningDate,
-    @NotNull(message = "REGISTRATION_DEADLINE_REQUIRED") LocalDate registrationDeadline,
-    @NotNull(message = "REGISTRATION_FEE_REQUIRED")
-        @DecimalMin(value = "0.0", inclusive = true, message = "FEE_MUST_BE_POSITIVE")
+    @NotBlank(message = "SESSION_PROMOTION_NAME_REQUIRED")
+        @Size(max = 255, message = "SESSION_PROMOTION_NAME_TOO_LONG")
+        String name,
+    @NotNull(message = "SESSION_REGISTRATION_OPENING_DATE_REQUIRED")
+        LocalDate registrationOpeningDate,
+    @NotNull(message = "SESSION_REGISTRATION_DEADLINE_REQUIRED") LocalDate registrationDeadline,
+    @NotNull(message = "SESSION_REGISTRATION_FEE_REQUIRED")
+        @DecimalMin(value = "0.0", inclusive = true, message = "SESSION_FEE_MUST_BE_POSITIVE")
         BigDecimal registrationFee,
-    @NotNull(message = "TUITION_FEE_REQUIRED")
-        @DecimalMin(value = "0.0", inclusive = true, message = "FEE_MUST_BE_POSITIVE")
+    @NotNull(message = "SESSION_TUITION_FEE_REQUIRED")
+        @DecimalMin(value = "0.0", inclusive = true, message = "SESSION_FEE_MUST_BE_POSITIVE")
         BigDecimal tuitionFee,
-    @NotNull(message = "CAPACITY_REQUIRED")
-        @Min(value = 1, message = "CAPACITY_MUST_BE_STRICTLY_POSITIVE")
+    @NotNull(message = "SESSION_CAPACITY_REQUIRED")
+        @Min(value = 1, message = "SESSION_CAPACITY_MUST_BE_POSITIVE")
         Integer capacity) {
 
   public AccreditedPromotionUpdateRequest {
@@ -27,7 +30,7 @@ public record AccreditedPromotionUpdateRequest(
   }
 
   @JsonIgnore
-  @AssertTrue(message = "REGISTRATION_DEADLINE_MUST_BE_AFTER_OPENING_DATE")
+  @AssertTrue(message = "SESSION_REGISTRATION_DEADLINE_MUST_BE_AFTER_OPENING_DATE")
   public boolean isDateRangeValid() {
     if (registrationOpeningDate == null || registrationDeadline == null) {
       return true;

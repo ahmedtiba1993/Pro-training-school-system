@@ -13,11 +13,12 @@ export interface ContinuousPromotionRequest {
     name: string;
     registrationOpeningDate: string;
     registrationDeadline: string;
+    startDate: string;
+    endDate: string;
     registrationFee: number;
     tuitionFee: number;
     capacity: number;
+    minCapacity?: number;
     trainingId: number;
-    startDate: string;
-    endDate: string;
 }
 

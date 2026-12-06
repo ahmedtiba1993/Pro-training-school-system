@@ -131,7 +131,7 @@ export class Holiday implements OnInit {
         }
       },
       error: err => {
-        this.toast.error('Erreur lors du chargement des années scolaires.');
+        this.toast.error('Erreur lors du chargement des années de formation.');
         console.error('Erreur API OpenAcademicYears:', err);
         this.isLoading.set(false);
       }
@@ -165,7 +165,7 @@ export class Holiday implements OnInit {
 
   openModal() {
     if (this.isYearLocked()) {
-      this.toast.error("Impossible d'ajouter des congés : l'année scolaire est verrouillée.");
+      this.toast.error("Impossible d'ajouter des congés : l'année de formation est verrouillée.");
       return;
     }
     this.editingHolidayId.set(null);
@@ -175,7 +175,7 @@ export class Holiday implements OnInit {
 
   editHoliday(holiday: HolidayResponse) {
     if (this.isYearLocked()) {
-      this.toast.error("Impossible de modifier un congé : l'année scolaire est verrouillée.");
+      this.toast.error("Impossible de modifier un congé : l'année de formation est verrouillée.");
       return;
     }
     this.editingHolidayId.set(holiday.id ?? null);
@@ -203,7 +203,7 @@ export class Holiday implements OnInit {
     }
 
     if (this.isYearLocked()) {
-      this.toast.error("Opération impossible : l'année scolaire est verrouillée.");
+      this.toast.error("Opération impossible : l'année de formation est verrouillée.");
       return;
     }
 
@@ -272,7 +272,7 @@ export class Holiday implements OnInit {
     if (!holiday || !holiday.id || !yearId) return;
 
     if (this.isYearLocked()) {
-      this.toast.error("Impossible de supprimer ce congé : l'année scolaire est verrouillée.");
+      this.toast.error("Impossible de supprimer ce congé : l'année de formation est verrouillée.");
       return;
     }
 
@@ -290,9 +290,9 @@ export class Holiday implements OnInit {
         const errorCode = err?.error?.message;
 
         if (errorCode === 'ACADEMIC_YEAR_IS_LOCKED') {
-          this.toast.error("Impossible de supprimer ce congé : l'année scolaire est verrouillée.");
+          this.toast.error("Impossible de supprimer ce congé : l'année de formation est verrouillée.");
         } else if (errorCode === 'DELETE_FORBIDDEN_YEAR_IS_CLOSING_OR_COMPLETED') {
-          this.toast.error("Impossible de supprimer ce congé : l'année scolaire est en cours de clôture ou terminée.");
+          this.toast.error("Impossible de supprimer ce congé : l'année de formation est en cours de clôture ou terminée.");
         } else {
           this.toast.error('Erreur lors de la suppression du congé.');
           console.error('Erreur API DeleteHoliday:', err);
@@ -321,9 +321,9 @@ export class Holiday implements OnInit {
     } else if (errorBody?.message === 'HOLIDAY_DATES_OVERLAP_EXISTING_HOLIDAY') {
       this.toast.error('Ces dates chevauchent une autre période de vacances ou un jour férié.');
     } else if (errorBody?.message === 'ACADEMIC_YEAR_IS_LOCKED') {
-      this.toast.error("Opération impossible : l'année scolaire est verrouillée.");
+      this.toast.error("Opération impossible : l'année de formation est verrouillée.");
     } else if (errorBody?.message === 'HOLIDAY_DATES_MUST_BE_WITHIN_ACADEMIC_YEAR_DATES') {
-      this.toast.error("Les dates du congé doivent être comprises dans celles de l'année scolaire.");
+      this.toast.error("Les dates du congé doivent être comprises dans celles de l'année de formation.");
     } else if (
       errorBody?.message === 'CREATION_FORBIDDEN_YEAR_IS_CLOSING_OR_COMPLETED' ||
       errorBody?.message === 'UPDATE_FORBIDDEN_YEAR_IS_CLOSING_OR_COMPLETED'

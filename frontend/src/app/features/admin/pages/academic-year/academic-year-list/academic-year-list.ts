@@ -119,7 +119,7 @@ export class AcademicYearList implements OnInit {
         this.isLoading.set(false);
       },
       error: () => {
-        this.error.set('Impossible de charger les années scolaires.');
+        this.error.set('Impossible de charger les années de formation.');
         this.isLoading.set(false);
       }
     });
@@ -223,11 +223,11 @@ export class AcademicYearList implements OnInit {
     ) {
       this.toast.error('Ce label existe déjà. Veuillez en choisir un autre.');
     } else if (reponseErreur?.message === 'ACADEMIC_YEAR_DATES_OVERLAP') {
-      this.toast.error('Les dates se chevauchent avec une autre année scolaire existante.');
+      this.toast.error('Les dates se chevauchent avec une autre année de formation existante.');
     } else if (reponseErreur?.message === 'ACADEMIC_YEAR_CANNOT_BE_UPDATED_LOCKED') {
       this.toast.error('Impossible de modifier une année académique verrouillée.');
     } else if (reponseErreur?.message === 'UPDATE_FORBIDDEN_FOR_CURRENT_STATUS') {
-      this.toast.error('Impossible de modifier une année scolaire en cours de clôture ou terminée.');
+      this.toast.error('Impossible de modifier une année de formation en cours de clôture ou terminée.');
     } else if (reponseErreur?.message === 'LABEL_NOT_MODIFIABLE_WHEN_IN_PROGRESS') {
       this.toast.error("Le libellé ne peut pas être modifié lorsque l'année est en cours.");
     } else if (
@@ -239,19 +239,19 @@ export class AcademicYearList implements OnInit {
       this.toast.error("La date de début ne peut pas être modifiée lorsque l'année est en cours.");
     } else if (reponseErreur?.message === 'CANNOT_SHRINK_YEAR_BEFORE_FIRST_PERIOD') {
       this.toast.error(
-        "Impossible de raccourcir l'année scolaire : une période commence avant la nouvelle date de début."
+        "Impossible de raccourcir l'année de formation : une période commence avant la nouvelle date de début."
       );
     } else if (reponseErreur?.message === 'CANNOT_SHRINK_YEAR_AFTER_LAST_PERIOD') {
       this.toast.error(
-        "Impossible de raccourcir l'année scolaire : une période se termine après la nouvelle date de fin."
+        "Impossible de raccourcir l'année de formation : une période se termine après la nouvelle date de fin."
       );
     } else if (reponseErreur?.message === 'CANNOT_SHRINK_YEAR_BEFORE_FIRST_HOLIDAY') {
       this.toast.error(
-        "Impossible de raccourcir l'année scolaire : un congé commence avant la nouvelle date de début."
+        "Impossible de raccourcir l'année de formation : un congé commence avant la nouvelle date de début."
       );
     } else if (reponseErreur?.message === 'CANNOT_SHRINK_YEAR_AFTER_LAST_HOLIDAY') {
       this.toast.error(
-        "Impossible de raccourcir l'année scolaire : un congé se termine après la nouvelle date de fin."
+        "Impossible de raccourcir l'année de formation : un congé se termine après la nouvelle date de fin."
       );
     } else {
       this.toast.error('Une erreur inattendue est survenue.');
@@ -480,7 +480,7 @@ export class AcademicYearList implements OnInit {
 
     this.apiService.changeAcademicYearStatus(yearDetails.id, nextStatus as any).subscribe({
       next: () => {
-        this.toast.success("Le statut de l'année scolaire a été mis à jour.");
+        this.toast.success("Le statut de l'année de formation a été mis à jour.");
         this.isChangingStatus.set(false);
         this.closeStatusConfirmModal();
         this.closeDetailsModal();
@@ -493,17 +493,19 @@ export class AcademicYearList implements OnInit {
 
         const errorMsg = err.error?.message;
         if (errorMsg === 'ACADEMIC_YEAR_MUST_HAVE_PERIODS_FOR_ENROLLMENT') {
-          this.toast.error("Pour ouvrir les inscriptions, l'année scolaire doit comporter au moins une période.");
+          this.toast.error("Pour ouvrir les inscriptions, l'année de formation doit comporter au moins une période.");
         } else if (errorMsg === 'EVERY_PERIOD_MUST_HAVE_MAIN_SESSION_FOR_ENROLLMENT') {
           this.toast.error("Chaque période scolaire doit comporter une session d'examen principale (MAIN).");
         } else if (errorMsg === 'ANOTHER_YEAR_IS_ALREADY_IN_ENROLLMENT') {
-          this.toast.error("Une autre année scolaire a déjà ses inscriptions ouvertes.");
+          this.toast.error("Une autre année de formation a déjà ses inscriptions ouvertes.");
         } else if (errorMsg === 'ANOTHER_YEAR_ALREADY_IN_PROGRESS' || errorMsg === 'ANOTHER_YEAR_IS_ALREADY_IN_PROGRESS') {
           this.toast.error("Une autre année est déjà en cours. Clôturez-la d'abord.");
         } else if (errorMsg === 'CANNOT_START_YEAR_BEFORE_START_DATE') {
           this.toast.error('Impossible de démarrer cette année avant sa date de début officielle.');
         } else if (errorMsg === 'CANNOT_CLOSE_YEAR_BEFORE_END_DATE') {
           this.toast.error('Impossible de clôturer une année avant sa date de fin officielle.');
+        } else if (errorMsg === 'SESSION_PROMOTION_REQUIRES_SUBJECTS_BEFORE_START') {
+          this.toast.error("Impossible de démarrer l'année : au moins une promotion homologuée active n'a aucune matière affectée.");
         } else {
           this.toast.error('Impossible de changer le statut de cette année.');
         }

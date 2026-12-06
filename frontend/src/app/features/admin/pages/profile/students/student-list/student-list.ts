@@ -5,11 +5,13 @@ import {RouterLink} from '@angular/router';
 import {StudentControllerService} from '../../../../../../core/api/api/student-controller.service';
 import {StudentListResponse} from '../../../../../../core/api/model/student-list-response';
 import {PaginationComponent} from '../../../../../../shared/components/pagination/pagination';
+import {InitialsPipe} from '../../../../../../shared/pipes/initials.pipe';
+import {StudentStatusPipe} from '../../../../../../shared/pipes/student-status.pipe';
 
 @Component({
   selector: 'app-student-list',
   standalone: true,
-  imports: [DatePipe, NgClass, PaginationComponent, RouterLink],
+  imports: [DatePipe, NgClass, PaginationComponent, RouterLink, InitialsPipe, StudentStatusPipe],
   templateUrl: './student-list.html',
   styleUrl: './student-list.css'
 })
@@ -23,7 +25,7 @@ export class StudentList implements OnInit {
 
   // --- FILTERS ---
   searchKeyword = signal<string>('');
-  selectedStatus = signal<string>('');
+  selectedStatus = signal<StudentListResponse.StatusEnum | ''>('');
 
   // --- PAGINATION ---
   currentPage = signal<number>(0);
@@ -44,7 +46,11 @@ export class StudentList implements OnInit {
 
   updateStatus(event: Event): void {
     const select = event.target as HTMLSelectElement;
-    this.selectedStatus.set(select.value);
+    const validStatuses = Object.values(StudentListResponse.StatusEnum) as string[];
+    const value = validStatuses.includes(select.value)
+      ? (select.value as StudentListResponse.StatusEnum)
+      : '';
+    this.selectedStatus.set(value);
   }
 
   applyFilters(): void {
@@ -64,10 +70,10 @@ export class StudentList implements OnInit {
 
     const keywordParam =
       this.searchKeyword().trim() !== '' ? this.searchKeyword().trim() : undefined;
-    const statusParam = this.selectedStatus() !== '' ? this.selectedStatus() : undefined;
+    const statusParam = this.selectedStatus() || undefined;
 
     this.studentService
-      .getStudentsPaginated(this.currentPage(), this.pageSize(), keywordParam, statusParam as any)
+      .getStudentsPaginated(this.currentPage(), this.pageSize(), keywordParam, statusParam)
       .subscribe({
         next: response => {
           const pageData = response.data;
@@ -95,55 +101,6 @@ export class StudentList implements OnInit {
         console.error('Error fetching statistics', err);
       }
     });
-  }
-
-  // --- UI Utilities ---
-
-  getInitials(firstName?: string, lastName?: string): string {
-    const f = firstName ? firstName.charAt(0).toUpperCase() : '';
-    const l = lastName ? lastName.charAt(0).toUpperCase() : '';
-    return `${f}${l}` || '??';
-  }
-
-  getStatusConfig(status: string | undefined) {
-    switch (status) {
-      case 'ACTIVE':
-        return {
-          label: 'Actif',
-          classes: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-          icon: 'check'
-        };
-      case 'PROSPECT':
-        return {
-          label: 'Pré-inscrit',
-          classes: 'bg-blue-50 text-blue-700 border-blue-200',
-          icon: 'clock'
-        };
-      case 'SUSPENDED':
-        return {
-          label: 'Suspendu',
-          classes: 'bg-rose-50 text-rose-700 border-rose-200',
-          icon: 'alert'
-        };
-      case 'DROPPED_OUT':
-        return {
-          label: 'Abandon',
-          classes: 'bg-orange-50 text-orange-700 border-orange-200',
-          icon: 'x'
-        };
-      case 'ALUMNI':
-        return {
-          label: 'Diplômé',
-          classes: 'bg-purple-50 text-purple-700 border-purple-200',
-          icon: 'award'
-        };
-      default:
-        return {
-          label: status || 'Inconnu',
-          classes: 'bg-slate-50 text-slate-700 border-slate-200',
-          icon: 'help'
-        };
-    }
   }
 
   onPageChange(newPage: number) {

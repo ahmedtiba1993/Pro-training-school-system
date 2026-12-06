@@ -44,7 +44,7 @@
         <div class="flex items-center gap-3">
           <h1 class="text-xl font-bold text-slate-800">Dossier de l'élève</h1>
           <!-- Dynamic Status Badge -->
-          @let statusConfig = getStatusConfig(stu.status);
+          @let statusConfig = stu.status | studentStatus;
           <span
             class="px-2.5 py-1 border rounded-full text-[10px] font-bold uppercase tracking-wider flex items-center gap-1"
             [ngClass]="statusConfig.classes"
@@ -87,7 +87,7 @@
               <div
                 class="w-20 h-20 bg-indigo-100 text-indigo-700 rounded-2xl flex items-center justify-center font-bold text-3xl shrink-0 shadow-inner"
               >
-                {{ getInitials(stu.firstName, stu.lastName) }}
+                {{ stu.firstName | initials: stu.lastName }}
               </div>
               <div>
                 <h2 class="text-2xl font-bold text-slate-800 capitalize">
@@ -296,7 +296,7 @@
             <h2 class="font-bold text-slate-800">Parents et Tuteur Légal</h2>
           </div>
           <div class="p-6 space-y-6">
-            @for (p of stu.parents; track p.id) { @let conf = getParentConfig(p.link);
+            @for (p of stu.parents; track p.id) { @let conf = p.link | parentLinkConfig;
 
             <div
               class="border-2 rounded-xl p-5 relative overflow-hidden transition-all"
@@ -472,7 +472,7 @@
           </div>
           <div class="p-6">
             <div class="relative pl-4 border-l-2 border-emerald-100 space-y-6">
-              @for (grad of stu.graduations; track grad.degreeName) {
+              @for (grad of stu.graduations; track $index) {
               <div class="relative">
                 <div
                   class="absolute -left-[21px] top-1 w-2.5 h-2.5 bg-emerald-500 rounded-full border-2 border-white"
@@ -483,7 +483,7 @@
                   </p>
                   <h4 class="font-bold text-slate-800 text-sm mb-1">{{ grad.degreeName }}</h4>
                   <p class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
-                    Mention : {{ getMentionLabel(grad.mention) }}
+                    Mention : {{ grad.mention | mentionLabel }}
                   </p>
                 </div>
               </div>
@@ -524,7 +524,7 @@
                 Milieu de résidence
               </p>
               <span class="px-2.5 py-1 bg-slate-100 text-slate-700 rounded text-xs font-semibold">
-                {{ getResidenceLabel(stu.residence) }}
+                {{ stu.residence | studentResidence }}
               </span>
             </div>
 
@@ -533,7 +533,7 @@
                 Situation des parents
               </p>
               <span class="px-2.5 py-1 bg-slate-100 text-slate-700 rounded text-xs font-semibold">
-                {{ getParentsSituationLabel(stu.parentsSituation) }}
+                {{ stu.parentsSituation | parentsSituation }}
               </span>
             </div>
 

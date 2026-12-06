@@ -22,6 +22,9 @@ public interface AccreditedPromotionMapper {
   @Mapping(target = "enrollmentCount", ignore = true)
   @Mapping(target = "training", ignore = true)
   @Mapping(target = "academicYear", ignore = true)
+  @Mapping(target = "createdDate", ignore = true)
+  @Mapping(target = "modifiedDate", ignore = true)
+  @Mapping(target = "version", ignore = true)
   AccreditedPromotion toEntity(AccreditedPromotionRequest request);
 
   @Mapping(source = "training.id", target = "trainingId")
@@ -29,6 +32,8 @@ public interface AccreditedPromotionMapper {
   @Mapping(source = "training.specialty.label", target = "specialityLabel")
   @Mapping(source = "academicYear.id", target = "academicYearId")
   @Mapping(source = "academicYear.label", target = "academicYearLabel")
+  @Mapping(source = "academicYear.startDate", target = "startDate")
+  @Mapping(source = "academicYear.endDate", target = "endDate")
   AccreditedPromotionResponse toResponse(AccreditedPromotion entity);
 
   @Mapping(target = "id", ignore = true)
@@ -37,16 +42,11 @@ public interface AccreditedPromotionMapper {
   @Mapping(target = "enrollmentCount", ignore = true)
   @Mapping(target = "training", ignore = true)
   @Mapping(target = "academicYear", ignore = true)
-  @Mapping(target = "startDate", ignore = true)
-  @Mapping(target = "endDate", ignore = true)
+  @Mapping(target = "createdDate", ignore = true)
+  @Mapping(target = "modifiedDate", ignore = true)
+  @Mapping(target = "version", ignore = true)
   void updateEntity(
       AccreditedPromotionUpdateRequest request, @MappingTarget AccreditedPromotion entity);
-
-  @Mapping(target = "id", ignore = true)
-  @Mapping(target = "training", ignore = true)
-  @Mapping(target = "academicYear", ignore = true)
-  void updateEntityFromRequest(
-      AccreditedPromotionRequest request, @MappingTarget AccreditedPromotion entity);
 
   OngoingPromotionResponse toOngoingResponse(AccreditedPromotion entity);
 }

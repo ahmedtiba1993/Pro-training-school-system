@@ -3,16 +3,20 @@ package com.tiba.pts.modules.profiles.controller;
 import com.tiba.pts.core.dto.ApiResponse;
 import com.tiba.pts.core.dto.PageResponse;
 import com.tiba.pts.modules.profiles.domain.enums.StudentStatus;
-import com.tiba.pts.modules.profiles.dto.request.ExistenceCheckResponse;
+import com.tiba.pts.modules.profiles.dto.response.ExistenceCheckResponse;
 import com.tiba.pts.modules.profiles.dto.request.StudentRequest;
 import com.tiba.pts.modules.profiles.dto.response.StudentListResponse;
 import com.tiba.pts.modules.profiles.dto.response.StudentResponse;
+import com.tiba.pts.modules.profiles.dto.response.StudentSearchResponse;
 import com.tiba.pts.modules.profiles.service.StudentService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import com.tiba.pts.core.exception.ResourceNotFoundException;
@@ -23,19 +27,20 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/v1/profiles/students")
 @RequiredArgsConstructor
+@Validated
 public class StudentController {
 
   private final StudentService studentService;
 
   @PostMapping
-  @PreAuthorize("hasAnyRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<Long> createStudent(@Valid @RequestBody StudentRequest request) {
     Long response = studentService.createStudent(request);
     return new ResponseEntity<>(response, HttpStatus.CREATED);
   }
 
   @GetMapping("/{id}")
-  @PreAuthorize("hasAnyRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<StudentResponse>> getStudentById(@PathVariable Long id) {
     StudentResponse student = studentService.getStudentById(id);
     ApiResponse<StudentResponse> response =
@@ -44,21 +49,16 @@ public class StudentController {
   }
 
   @GetMapping("/search")
-  @PreAuthorize("hasAnyRole('ROLE_ADMIN')")
-  public ResponseEntity<ApiResponse<List<StudentResponse>>> searchStudents(
-      @RequestParam(required = false, name = "keyword") String keyword) {
-    List<StudentResponse> students = studentService.searchStudents(keyword);
-    ApiResponse<List<StudentResponse>> apiResponse =
-        ApiResponse.<List<StudentResponse>>builder()
-            .success(true)
-            .message("STUDENTS_RETRIEVED_SUCCESSFULLY")
-            .data(students)
-            .build();
-    return ResponseEntity.ok(apiResponse);
+  @PreAuthorize("hasRole('ADMIN')")
+  public ResponseEntity<ApiResponse<List<StudentSearchResponse>>> searchStudents(
+      @RequestParam(required = false, name = "keyword") String keyword,
+      @RequestParam(defaultValue = "20", name = "limit") int limit) {
+    List<StudentSearchResponse> students = studentService.searchStudents(keyword, limit);
+    return ResponseEntity.ok(ApiResponse.success("STUDENTS_RETRIEVED_SUCCESSFULLY", students));
   }
 
   @GetMapping("/check-existence")
-  @PreAuthorize("hasAnyRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<ExistenceCheckResponse>> checkExistence(
       @RequestParam(required = false) String cin,
       @RequestParam(required = false) String email,
@@ -79,10 +79,10 @@ public class StudentController {
   }
 
   @GetMapping
-  @PreAuthorize("hasAnyRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<PageResponse<StudentListResponse>>> getStudentsPaginated(
-      @RequestParam(defaultValue = "0") int page,
-      @RequestParam(defaultValue = "10") int size,
+      @RequestParam(defaultValue = "0") @Min(0) int page,
+      @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size,
       @RequestParam(required = false) String keyword,
       @RequestParam(required = false) StudentStatus status) {
 
@@ -99,7 +99,7 @@ public class StudentController {
   }
 
   @GetMapping("/count/active")
-  @PreAuthorize("hasAnyRole('ROLE_ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<Long>> countActiveStudents() {
     Long activeCount = studentService.countActiveStudents();
     ApiResponse<Long> apiResponse =

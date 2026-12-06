@@ -461,8 +461,10 @@ public class EnrollmentService {
           case COMPLETED -> StudentStatus.ALUMNI;
         };
 
-    // Call to the StudentService method
-    studentService.updateStudentStatus(student.getId(), mappedStudentStatus);
+    if (student.getStatus() != mappedStudentStatus
+        && student.getStatus().canTransitionTo(mappedStudentStatus)) {
+      studentService.updateStudentStatus(student.getId(), mappedStudentStatus);
+    }
   }
 
   /** Logic to create or update the User account based on enrollment. */

@@ -8,6 +8,7 @@ import com.tiba.pts.modules.trainingsession.service.PromotionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -15,6 +16,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/v1/promotions")
 @RequiredArgsConstructor
+@Validated
 public class PromotionController {
 
   private final PromotionService promotionService;
@@ -24,9 +26,7 @@ public class PromotionController {
   public ResponseEntity<ApiResponse<PromotionStatisticsResponse>> getPromotionStatistics(
       @RequestParam(required = false) TrainingType trainingType) {
     PromotionStatisticsResponse stats = promotionService.getStatistics(trainingType);
-    ApiResponse<PromotionStatisticsResponse> response =
-        ApiResponse.success("PROMOTION_STATISTICS_RETRIEVED_SUCCESSFULLY", stats);
-    return ResponseEntity.ok(response);
+    return ResponseEntity.ok(ApiResponse.success("SESSION_PROMOTION_STATISTICS_RETRIEVED", stats));
   }
 
   @GetMapping("/training/{trainingId}/open-enrollment/lookup")
@@ -35,16 +35,14 @@ public class PromotionController {
       @PathVariable Long trainingId) {
     List<PromotionLookupResponse> lookupData =
         promotionService.getOpenPromotionsLookupByTrainingId(trainingId);
-    return ResponseEntity.ok(ApiResponse.success("PROMOTION_LOOKUP_RETRIEVED", lookupData));
+    return ResponseEntity.ok(ApiResponse.success("SESSION_OPEN_PROMOTIONS_RETRIEVED", lookupData));
   }
 
   @GetMapping("/active/lookup")
   @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<ApiResponse<List<PromotionLookupResponse>>> getActivePromotionsLookup() {
-
     List<PromotionLookupResponse> lookupData = promotionService.getActivePromotionsLookup();
-
     return ResponseEntity.ok(
-        ApiResponse.success("ACTIVE_PROMOTIONS_RETRIEVED_SUCCESSFULLY", lookupData));
+        ApiResponse.success("SESSION_ACTIVE_PROMOTIONS_RETRIEVED", lookupData));
   }
 }

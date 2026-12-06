@@ -163,7 +163,7 @@
                 <div
                   class="w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold border border-indigo-200"
                 >
-                  {{ teacher.firstName?.charAt(0) }}{{ teacher.lastName?.charAt(0) }}
+                  {{ teacher.firstName | initials: teacher.lastName }}
                 </div>
                 <div>
                   <p class="font-bold text-slate-800">
@@ -197,19 +197,18 @@
                   class="px-2 py-0.5 bg-slate-100 text-slate-600 border border-slate-200 rounded text-[10px] font-bold"
                 >{{ spec.label }}</span
                 >
-                } @if (!teacher.specialties || teacher.specialties.size === 0 ||
-                teacher.specialties.size === 0) {
+                } @empty {
                 <span class="text-slate-400 italic text-xs">Aucune</span>
                 }
               </div>
             </td>
             <td class="px-6 py-4">
                 <span class="font-semibold text-slate-700">{{
-                  getContractLabel(teacher.contractType)
+                  teacher.contractType | teacherContract
                 }}</span>
             </td>
             <td class="px-6 py-4">
-              @let statusConf = getStatusConfig(teacher.status!);
+              @let statusConf = teacher.status | teacherStatus;
               <span
                 class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 w-max border {{
                     statusConf.classes
@@ -329,24 +328,31 @@
 <!-- ========================================== -->
 <!-- CREATION / EDITION MODAL -->
 <!-- ========================================== -->
-@if (isModalOpen()) {
-<div class="fixed inset-0 z-50 flex items-center justify-center p-4">
-  <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" (click)="closeModal()"></div>
+<app-modal-dialog
+  [open]="isModalOpen()"
+  labelledBy="teacher-form-modal-title"
+  maxWidthClass="max-w-2xl"
+  [dismissible]="!isSubmitting()"
+  (closed)="closeModal()"
+>
   <div
-    class="relative bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden flex flex-col max-h-full"
+    class="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-slate-50"
   >
-    <div
-      class="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-slate-50"
+    <h2 id="teacher-form-modal-title" class="text-lg font-bold text-slate-800">
+      {{ editingTeacherId() ? 'Modifier le Formateur' : 'Nouveau Formateur' }}
+    </h2>
+    <button
+      type="button"
+      [disabled]="isSubmitting()"
+      aria-label="Fermer"
+      (click)="closeModal()"
+      class="text-slate-400 hover:text-slate-600 transition-colors"
     >
-      <h2 class="text-lg font-bold text-slate-800">
-        {{ editingTeacherId() ? 'Modifier le Formateur' : 'Nouveau Formateur' }}
-      </h2>
-      <button (click)="closeModal()" class="text-slate-400 hover:text-slate-600 transition-colors">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
-        </svg>
-      </button>
-    </div>
+      <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+      </svg>
+    </button>
+  </div>
 
     <form
       [formGroup]="createForm"
@@ -478,16 +484,17 @@
             class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 max-h-48 overflow-y-auto p-1"
           >
             @for(spec of specialties(); track spec.id) {
+            @let isSelected = selectedSpecialtyIds().has(spec.id!);
             <label
               class="flex items-center gap-3 p-3 border rounded-xl cursor-pointer transition-colors shadow-sm"
-              [class.bg-indigo-50]="isSpecialtySelected(spec.id!)"
-              [class.border-indigo-200]="isSpecialtySelected(spec.id!)"
-              [class.bg-white]="!isSpecialtySelected(spec.id!)"
-              [class.border-slate-200]="!isSpecialtySelected(spec.id!)"
+              [class.bg-indigo-50]="isSelected"
+              [class.border-indigo-200]="isSelected"
+              [class.bg-white]="!isSelected"
+              [class.border-slate-200]="!isSelected"
             >
               <input
                 type="checkbox"
-                [checked]="isSpecialtySelected(spec.id!)"
+                [checked]="isSelected"
                 (change)="toggleSpecialty(spec.id!, $event)"
                 class="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500 cursor-pointer"
               />
@@ -498,7 +505,7 @@
                 }}</span>
               </div>
             </label>
-            } @if (specialties().length === 0) {
+            } @empty {
             <div class="col-span-full text-sm text-slate-500 py-4 text-center">
               Aucune spécialité disponible.
             </div>
@@ -512,6 +519,7 @@
       >
         <button
           type="button"
+          [disabled]="isSubmitting()"
           (click)="closeModal()"
           class="px-4 py-2 text-sm font-semibold text-slate-600 hover:text-slate-800 transition-colors"
         >
@@ -543,50 +551,48 @@
         </button>
       </div>
     </form>
-  </div>
-</div>
-}
+</app-modal-dialog>
 
 <!-- ========================================== -->
 <!-- PROFESSOR DETAILS MODAL -->
 <!-- ========================================== -->
-@if (isDetailsModalOpen()) {
-<div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+<app-modal-dialog
+  [open]="isDetailsModalOpen()"
+  labelledBy="teacher-details-modal-title"
+  maxWidthClass="max-w-2xl"
+  (closed)="closeDetailsModal()"
+>
   <div
-    class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm"
-    (click)="closeDetailsModal()"
-  ></div>
-  <div
-    class="relative bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]"
+    class="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-slate-50"
   >
-    <div
-      class="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-slate-50"
-    >
-      <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
-        <svg
-          class="w-5 h-5 text-indigo-600"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-          stroke-width="2"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"
-          />
-        </svg>
-        Dossier du Formateur
-      </h2>
-      <button
-        (click)="closeDetailsModal()"
-        class="text-slate-400 hover:text-slate-600 transition-colors"
+    <h2 id="teacher-details-modal-title" class="text-lg font-bold text-slate-800 flex items-center gap-2">
+      <svg
+        aria-hidden="true"
+        class="w-5 h-5 text-indigo-600"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+        stroke-width="2"
       >
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
-        </svg>
-      </button>
-    </div>
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"
+        />
+      </svg>
+      Dossier du Formateur
+    </h2>
+    <button
+      type="button"
+      aria-label="Fermer"
+      (click)="closeDetailsModal()"
+      class="text-slate-400 hover:text-slate-600 transition-colors"
+    >
+      <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+      </svg>
+    </button>
+  </div>
 
     <div class="p-6 overflow-y-auto">
       @if (isDetailsLoading()) {
@@ -649,12 +655,12 @@
             <div class="flex justify-between border-b border-dashed border-slate-100 pb-2">
               <span class="text-slate-500">Contrat</span>
               <span class="font-medium text-slate-700">{{
-                getContractLabel(teacher.contractType)
+                teacher.contractType | teacherContract
               }}</span>
             </div>
             <div class="flex justify-between border-b border-dashed border-slate-100 pb-2">
               <span class="text-slate-500">Niveau d'étude</span>
-              <span class="font-medium text-slate-700">{{ getDegreeLabel(teacher.degree) }}</span>
+              <span class="font-medium text-slate-700">{{ teacher.degree | teacherDegree }}</span>
             </div>
             <div class="flex justify-between border-b border-dashed border-slate-100 pb-2">
               <span class="text-slate-500">Date d'embauche</span>
@@ -664,7 +670,7 @@
             </div>
             <div class="flex justify-between pb-2">
               <span class="text-slate-500">Statut actuel</span>
-              @let sConf = getStatusConfig(teacher.status!);
+              @let sConf = teacher.status | teacherStatus;
               <span class="px-2 py-0.5 text-[10px] font-bold rounded {{ sConf.classes }} uppercase">
                 {{ sConf.label }}
               </span>
@@ -689,32 +695,31 @@
             >{{ spec.code }}</span
             >
           </div>
-          } @if (!teacher.specialties || teacher.specialties.size === 0 || teacher.specialties.size
-          === 0) {
+          } @empty {
           <span class="text-sm text-slate-400 italic">Aucune spécialité attribuée.</span>
           }
         </div>
       </div>
       }
     </div>
-  </div>
-</div>
-}
+</app-modal-dialog>
 
 <!-- ========================================== -->
 <!-- STATUS MODIFICATION MODAL -->
 <!-- ========================================== -->
-@if (isStatusModalOpen()) {
-<div class="fixed inset-0 z-[60] flex items-center justify-center p-4">
-  <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" (click)="closeStatusModal()"></div>
-  <div
-    class="relative bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden flex flex-col p-6"
-  >
+<app-modal-dialog
+  [open]="isStatusModalOpen()"
+  labelledBy="teacher-status-modal-title"
+  maxWidthClass="max-w-sm"
+  [dismissible]="!isSubmitting()"
+  (closed)="closeStatusModal()"
+>
+  <div class="p-6 flex flex-col">
     <div class="flex items-center gap-3 mb-4">
       <div
         class="w-10 h-10 bg-amber-50 text-amber-600 rounded-full flex items-center justify-center shrink-0"
       >
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+        <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
           <path
             stroke-linecap="round"
             stroke-linejoin="round"
@@ -723,13 +728,37 @@
         </svg>
       </div>
       <div>
-        <h2 class="text-lg font-bold text-slate-800">Changer le statut</h2>
+        <h2 id="teacher-status-modal-title" class="text-lg font-bold text-slate-800">Changer le statut</h2>
         <p class="text-xs text-slate-500">Mettez à jour la situation du formateur</p>
       </div>
     </div>
 
-    <label class="block text-xs font-bold text-slate-700 uppercase mb-2">Nouveau statut</label>
+    @if (statusErrorMessage()) {
+    <div
+      role="alert"
+      class="mb-4 p-3.5 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2.5"
+    >
+      <svg
+        aria-hidden="true"
+        class="w-4 h-4 text-red-500 shrink-0 mt-0.5"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+        stroke-width="2"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+        />
+      </svg>
+      <p class="text-xs font-medium text-red-700">{{ statusErrorMessage() }}</p>
+    </div>
+    }
+
+    <label for="teacher-status-select" class="block text-xs font-bold text-slate-700 uppercase mb-2">Nouveau statut</label>
     <select
+      id="teacher-status-select"
       [formControl]="statusControl"
       class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all mb-6"
     >
@@ -742,12 +771,15 @@
 
     <div class="flex items-center justify-end gap-3">
       <button
+        type="button"
+        [disabled]="isSubmitting()"
         (click)="closeStatusModal()"
         class="px-4 py-2 text-sm font-semibold text-slate-600 hover:text-slate-800"
       >
         Annuler
       </button>
       <button
+        type="button"
         (click)="submitStatus()"
         [disabled]="isSubmitting() || statusControl.invalid"
         class="bg-amber-500 hover:bg-amber-600 disabled:bg-amber-300 text-white px-5 py-2 rounded-xl text-sm font-semibold transition-all shadow-sm flex items-center gap-2"
@@ -772,5 +804,4 @@
       </button>
     </div>
   </div>
-</div>
-}
+</app-modal-dialog>

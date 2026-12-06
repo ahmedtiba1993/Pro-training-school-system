@@ -1,4 +1,5 @@
 import {Component, inject, OnInit, signal, computed} from '@angular/core';
+import {HttpErrorResponse} from '@angular/common/http';
 import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 
 import {
@@ -8,11 +9,13 @@ import {RefTeacherSpecialtyResponse} from '../../../../../../core/api/model/ref-
 import {RefTeacherSpecialtyRequest} from '../../../../../../core/api/model/ref-teacher-specialty-request';
 import {UpdateSpecialtyRequest} from '../../../../../../core/api/model/update-specialty-request';
 import {TeacherSimpleResponse} from '../../../../../../core/api/model/teacher-simple-response';
+import {ModalDialogComponent} from '../../../../../../shared/components/modal-dialog/modal-dialog';
+import {InitialsPipe} from '../../../../../../shared/pipes/initials.pipe';
 
 @Component({
   selector: 'app-teacher-specialties',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, ModalDialogComponent, InitialsPipe],
   templateUrl: './teacher-specialties.html',
   styleUrls: ['./teacher-specialties.css']
 })
@@ -29,6 +32,7 @@ export class TeacherSpecialties implements OnInit {
   isModalOpen = signal<boolean>(false);
   modalMode = signal<'CREATE' | 'EDIT'>('CREATE');
   selectedSpecialtyId = signal<number | null>(null);
+  isSubmitting = signal<boolean>(false);
   errorMessage = signal<string | null>(null);
 
   // === ACTIVE TEACHERS MODAL ===
@@ -63,8 +67,8 @@ export class TeacherSpecialties implements OnInit {
   loadSpecialties(search: string = ''): void {
     this.isLoading.set(true);
     this.apiService.getAllTeacherSpecialtiesWithCount(search).subscribe({
-      next: (response: any) => {
-        this.specialties.set(response.data || []);
+      next: response => {
+        this.specialties.set(response.data ?? []);
         this.isLoading.set(false);
       },
       error: err => {
@@ -79,6 +83,7 @@ export class TeacherSpecialties implements OnInit {
   openCreateModal(): void {
     this.modalMode.set('CREATE');
     this.selectedSpecialtyId.set(null);
+    this.isSubmitting.set(false);
     this.errorMessage.set(null);
     this.specialtyForm.reset();
     this.specialtyForm.get('code')?.enable();
@@ -88,6 +93,7 @@ export class TeacherSpecialties implements OnInit {
   openEditModal(specialty: RefTeacherSpecialtyResponse): void {
     this.modalMode.set('EDIT');
     this.selectedSpecialtyId.set(specialty.id!);
+    this.isSubmitting.set(false);
     this.errorMessage.set(null);
 
     this.specialtyForm.patchValue({
@@ -102,13 +108,14 @@ export class TeacherSpecialties implements OnInit {
 
   closeModal(): void {
     this.isModalOpen.set(false);
+    this.isSubmitting.set(false);
     this.errorMessage.set(null);
     this.specialtyForm.reset();
   }
 
-  private handleBackendError(err: any): void {
-    this.isLoading.set(false);
-    const backendMessage = err.error?.message;
+  private handleBackendError(err: HttpErrorResponse): void {
+    this.isSubmitting.set(false);
+    const backendMessage = (err.error as { message?: string } | null)?.message;
 
     switch (backendMessage) {
       case 'SPECIALTY_CODE_ALREADY_EXISTS':
@@ -124,9 +131,9 @@ export class TeacherSpecialties implements OnInit {
   }
 
   submitForm(): void {
-    if (this.specialtyForm.invalid) return;
+    if (this.specialtyForm.invalid || this.isSubmitting()) return;
 
-    this.isLoading.set(true);
+    this.isSubmitting.set(true);
     this.errorMessage.set(null);
 
     const formValue = this.specialtyForm.getRawValue();
@@ -140,8 +147,9 @@ export class TeacherSpecialties implements OnInit {
 
       this.apiService.createTeacherSpecialty(request).subscribe({
         next: () => {
-          this.onSearch();
+          this.isSubmitting.set(false);
           this.closeModal();
+          this.onSearch();
         },
         error: err => this.handleBackendError(err)
       });
@@ -153,8 +161,9 @@ export class TeacherSpecialties implements OnInit {
 
       this.apiService.updateRefTeacherSpeciality(this.selectedSpecialtyId()!, request).subscribe({
         next: () => {
-          this.onSearch();
+          this.isSubmitting.set(false);
           this.closeModal();
+          this.onSearch();
         },
         error: err => this.handleBackendError(err)
       });
@@ -170,8 +179,8 @@ export class TeacherSpecialties implements OnInit {
     this.activeTeachers.set([]);
 
     this.apiService.getActiveTeachersBySpecialty(spec.id!).subscribe({
-      next: (response: any) => {
-        this.activeTeachers.set(response.data || []);
+      next: response => {
+        this.activeTeachers.set(response.data ?? []);
         this.isActiveTeachersLoading.set(false);
       },
       error: () => {

@@ -29,15 +29,17 @@ export interface ParentControllerServiceInterface {
      * @endpoint get /api/v1/profiles/parents/check-existence
      * @param email 
      * @param phone 
+     * @param cin 
      */
-    checkParentExistence(email?: string, phone?: string, extraHttpRequestParams?: any): Observable<ApiResponseExistenceCheckResponse>;
+    checkParentExistence(email?: string, phone?: string, cin?: string, extraHttpRequestParams?: any): Observable<ApiResponseExistenceCheckResponse>;
 
     /**
      * 
      * 
      * @endpoint get /api/v1/profiles/parents/search
      * @param keyword 
+     * @param limit 
      */
-    searchParents(keyword?: string, extraHttpRequestParams?: any): Observable<ApiResponseListParentResponse>;
+    searchParents(keyword?: string, limit?: number, extraHttpRequestParams?: any): Observable<ApiResponseListParentResponse>;
 
 }

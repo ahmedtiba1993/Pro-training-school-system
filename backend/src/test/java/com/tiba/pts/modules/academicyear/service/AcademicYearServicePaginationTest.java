@@ -8,7 +8,6 @@ import com.tiba.pts.modules.academicyear.repository.AcademicYearRepository;
 import com.tiba.pts.modules.academicyear.repository.ExamSessionRepository;
 import com.tiba.pts.modules.academicyear.repository.HolidayRepository;
 import com.tiba.pts.modules.academicyear.repository.PeriodRepository;
-import com.tiba.pts.modules.trainingsession.service.AccreditedPromotionService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -45,9 +44,6 @@ class AcademicYearServicePaginationTest {
 
   @Mock
   private ExamSessionRepository examSessionRepository;
-
-  @Mock
-  private AccreditedPromotionService accreditedPromotionService;
 
   @InjectMocks
   private AcademicYearService academicYearService;

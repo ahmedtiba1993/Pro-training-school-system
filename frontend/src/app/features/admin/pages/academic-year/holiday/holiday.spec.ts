@@ -208,7 +208,7 @@ describe('Holiday Component', () => {
     component.confirmDelete();
 
     expect(mockToastService.error).toHaveBeenCalledWith(
-      "Impossible de supprimer ce congé : l'année scolaire est verrouillée."
+      "Impossible de supprimer ce congé : l'année de formation est verrouillée."
     );
   });
 
@@ -226,11 +226,11 @@ describe('Holiday Component', () => {
     component.confirmDelete();
 
     expect(mockToastService.error).toHaveBeenCalledWith(
-      "Impossible de supprimer ce congé : l'année scolaire est verrouillée."
+      "Impossible de supprimer ce congé : l'année de formation est verrouillée."
     );
   });
 
-  it('devrait afficher une notification explicite si les dates du congé dépassent celles de l année scolaire', () => {
+  it('devrait afficher une notification explicite si les dates du congé dépassent celles de l année de formation', () => {
     fixture.detectChanges();
     component.openModal();
 
@@ -255,7 +255,7 @@ describe('Holiday Component', () => {
     component.submitHoliday();
 
     expect(mockToastService.error).toHaveBeenCalledWith(
-      "Les dates du congé doivent être comprises dans celles de l'année scolaire."
+      "Les dates du congé doivent être comprises dans celles de l'année de formation."
     );
     expect(component.isSaving()).toBe(false);
   });
@@ -426,7 +426,7 @@ describe('Holiday Component', () => {
   });
 
   it('formatDateForInput ne devrait pas décaler les dates locales d un jour', () => {
-    const date = new Date(2026, 11, 25); // 25 décembre 2026 local
+    const date = new Date(2026, 11, 25); // Dec 25, 2026 local
     expect(component.formatDateForInput(date)).toBe('2026-12-25');
     expect(component.formatDateForInput('2026-12-25')).toBe('2026-12-25');
     expect(component.formatDateForInput('2026-12-25T14:30:00+01:00')).toBe('2026-12-25');

@@ -26,7 +26,7 @@ export interface StudentInfoRequest {
     delegation?: string;
     residenceAddress?: string;
     correspondenceAddress?: string;
-    residence?: StudentInfoRequest.ResidenceEnum;
+    residence: StudentInfoRequest.ResidenceEnum;
     parentsSituation?: StudentInfoRequest.ParentsSituationEnum;
     hasChronicDisease?: boolean;
     diseaseDescription?: string;

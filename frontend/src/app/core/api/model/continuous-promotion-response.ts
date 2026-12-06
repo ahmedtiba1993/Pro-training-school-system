@@ -18,15 +18,17 @@ export interface ContinuousPromotionResponse {
     status?: ContinuousPromotionResponse.StatusEnum;
     registrationFee?: number;
     tuitionFee?: number;
-    registrationDeadline?: string;
+    capacity?: number;
+    minCapacity?: number;
+    enrollmentCount?: number;
     registrationOpeningDate?: string;
+    registrationDeadline?: string;
     trainingId?: number;
     trainingLabel?: string;
     specialityLabel?: string;
-    enrollmentCount?: number;
     durationValue?: number;
     durationUnit?: ContinuousPromotionResponse.DurationUnitEnum;
-    capacity?: number;
+    cancellationReason?: string;
 }
 export namespace ContinuousPromotionResponse {
     export const StatusEnum = {

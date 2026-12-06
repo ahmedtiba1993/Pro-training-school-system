@@ -71,4 +71,6 @@ public interface ClassGroupRepository extends JpaRepository<ClassGroup, Long> {
       })
   @Query("SELECT cg FROM ClassGroup cg WHERE cg.id IN :ids")
   List<ClassGroup> findAllByIdsWithPromotionAndTraining(@Param("ids") java.util.Collection<Long> ids);
+
+  boolean existsByPromotionIdAndStatusNot(Long promotionId, ClassStatus status);
 }

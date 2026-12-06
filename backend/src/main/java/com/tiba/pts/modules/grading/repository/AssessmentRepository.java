@@ -52,4 +52,6 @@ public interface AssessmentRepository extends JpaRepository<Assessment, Long> {
 
   boolean existsByPromotionSubjectIdAndTitleIgnoreCaseAndIdNot(
       Long promotionSubjectId, String title, Long id);
+
+  boolean existsByPromotionSubjectId(Long promotionSubjectId);
 }

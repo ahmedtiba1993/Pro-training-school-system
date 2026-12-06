@@ -13,11 +13,12 @@ export interface AcceleratedPromotionRequest {
     name: string;
     registrationOpeningDate: string;
     registrationDeadline: string;
+    startDate: string;
+    endDate: string;
     registrationFee: number;
     tuitionFee: number;
     capacity: number;
+    totalDuration?: number;
     trainingId: number;
-    startDate: string;
-    endDate: string;
 }
 

@@ -415,7 +415,7 @@ class SubjectControllerTest {
   @Test
   void getCatalogSubjectsByPromotionId_whenFound_shouldReturn200() throws Exception {
     SubjectShortResponse item =
-        new SubjectShortResponse(1L, "Algorithmique", new BigDecimal("2.0"));
+        new SubjectShortResponse(1L, "Algorithmique", new BigDecimal("2.0"), 2, 2);
     when(subjectService.getCatalogSubjectsByPromotion(5L)).thenReturn(List.of(item));
 
     mockMvc
@@ -425,7 +425,9 @@ class SubjectControllerTest {
         .andExpect(jsonPath("$.message").value("SUBJECT_CATALOG_RETRIEVED"))
         .andExpect(jsonPath("$.data[0].id").value(1))
         .andExpect(jsonPath("$.data[0].name").value("Algorithmique"))
-        .andExpect(jsonPath("$.data[0].defaultCoefficient").value(2.0));
+        .andExpect(jsonPath("$.data[0].defaultCoefficient").value(2.0))
+        .andExpect(jsonPath("$.data[0].theoryHours").value(2))
+        .andExpect(jsonPath("$.data[0].practicalHours").value(2));
   }
 
   @Test

@@ -16,7 +16,10 @@ public class StudentParent extends BaseEntity {
 
   @Id
   @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "student_parent_seq")
-  @SequenceGenerator(name = "student_parent_seq", sequenceName = "student_parent_seq")
+  @SequenceGenerator(
+      name = "student_parent_seq",
+      sequenceName = "student_parent_seq",
+      allocationSize = 1)
   private Long id;
 
   @Enumerated(EnumType.STRING)
@@ -33,7 +36,7 @@ public class StudentParent extends BaseEntity {
       foreignKey = @ForeignKey(name = "fk_student_parents_student"))
   private Student student;
 
-  @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+  @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(
       name = "parent_id",
       nullable = false,
